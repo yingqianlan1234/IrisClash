@@ -5,6 +5,7 @@ import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
 
 import '../iris_motion.dart';
+import 'globe_geometry.dart';
 
 Offset _project(double lon, double lat) {
   final sine = math.sin(lat * math.pi / 180);
@@ -14,41 +15,8 @@ Offset _project(double lon, double lat) {
   );
 }
 
-const _land = [
-  '...............................................................................',
-  '...........................................................................x...',
-  '................................................x..........................x...',
-  '.................................................x.........................xx..',
-  '.........................................xxx...............................xx..',
-  '.............xxx....................xxxxxxxx...............................xx..',
-  '.............xxxx..................xxxxxxxxx...............................xxx.',
-  '.............xxxxx..x...............xxxxxxxx...............................xxx.',
-  '.............xxxxx..x................xxxxxx................................xxx.',
-  '.............xxxxx..x..................xx..................................xxxx',
-  '............xxxxxxx.......................x...............................xxxxx',
-  '............xxxxxxx......................x...............................xxxxxx',
-  '............xxxxxxxx............x.xx.....................................xxxxxx',
-  '............xxxxxxxx...........xx..x......................................xxxxx',
-  '.......xxxxxxxxxxxxxx................x....................................xxxx.',
-  '......xxxxxxxxxxxxx........x....xx...x.........................................',
-  '......xxxxxxxxxxxxxxxx....xxx..xxx...x..............................xxx........',
-  '......xxxxxxxxxxxxxxxx....xxxxxxxxx...............................xxx..........',
-  '.......xxxxxxxxxxxxxxx.xxxxxxxxxxxxxx............................xxxx..........',
-  '.......xxxxxxxxxx.xxxxxxxxxxxxxxxxxxx............................xxxxxxx.......',
-  '........xxxx......xxxxxxxxxxxxxxxxxxx...........................xxxxxxxxxx.....',
-  '........xx....x.xxxxxxxxxxxxxxxxxxxxx.x........................xxxxxxxxxxxx....',
-  '........xxx..xxxxxxxxxxxxxxxxxxxxxxxxxxx.x.....................xxxxxxxxxxxxx...',
-  '.........xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx......................xxxxxxxxxxxxxxx.',
-  '........xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.....................xxxxxxxxxxxxxxx..',
-  '........x...xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...............xxxxxxxxxxxx......',
-  '...........xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx......xxxx.xxxxxxxxxxxxx.......',
-  'x...........xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...xxxxxxxxxxxxxxxxx.........',
-  'xxx..........xxxxxx..xxxxxxxxxxxxxxxxxxxxxxxxxxx.......xxxxxxxxxxx.............',
-  'xxxx.....................xxxxxxxxxxxxxx........................................',
-];
-
 List<Offset> _dots(bool bright) => [
-  for (final (j, row) in _land.indexed)
+  for (final (j, row) in irisLand.indexed)
     for (var i = 0; i < row.length; i++)
       if (row[i] == 'x' &&
           (math.sin((-40 + i * 4.4) * .08 + (-52 + j * 4.3) * .1) > .25) ==
@@ -60,26 +28,9 @@ final _dimDots = _dots(false);
 final _brightDots = _dots(true);
 final _origin = _project(121.5, 31.2);
 
-final _countryAnchors = <String, Offset>{
-  'HK': _project(114.2, 22.3),
-  'TW': _project(121.5, 25),
-  'JP': _project(139.7, 35.7),
-  'SG': _project(103.8, 1.3),
-  'PH': _project(121.0, 14.6),
-  'KR': _project(127, 37.6),
-  'US': _project(-98.5, 39.8),
-  'CA': _project(-106.3, 56.1),
-  'GB': _project(-1.5, 52.8),
-  'DE': _project(10.4, 51.1),
-  'FR': _project(2.2, 46.6),
-  'NL': _project(5.3, 52.1),
-  'AU': _project(133.8, -25.3),
-  'IN': _project(78.9, 21.1),
-  'RU': _project(60.0, 58.0),
-  'MY': _project(101.9, 4.2),
-  'TH': _project(100.9, 15.8),
-  'VN': _project(106.7, 14.1),
-  'BR': _project(-51.9, -14.2),
+final _countryAnchors = {
+  for (final entry in irisCountries.entries)
+    entry.key: _project(entry.value.$1, entry.value.$2),
 };
 
 String? irisDestinationLabelOf(String? country, {String? city}) {
