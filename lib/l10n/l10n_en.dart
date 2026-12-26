@@ -2228,6 +2228,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get disconnected => 'Disconnected';
 
   @override
+  String get irisReconnecting => 'Reconnecting…';
+
+  @override
+  String get irisProbing => 'Probing…';
+
+  @override
   String get connecting => 'Connecting…';
 
   @override

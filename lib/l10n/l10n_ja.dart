@@ -2186,6 +2186,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get disconnected => '切断済み';
 
   @override
+  String get irisReconnecting => '再接続中…';
+
+  @override
+  String get irisProbing => '疎通確認中…';
+
+  @override
   String get connecting => '接続中…';
 
   @override

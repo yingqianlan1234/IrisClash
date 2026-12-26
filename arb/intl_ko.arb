@@ -693,6 +693,8 @@
   "request": "요청",
   "connected": "연결됨",
   "disconnected": "연결 끊김",
+  "irisReconnecting": "재연결 중…",
+  "irisProbing": "확인 중…",
   "connecting": "연결 중…",
   "dnsHijacking": "DNS 하이재킹",
   "coreStatus": "코어 상태",

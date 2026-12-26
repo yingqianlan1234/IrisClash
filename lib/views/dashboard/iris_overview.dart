@@ -115,19 +115,42 @@ class IrisOverview extends ConsumerWidget {
     final delay = isDirect || !hasExit
         ? null
         : ref.watch(delayProvider(proxyName: node, testUrl: group.testUrl));
+    final service = ref.watch(androidServiceViewProvider);
+    final last = service.last;
+    final core = ref.watch(coreStatusProvider);
     final connecting =
         active &&
         !paused &&
-        (ref.watch(coreStatusProvider) == CoreStatus.connecting ||
-            ref.watch(
-              androidServiceViewProvider.select(
-                (view) =>
-                    view.known &&
-                    view.last?.settled == false &&
-                    view.last?.wanted == true,
-              ),
-            ));
-    final status = connecting
+        (core == CoreStatus.connecting ||
+            service.known && last?.settled == false && last?.wanted == true);
+    final link = globeLink(
+      active: active && !paused,
+      retrying: !service.known && last?.wanted == true && last?.run != null,
+      connected:
+          !connecting &&
+          (last == null
+              ? core == CoreStatus.connected
+              : service.known && last.run != null),
+      probing:
+          target != null &&
+          (ref.watch(
+                outboundIpProbeProvider.select(
+                  (state) => state.isLoading(target),
+                ),
+              ) ||
+              ref.watch(
+                    delayTestPhaseProvider(
+                      proxyName: target,
+                      testUrl: group?.testUrl,
+                    ),
+                  ) ==
+                  DelayTestPhase.running),
+    );
+    final status = link == GlobeLink.reconnecting
+        ? strings.irisReconnecting
+        : link == GlobeLink.probing
+        ? strings.irisProbing
+        : connecting
         ? strings.connecting
         : paused
         ? strings.suspended
@@ -148,7 +171,7 @@ class IrisOverview extends ConsumerWidget {
     final wide = MediaQuery.sizeOf(context).width >= 828;
     final issue = _issue(ref);
     Widget map(bool embedded) => _ExitMap(
-      connecting: connecting,
+      link: link,
       delay: delay,
       embedded: embedded,
       node: target,
@@ -337,7 +360,11 @@ class _PrimaryControlAxis extends ConsumerWidget {
     }
 
     final limb = layout?.limb == true;
-    final titleSize = limb ? 30.0 : wide ? 46.0 : 22.0;
+    final titleSize = limb
+        ? 30.0
+        : wide
+        ? 46.0
+        : 22.0;
     final destination = GlobeArrival(
       GlobeBeat.control,
       child: anchor(
@@ -399,14 +426,17 @@ class _PrimaryControlAxis extends ConsumerWidget {
         ),
         GlobeArrival(
           GlobeBeat.status,
-          child: Text(
-            status,
-            style: AppTextStyle.custom(
-              context,
-              size: titleSize,
-              leading: titleSize * 1.12,
-              weight: AppTextStyle.title1.emphasizedWeight,
-            ).copyWith(color: scheme.onSurface),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              status,
+              style: AppTextStyle.custom(
+                context,
+                size: titleSize,
+                leading: titleSize * 1.12,
+                weight: AppTextStyle.title1.emphasizedWeight,
+              ).copyWith(color: scheme.onSurface),
+            ),
           ),
         ),
         if (limb) ...[
@@ -696,7 +726,7 @@ class _AnomalyStrip extends ConsumerWidget {
 
 class _ExitMap extends ConsumerStatefulWidget {
   const _ExitMap({
-    required this.connecting,
+    required this.link,
     required this.delay,
     required this.node,
     required this.embedded,
@@ -708,7 +738,7 @@ class _ExitMap extends ConsumerStatefulWidget {
 
   final int? delay;
   final String? node;
-  final bool connecting;
+  final GlobeLink link;
   final bool embedded;
   final Mode mode;
   final bool active;
@@ -757,17 +787,21 @@ class _ExitMapState extends ConsumerState<_ExitMap> {
     final hudText = switch ((widget.active, widget.paused, widget.mode)) {
       (false, _, _) => 'STANDBY',
       (true, true, _) => 'SUSPENDED',
+      _ when widget.link == GlobeLink.reconnecting =>
+        context.appLocalizations.irisReconnecting,
+      _ when widget.link == GlobeLink.probing =>
+        context.appLocalizations.irisProbing,
       (true, false, Mode.direct) => 'DIRECT · LOCAL',
       (true, false, Mode.global) when !widget.available =>
         'GLOBAL · UNAVAILABLE',
       (true, false, _) when !widget.available => 'EXIT · UNAVAILABLE',
       _ when upperProbed != null && upperProbed.isNotEmpty =>
         'LOCAL -> ${irisDestinationLabelOf(upperProbed)}',
-      _ => 'LOCAL · PROBING',
+      _ => context.appLocalizations.noData,
     };
     if (widget.embedded) {
       return GlobeScene(
-        connecting: widget.connecting,
+        link: widget.link,
         active: widget.active && !widget.paused,
         mode: widget.mode,
         region: upperProbed,

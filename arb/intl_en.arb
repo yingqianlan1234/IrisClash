@@ -767,6 +767,8 @@
   "request": "Request",
   "connected": "Connected",
   "disconnected": "Disconnected",
+  "irisReconnecting": "Reconnecting…",
+  "irisProbing": "Probing…",
   "connecting": "Connecting…",
   "dnsHijacking": "DNS hijacking",
   "coreStatus": "Core status",

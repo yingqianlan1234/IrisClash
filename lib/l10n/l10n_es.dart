@@ -2248,6 +2248,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get disconnected => 'Desconectado';
 
   @override
+  String get irisReconnecting => 'Reconectando…';
+
+  @override
+  String get irisProbing => 'Sondeando…';
+
+  @override
   String get connecting => 'Conectando…';
 
   @override

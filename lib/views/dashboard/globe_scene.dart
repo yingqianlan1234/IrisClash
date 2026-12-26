@@ -1,13 +1,30 @@
 import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:fl_clash/enum/enum.dart';
+
 import 'globe_geometry.dart';
 import 'globe_calibration.dart';
+
 import 'package:fl_clash/models/config.dart';
+
 import 'globe_texture.dart';
 import 'particle_core.dart';
 
 part 'globe_orbit.dart';
+
+enum GlobeLink { normal, reconnecting, probing }
+
+GlobeLink globeLink({
+  required bool active,
+  required bool retrying,
+  required bool connected,
+  required bool probing,
+}) {
+  if (!active) return GlobeLink.normal;
+  if (retrying) return GlobeLink.reconnecting;
+  return connected && probing ? GlobeLink.probing : GlobeLink.normal;
+}
 
 abstract final class GlobeMotion {
   static const turn = Duration(milliseconds: 320);
@@ -33,11 +50,12 @@ class GlobeScene extends StatefulWidget {
     required this.region,
     required this.delay,
     required this.ink,
-    this.connecting = false,
+    this.link = GlobeLink.normal,
     this.hudText,
     this.surface,
   });
-  final bool active, connecting;
+  final bool active;
+  final GlobeLink link;
   final Mode mode;
   final String? region;
   final int? delay;
@@ -98,7 +116,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
   bool get _direct => widget.mode == Mode.direct;
   bool get _global => widget.mode == Mode.global;
   bool get _slow => !_direct && (widget.delay ?? 0) >= GlobeMotion.slowDelay;
-  bool get _seeking => widget.active && !_direct && widget.connecting;
+  bool get _seeking => widget.active && widget.link != GlobeLink.normal;
   bool get _moving => widget.active && !_still && !_light;
   @override
   void didChangeDependencies() {
@@ -128,7 +146,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
       _ripple.forward(from: 0);
       _progress.reverseDuration = CoreMotion.disconnect;
     }
-    if (widget.connecting != oldWidget.connecting ||
+    if (widget.link != oldWidget.link ||
         widget.active != oldWidget.active ||
         widget.region != oldWidget.region ||
         widget.mode != oldWidget.mode ||
@@ -141,7 +159,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
     if (widget.active &&
         !_direct &&
         widget.region != _region &&
-        !(widget.connecting && widget.region == null)) {
+        !(_seeking && widget.region == null)) {
       _refresh = true;
       _progress.value = 0;
       _region = widget.region;
@@ -454,6 +472,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
                               ),
                             RepaintBoundary(
                               child: CustomPaint(
+                                key: ValueKey(widget.link),
                                 painter: _OrbitPainter(
                                   _view!,
                                   _progress,
@@ -463,7 +482,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
                                   _region,
                                   _global,
                                   _slow,
-                                  _seeking,
+                                  widget.link,
                                   accent,
                                   widget.active,
                                 ),

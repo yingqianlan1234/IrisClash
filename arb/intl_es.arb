@@ -693,6 +693,8 @@
   "request": "Solicitud",
   "connected": "Conectado",
   "disconnected": "Desconectado",
+  "irisReconnecting": "Reconectando…",
+  "irisProbing": "Sondeando…",
   "connecting": "Conectando…",
   "dnsHijacking": "Secuestro de DNS",
   "coreStatus": "Estado del núcleo",

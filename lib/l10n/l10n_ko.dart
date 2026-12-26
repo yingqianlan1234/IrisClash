@@ -2187,6 +2187,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get disconnected => '연결 끊김';
 
   @override
+  String get irisReconnecting => '재연결 중…';
+
+  @override
+  String get irisProbing => '확인 중…';
+
+  @override
   String get connecting => '연결 중…';
 
   @override

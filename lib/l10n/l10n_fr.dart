@@ -2250,6 +2250,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get disconnected => 'Déconnecté';
 
   @override
+  String get irisReconnecting => 'Reconnexion…';
+
+  @override
+  String get irisProbing => 'Vérification…';
+
+  @override
   String get connecting => 'Connexion…';
 
   @override

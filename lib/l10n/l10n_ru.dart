@@ -2230,6 +2230,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get disconnected => 'Отключено';
 
   @override
+  String get irisReconnecting => 'Переподключение…';
+
+  @override
+  String get irisProbing => 'Проверка…';
+
+  @override
   String get connecting => 'Подключение…';
 
   @override

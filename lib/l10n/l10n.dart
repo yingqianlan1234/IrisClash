@@ -4272,6 +4272,18 @@ abstract class AppLocalizations {
   /// **'Disconnected'**
   String get disconnected;
 
+  /// No description provided for @irisReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting…'**
+  String get irisReconnecting;
+
+  /// No description provided for @irisProbing.
+  ///
+  /// In en, this message translates to:
+  /// **'Probing…'**
+  String get irisProbing;
+
   /// No description provided for @connecting.
   ///
   /// In en, this message translates to:

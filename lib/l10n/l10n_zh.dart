@@ -2178,6 +2178,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get disconnected => '已断开';
 
   @override
+  String get irisReconnecting => '重连中…';
+
+  @override
+  String get irisProbing => '探测中…';
+
+  @override
   String get connecting => '连接中…';
 
   @override

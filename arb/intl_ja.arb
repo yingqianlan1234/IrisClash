@@ -693,6 +693,8 @@
   "request": "リクエスト",
   "connected": "接続済み",
   "disconnected": "切断済み",
+  "irisReconnecting": "再接続中…",
+  "irisProbing": "疎通確認中…",
   "connecting": "接続中…",
   "dnsHijacking": "DNSハイジャック",
   "coreStatus": "コアの状態",

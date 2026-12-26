@@ -693,6 +693,8 @@
   "request": "Запрос",
   "connected": "Подключено",
   "disconnected": "Отключено",
+  "irisReconnecting": "Переподключение…",
+  "irisProbing": "Проверка…",
   "connecting": "Подключение…",
   "dnsHijacking": "Перехват DNS",
   "coreStatus": "Статус ядра",

@@ -10,7 +10,7 @@ class _OrbitPainter extends CustomPainter {
     String? region,
     this.global,
     this.slow,
-    this.seeking,
+    this.link,
     this.color,
     this.active,
   ) : route = globeRoute(region, global),
@@ -20,7 +20,8 @@ class _OrbitPainter extends CustomPainter {
   final Animation<double> progress, lock, ripple, flow;
   final List<GlobeDot> route;
   final Orbit signature;
-  final bool global, slow, seeking, active;
+  final bool global, slow, active;
+  final GlobeLink link;
   final Color color;
   @override
   void paint(Canvas canvas, Size size) {
@@ -61,7 +62,34 @@ class _OrbitPainter extends CustomPainter {
       }
       pen.color = color;
     }
-    if (seeking) {
+    final retry = active && link == GlobeLink.reconnecting;
+    if (active && link == GlobeLink.probing) {
+      canvas.drawArc(
+        Rect.fromCircle(center: origin ?? Offset.zero, radius: 24),
+        phase * 2 * math.pi,
+        2.4,
+        false,
+        pen..style = PaintingStyle.stroke,
+      );
+    }
+    if (retry) {
+      canvas.drawArc(
+        Rect.fromCircle(center: Offset.zero, radius: 189),
+        phase * 2 * math.pi,
+        4.6,
+        false,
+        pen..style = PaintingStyle.stroke,
+      );
+      if (route.isEmpty || progress.value == 0) {
+        final start = origin ?? Offset.zero;
+        for (var i = 0; i < 12; i += 2) {
+          canvas.drawLine(
+            Offset.lerp(start, const Offset(-90, -78), i / 12)!,
+            Offset.lerp(start, const Offset(-90, -78), (i + 1) / 12)!,
+            pen,
+          );
+        }
+      }
       canvas.drawArc(
         Rect.fromCenter(
           center: Offset.zero,
@@ -79,13 +107,17 @@ class _OrbitPainter extends CustomPainter {
       final n = (44 * Curves.easeOut.transform(progress.value)).round();
       for (var i = 1; i <= n; i++) {
         final p = pts[i - 1], q = pts[i];
-        if (p == null || q == null || seeking && i % 4 < 2) continue;
+        if (p == null || q == null || retry && i % 4 < 2) continue;
         canvas.drawLine(p, q, pen);
         if (signature == Orbit.taipei) {
           canvas.drawLine(p.translate(3, 0), q.translate(3, 0), pen);
         }
       }
-      final count = global ? 2 : signature.lights;
+      final count = retry
+          ? 0
+          : global
+          ? 2
+          : signature.lights;
       for (var i = 0; i < count; i++) {
         final t =
             ((slow ? phase + .024 * math.sin(phase * 12 * math.pi) : phase) +
@@ -97,7 +129,7 @@ class _OrbitPainter extends CustomPainter {
         }
       }
       final end = pts.last;
-      if (end != null && n == 44) {
+      if (!retry && end != null && n == 44) {
         canvas.drawCircle(end, 3, pen..style = PaintingStyle.fill);
         pen.style = PaintingStyle.stroke;
         if (lock.value < 1) {
