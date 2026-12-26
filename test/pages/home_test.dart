@@ -896,7 +896,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the fade tab switch cross-fades the pages in place', (
+  testWidgets('the fade tab switch hands off between pages without overlap', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(500, 800);
@@ -960,10 +960,9 @@ void main() {
     expect(tester.getTopLeft(find.text('page:dashboard')).dx, start);
     expect(tester.getTopLeft(find.text('page:tools')).dx, start);
     expect(opacityOf('page:dashboard'), inExclusiveRange(0, 1));
-    expect(
-      opacityOf('page:dashboard') + opacityOf('page:tools'),
-      moreOrLessEquals(1),
-    );
+    // Segmented fade: the incoming page stays invisible until the outgoing
+    // one has fully faded, so the two never overlap on screen.
+    expect(opacityOf('page:tools'), 0);
     expect(
       find.ancestor(
         of: find

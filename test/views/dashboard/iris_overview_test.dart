@@ -431,9 +431,9 @@ void main() {
     },
   );
 
-  for (final (size, inset) in [
-    (const Size(390, 844), 174.0),
-    (const Size(360, 640), 96.0),
+  for (final (size, inset, heroHeight) in [
+    (const Size(390, 844), 174.0, 402.0),
+    (const Size(360, 640), 96.0, 288.0),
   ]) {
     testWidgets('phone shell fits default modules above navigation at $size', (
       tester,
@@ -444,7 +444,7 @@ void main() {
       final last = tester.getRect(find.byType(IrisGroupQuickStrip));
       expect(last.bottom, lessThanOrEqualTo(size.height - inset));
       final first = tester.getRect(frames.first);
-      expect(first.height, 248);
+      expect(first.height, heroHeight);
       expect(last.bottom - first.top, lessThanOrEqualTo(670));
       expect(
         tester
