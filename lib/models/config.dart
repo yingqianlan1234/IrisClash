@@ -3,7 +3,6 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
-
 import 'models.dart';
 import 'package:prism_ui/prism_ui.dart';
 
@@ -56,9 +55,7 @@ const defaultPacScript = '''function FindProxyForURL(url, host) {
   return "PROXY 127.0.0.1:%mixed-port%; SOCKS5 127.0.0.1:%mixed-port%; DIRECT";
 }
 ''';
-
 const defaultUserAgents = ['clash-verge/v2.4.2', 'ClashforWindows/0.19.23'];
-
 const defaultFilters = [
   Filter(
     label: 'Hong Kong',
@@ -654,9 +651,7 @@ abstract class Tailscale with _$Tailscale {
   factory Tailscale.fromJson(Map<String, Object?> json) =>
       _$TailscaleFromJson(json);
 }
-
 const tailscaleOutbound = 'TAILSCALE';
-
 List<String> meshOutboundsOf(bool tailscale) => [
   if (tailscale) tailscaleOutbound,
 ];

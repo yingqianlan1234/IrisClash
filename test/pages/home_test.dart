@@ -72,7 +72,6 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
     final container = ProviderContainer(
       overrides: [
         navigationItemsStateProvider.overrideWithValue(
@@ -96,25 +95,19 @@ void main() {
     addTearDown(container.dispose);
     globalState.container = container;
     expect(container.read(viewSizeProvider), Size.zero);
-
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
         child: const _ThemeManagedTestApp(),
       ),
     );
-
     expect(globalState.navigatorKey.currentContext, isNotNull);
     expect(container.read(viewSizeProvider), const Size(1200, 800));
     expect(find.byType(IrisBottomBar), findsNothing);
-
     await tester.pump();
-
     expect(find.byType(IrisTopNavBar), findsOneWidget);
     expect(find.byType(IrisBottomBar), findsNothing);
-
     await tester.pump(const Duration(milliseconds: 150));
-
     expect(find.byType(IrisBottomBar), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -125,14 +118,12 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     globalState.container = container;
-
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
         child: const _ThemeManagedTestApp(),
       ),
     );
-
     final home = find.byType(HomePage);
     final fill = tester.widget<ColoredBox>(
       find.descendant(of: home, matching: find.byType(ColoredBox)).first,
@@ -150,7 +141,6 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-
       final container = ProviderContainer(
         overrides: [
           navigationItemsStateProvider.overrideWithValue(

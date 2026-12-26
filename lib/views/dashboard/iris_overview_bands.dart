@@ -8,9 +8,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../iris_motion.dart';
+import 'globe_arrival.dart';
 import 'iris_telemetry.dart';
 import 'style.dart';
 import 'globe_calibration.dart';
+import 'widgets/live_status.dart';
 import 'widgets/profile_detail.dart';
 
 class IrisPrimaryExitCard extends StatelessWidget {
@@ -290,7 +292,7 @@ class _SyncActionButton extends StatelessWidget {
   }
 }
 
-class IrisGroupQuickStrip extends ConsumerWidget {
+class IrisGroupQuickStrip extends StatefulWidget {
   const IrisGroupQuickStrip({
     super.key,
     required this.groups,
@@ -309,9 +311,23 @@ class IrisGroupQuickStrip extends ConsumerWidget {
   final IrisLabelCatalog? labelCatalog;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  State<IrisGroupQuickStrip> createState() => _IrisGroupQuickStripState();
+}
+
+class _IrisGroupQuickStripState extends State<IrisGroupQuickStrip> {
+  late final _controller = sheetScrollController(context);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = widget.groups;
     final catalog =
-        labelCatalog ??
+        widget.labelCatalog ??
         resolveIrisLabelCatalog(
           groupNames: [for (final item in groups) item.name],
           nodesByGroup: {
@@ -330,18 +346,18 @@ class IrisGroupQuickStrip extends ConsumerWidget {
         ],
         stops: [0, .07, .88, 1],
       ).createShader(bounds),
-      child: ListView.builder(
-        primary: false,
+      child: PrismListView(
+        controller: _controller,
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 18),
-        itemExtent: wide ? 208 : 174,
+        itemExtent: widget.wide ? 208 : 174,
         itemCount: groups.length,
         itemBuilder: (context, index) {
           final group = groups[index];
           return _GroupQuickCell(
             group: group,
             labelCatalog: catalog,
-            onTap: () => onOpenGroup(group.name),
+            onTap: () => widget.onOpenGroup(group.name),
           );
         },
       ),
@@ -429,6 +445,136 @@ class _GroupQuickCell extends ConsumerWidget {
                     .copyWith(color: scheme.onSurface),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+Widget irisStatusHeading(
+  BuildContext context, {
+  required bool limb,
+  required bool active,
+  required bool paused,
+  required Mode mode,
+  required String status,
+  required double titleSize,
+}) {
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: limb
+        ? CrossAxisAlignment.start
+        : CrossAxisAlignment.center,
+    children: [
+      GlobeArrival(
+        GlobeBeat.status,
+        child: Padding(
+          padding: limb
+              ? EdgeInsets.zero
+              : const EdgeInsets.symmetric(horizontal: 40),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: _StatusMetaBar(active: active, paused: paused, mode: mode),
+          ),
+        ),
+      ),
+      GlobeArrival(
+        GlobeBeat.status,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            status,
+            style: AppTextStyle.custom(
+              context,
+              size: titleSize,
+              leading: titleSize * 1.12,
+              weight: AppTextStyle.title1.emphasizedWeight,
+            ).copyWith(color: context.colorScheme.onSurface),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _StatusMetaBar extends ConsumerWidget {
+  const _StatusMetaBar({
+    required this.active,
+    required this.paused,
+    required this.mode,
+  });
+
+  final bool active;
+  final bool paused;
+  final Mode mode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = context.colorScheme;
+    final strings = context.appLocalizations;
+    final runTime = ref.watch(runTimeProvider);
+    final systemProxy = ref.watch(
+      networkSettingProvider.select((state) => state.systemProxy),
+    );
+    final tunEnabled = ref.watch(
+      patchClashConfigProvider.select((state) => state.tun.enable),
+    );
+    final mixedPort = ref.watch(
+      patchClashConfigProvider.select((state) => state.mixedPort),
+    );
+    final vpnEnabled = ref.watch(
+      vpnSettingProvider.select((state) => state.enable),
+    );
+    final takeoverParts = <String>[
+      if (system.isDesktop) ...[
+        if (tunEnabled) strings.tun,
+        if (systemProxy) '${strings.systemProxy} :$mixedPort',
+      ] else if (vpnEnabled)
+        'VPN',
+    ];
+    final dotColor = active && !paused
+        ? scheme.onSurface
+        : scheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      label: strings.liveStatus,
+      child: PressRegion(
+        onTap: () => showLiveStatus(context, watchLiveStatuses),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: active && !paused ? dotColor : Colors.transparent,
+                  shape: AppShape.full.copyWith(
+                    side: BorderSide(color: dotColor, width: 1.5),
+                  ),
+                ),
+                child: const SizedBox.square(dimension: 8),
+              ),
+              Text(
+                getTimeText(runTime),
+                style: AppTextStyle.caption1
+                    .of(context, emphasized: active)
+                    .toJetBrainsMono
+                    .toTabular
+                    .copyWith(color: scheme.onSurfaceVariant),
+              ),
+              Text('·', style: DashboardText.label(context)),
+              Text(mode.label, style: DashboardText.label(context)),
+              if (takeoverParts.isNotEmpty) ...[
+                Text('·', style: DashboardText.label(context)),
+                Text(
+                  takeoverParts.join(' + '),
+                  style: DashboardText.label(context).toTabular,
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

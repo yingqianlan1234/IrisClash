@@ -116,23 +116,26 @@ void main() {
       );
       addTearDown(() => messenger.setMockStreamHandler(channel, null));
       await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(),
-          child: StreamBuilder<bool>(
-            stream: BatteryOptimization.instance.powerSaver,
-            builder: (_, snapshot) => GlobeScope(
-              light: globeLightMode(8, snapshot.data),
-              layout: const IrisGlobeLayout(),
-              change: null,
-              child: const Center(
-                child: SizedBox.square(
-                  dimension: 240,
-                  child: GlobeScene(
-                    active: true,
-                    mode: Mode.rule,
-                    region: null,
-                    delay: null,
-                    ink: Color(0xffffffff),
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(),
+            child: StreamBuilder<bool>(
+              stream: BatteryOptimization.instance.powerSaver,
+              builder: (_, snapshot) => GlobeScope(
+                light: globeLightMode(8, snapshot.data),
+                layout: const IrisGlobeLayout(),
+                change: null,
+                child: const Center(
+                  child: SizedBox.square(
+                    dimension: 240,
+                    child: GlobeScene(
+                      active: true,
+                      mode: Mode.rule,
+                      region: null,
+                      delay: null,
+                      ink: Color(0xffffffff),
+                    ),
                   ),
                 ),
               ),

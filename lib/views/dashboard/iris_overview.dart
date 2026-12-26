@@ -93,15 +93,7 @@ class IrisOverview extends ConsumerWidget {
     final labelCatalog = _overviewLabelCatalog(
       allGroups.isNotEmpty ? allGroups : groups,
     );
-    final profileId = ref.watch(currentProfileIdProvider);
-    final matchTarget = mode == Mode.rule && profileId != null
-        ? ref.watch(profileMatchTargetProvider(profileId)).asData?.value
-        : null;
-    final group = resolveOverviewPrimaryGroup(
-      mode,
-      groups,
-      matchTarget: matchTarget,
-    );
+    final group = _primaryGroup(ref, mode, groups);
     final node = group == null
         ? null
         : ref.watch(realSelectedProxyStateProvider(group.name)).proxyName;
@@ -115,48 +107,14 @@ class IrisOverview extends ConsumerWidget {
     final delay = isDirect || !hasExit
         ? null
         : ref.watch(delayProvider(proxyName: node, testUrl: group.testUrl));
-    final service = ref.watch(androidServiceViewProvider);
-    final last = service.last;
-    final core = ref.watch(coreStatusProvider);
-    final connecting =
-        active &&
-        !paused &&
-        (core == CoreStatus.connecting ||
-            service.known && last?.settled == false && last?.wanted == true);
-    final link = globeLink(
-      active: active && !paused,
-      retrying: !service.known && last?.wanted == true && last?.run != null,
-      connected:
-          !connecting &&
-          (last == null
-              ? core == CoreStatus.connected
-              : service.known && last.run != null),
-      probing:
-          target != null &&
-          (ref.watch(
-                outboundIpProbeProvider.select(
-                  (state) => state.isLoading(target),
-                ),
-              ) ||
-              ref.watch(
-                    delayTestPhaseProvider(
-                      proxyName: target,
-                      testUrl: group?.testUrl,
-                    ),
-                  ) ==
-                  DelayTestPhase.running),
+    final (link, status) = _connection(
+      context,
+      ref,
+      active,
+      paused,
+      target,
+      group,
     );
-    final status = link == GlobeLink.reconnecting
-        ? strings.irisReconnecting
-        : link == GlobeLink.probing
-        ? strings.irisProbing
-        : connecting
-        ? strings.connecting
-        : paused
-        ? strings.suspended
-        : active
-        ? strings.connected
-        : strings.disconnected;
     final exit = isDirect
         ? strings.direct
         : hasExit
@@ -235,6 +193,68 @@ class IrisOverview extends ConsumerWidget {
         map,
       ),
     );
+  }
+
+  Group? _primaryGroup(WidgetRef ref, Mode mode, List<Group> groups) {
+    final profileId = ref.watch(currentProfileIdProvider);
+    final matchTarget = mode == Mode.rule && profileId != null
+        ? ref.watch(profileMatchTargetProvider(profileId)).asData?.value
+        : null;
+    return resolveOverviewPrimaryGroup(mode, groups, matchTarget: matchTarget);
+  }
+
+  (GlobeLink, String) _connection(
+    BuildContext context,
+    WidgetRef ref,
+    bool active,
+    bool paused,
+    String? target,
+    Group? group,
+  ) {
+    final strings = context.appLocalizations;
+    final service = ref.watch(androidServiceViewProvider);
+    final last = service.last;
+    final core = ref.watch(coreStatusProvider);
+    final connecting =
+        active &&
+        !paused &&
+        (core == CoreStatus.connecting ||
+            service.known && last?.settled == false && last?.wanted == true);
+    final link = globeLink(
+      active: active && !paused,
+      retrying: !service.known && last?.wanted == true && last?.run != null,
+      connected:
+          !connecting &&
+          (last == null
+              ? core == CoreStatus.connected
+              : service.known && last.run != null),
+      probing:
+          target != null &&
+          (ref.watch(
+                outboundIpProbeProvider.select(
+                  (state) => state.isLoading(target),
+                ),
+              ) ||
+              ref.watch(
+                    delayTestPhaseProvider(
+                      proxyName: target,
+                      testUrl: group?.testUrl,
+                    ),
+                  ) ==
+                  DelayTestPhase.running),
+    );
+    final status = link == GlobeLink.reconnecting
+        ? strings.irisReconnecting
+        : link == GlobeLink.probing
+        ? strings.irisProbing
+        : connecting
+        ? strings.connecting
+        : paused
+        ? strings.suspended
+        : active
+        ? strings.connected
+        : strings.disconnected;
+    return (link, status);
   }
 
   LiveStatus? _issue(WidgetRef ref) {
@@ -407,40 +427,14 @@ class _PrimaryControlAxis extends ConsumerWidget {
         ),
       ),
     );
-    final heading = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: limb
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.center,
-      children: [
-        GlobeArrival(
-          GlobeBeat.status,
-          child: Padding(
-            padding: limb
-                ? EdgeInsets.zero
-                : const EdgeInsets.symmetric(horizontal: 40),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: _StatusMetaBar(active: active, paused: paused, mode: mode),
-            ),
-          ),
-        ),
-        GlobeArrival(
-          GlobeBeat.status,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              status,
-              style: AppTextStyle.custom(
-                context,
-                size: titleSize,
-                leading: titleSize * 1.12,
-                weight: AppTextStyle.title1.emphasizedWeight,
-              ).copyWith(color: scheme.onSurface),
-            ),
-          ),
-        ),
-      ],
+    final heading = irisStatusHeading(
+      context,
+      limb: limb,
+      active: active,
+      paused: paused,
+      mode: mode,
+      status: status,
+      titleSize: titleSize,
     );
     if (limb) {
       return HorizonBuoys(
@@ -460,90 +454,6 @@ class _PrimaryControlAxis extends ConsumerWidget {
         const SizedBox(height: 8),
         modes,
       ],
-    );
-  }
-}
-
-class _StatusMetaBar extends ConsumerWidget {
-  const _StatusMetaBar({
-    required this.active,
-    required this.paused,
-    required this.mode,
-  });
-
-  final bool active;
-  final bool paused;
-  final Mode mode;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = context.colorScheme;
-    final strings = context.appLocalizations;
-    final runTime = ref.watch(runTimeProvider);
-    final systemProxy = ref.watch(
-      networkSettingProvider.select((state) => state.systemProxy),
-    );
-    final tunEnabled = ref.watch(
-      patchClashConfigProvider.select((state) => state.tun.enable),
-    );
-    final mixedPort = ref.watch(
-      patchClashConfigProvider.select((state) => state.mixedPort),
-    );
-    final vpnEnabled = ref.watch(
-      vpnSettingProvider.select((state) => state.enable),
-    );
-    final takeoverParts = <String>[
-      if (system.isDesktop) ...[
-        if (tunEnabled) strings.tun,
-        if (systemProxy) '${strings.systemProxy} :$mixedPort',
-      ] else if (vpnEnabled)
-        'VPN',
-    ];
-    final dotColor = active && !paused
-        ? scheme.onSurface
-        : scheme.onSurfaceVariant;
-    return Semantics(
-      button: true,
-      label: strings.liveStatus,
-      child: PressRegion(
-        onTap: () => showLiveStatus(context, watchLiveStatuses),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: active && !paused ? dotColor : Colors.transparent,
-                  shape: AppShape.full.copyWith(
-                    side: BorderSide(color: dotColor, width: 1.5),
-                  ),
-                ),
-                child: const SizedBox.square(dimension: 8),
-              ),
-              Text(
-                getTimeText(runTime),
-                style: AppTextStyle.caption1
-                    .of(context, emphasized: active)
-                    .toJetBrainsMono
-                    .toTabular
-                    .copyWith(color: scheme.onSurfaceVariant),
-              ),
-              Text('·', style: DashboardText.label(context)),
-              Text(mode.label, style: DashboardText.label(context)),
-              if (takeoverParts.isNotEmpty) ...[
-                Text('·', style: DashboardText.label(context)),
-                Text(
-                  takeoverParts.join(' + '),
-                  style: DashboardText.label(context).toTabular,
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
