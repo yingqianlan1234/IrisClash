@@ -25,15 +25,15 @@ class IrisSpeed extends ConsumerWidget {
     return Row(
       children: [
         for (final down in [true, false]) ...[
-          if (!down)
-            SizedBox(width: 1, child: ColoredBox(color: scheme.irisHairline)),
           Expanded(
             child: _TelemetryCell(
               label: down ? strings.download : strings.upload,
               value: '${dashboardTraffic(down ? latest.down : latest.up)}/s',
               foot: IrisHalftoneWave(
                 values: [
-                  for (final sample in samples)
+                  for (final sample in samples.skip(
+                    math.max(0, samples.length - 12),
+                  ))
                     (down ? sample.down : sample.up).toDouble(),
                 ],
                 stroke: down ? scheme.onSurface : scheme.irisSlate,
@@ -131,7 +131,7 @@ class _TelemetryCell extends StatelessWidget {
                     value,
                     style: DashboardText.figure(context, AppTextStyle.title2),
                     unitStyle: DashboardText.label(context),
-                    duration: IrisMotion.feedback,
+                    duration: const Duration(milliseconds: 420),
                     curve: IrisMotion.enter,
                   ),
                 ),

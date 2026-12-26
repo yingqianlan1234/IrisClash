@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -327,8 +325,6 @@ class IrisGroupQuickStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = context.colorScheme;
-    final items = groups.take(limit).toList(growable: false);
     final catalog =
         labelCatalog ??
         resolveIrisLabelCatalog(
@@ -338,74 +334,31 @@ class IrisGroupQuickStrip extends ConsumerWidget {
               item.name: [for (final proxy in item.all) proxy.name],
           },
         );
-    final columns = wide
-        ? math.min(5, items.length)
-        : math.min(2, items.length);
-    final rows = (items.length + columns - 1) ~/ columns;
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: SurfaceLevel.card.colorOf(scheme),
-        shape: AppShape.sm.copyWith(
-          side: BorderSide(color: scheme.irisHairline, width: 1),
-        ),
-      ),
-      child: ClipRSuperellipse(
-        borderRadius: AppRadius.sm,
-        child: Column(
-          children: [
-            for (var r = 0; r < rows; r++) ...[
-              if (r > 0)
-                SizedBox(
-                  height: 1,
-                  child: ColoredBox(color: scheme.irisSubtleHairline),
-                ),
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var c = 0; c < columns; c++) ...[
-                      if (c > 0)
-                        SizedBox(
-                          width: 1,
-                          child: ColoredBox(color: scheme.irisSubtleHairline),
-                        ),
-                      Expanded(
-                        child: r * columns + c < items.length
-                            ? _GroupQuickCell(
-                                group: items[r * columns + c],
-                                labelCatalog: catalog,
-                                onTap: () =>
-                                    onOpenGroup(items[r * columns + c].name),
-                              )
-                            : const SizedBox.shrink(),
-                      ),
-                    ],
-                    if (r == rows - 1 && groups.length > items.length)
-                      Semantics(
-                        button: true,
-                        label: context.appLocalizations.proxyGroupsShort,
-                        child: PressRegion(
-                          onTap: onAll,
-                          child: SizedBox(
-                            width: 44,
-                            child: Center(
-                              child: Text(
-                                '+${groups.length - items.length}',
-                                style: AppTextStyle.caption1.of(
-                                  context,
-                                  emphasized: true,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (bounds) => const LinearGradient(
+        colors: [
+          Color(0x00000000),
+          Color(0xffffffff),
+          Color(0xffffffff),
+          Color(0x00000000),
+        ],
+        stops: [0, .07, .88, 1],
+      ).createShader(bounds),
+      child: ListView.builder(
+        primary: false,
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        itemExtent: wide ? 208 : 174,
+        itemCount: groups.length,
+        itemBuilder: (context, index) {
+          final group = groups[index];
+          return _GroupQuickCell(
+            group: group,
+            labelCatalog: catalog,
+            onTap: () => onOpenGroup(group.name),
+          );
+        },
       ),
     );
   }
@@ -474,11 +427,7 @@ class _GroupQuickCell extends ConsumerWidget {
                           )
                           .toJetBrainsMono
                           .toTabular
-                          .copyWith(
-                            color:
-                                scheme.delayColor(delay) ??
-                                scheme.onSurfaceVariant,
-                          ),
+                          .copyWith(color: scheme.onSurfaceVariant),
                     ),
                   ),
                 ),
