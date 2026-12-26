@@ -1,3 +1,11 @@
+import 'package:fl_clash/common/constant.dart';
+import 'package:fl_clash/models/config.dart';
+import 'package:fl_clash/plugins/battery.dart';
+import 'package:fl_clash/views/dashboard/iris_board.dart';
+import 'package:fl_clash/views/dashboard/globe_calibration.dart';
+import 'package:fl_clash/views/dashboard/globe_geometry.dart';
+import 'package:fl_clash/views/dashboard/globe_texture.dart';
+import 'package:flutter/services.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/views/dashboard/globe_scene.dart';
 import 'package:flutter/widgets.dart';
@@ -36,6 +44,67 @@ class _Trace extends Fake implements Canvas {
 }
 
 void main() {
+  testWidgets(
+    'Android saver freezes the globe and restores configured density',
+    (tester) async {
+      const channel = EventChannel('$packageName/battery/saver');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      late MockStreamHandlerEventSink events;
+      messenger.setMockStreamHandler(
+        channel,
+        MockStreamHandler.inline(
+          onListen: (_, sink) {
+            events = sink;
+            sink.success(true);
+          },
+          onCancel: (_) {},
+        ),
+      );
+      addTearDown(() => messenger.setMockStreamHandler(channel, null));
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(),
+          child: StreamBuilder<bool>(
+            stream: BatteryOptimization.instance.powerSaver,
+            builder: (_, snapshot) => GlobeScope(
+              light: globeLightMode(8, snapshot.data),
+              layout: const IrisGlobeLayout(),
+              change: null,
+              child: const Center(
+                child: SizedBox.square(
+                  dimension: 240,
+                  child: GlobeScene(
+                    active: true,
+                    mode: Mode.rule,
+                    region: null,
+                    delay: null,
+                    ink: Color(0xffffffff),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      GlobeTexture globe() =>
+          tester.widget<GlobeTexture>(find.byType(GlobeTexture));
+      expect(globe().texture.density, GlobeDensity.sparse);
+      final longitude = globe().view.value.longitude;
+      await tester.pump(const Duration(seconds: 4));
+      expect(globe().view.value.longitude, longitude);
+      events.success(false);
+      await tester.pump();
+      await tester.pump();
+      expect(globe().texture.density, GlobeDensity.standard);
+      await tester.pump(const Duration(seconds: 4));
+      expect(globe().drift.value, greaterThan(0));
+      expect(globeLightMode(4, false), isTrue);
+      expect(globeLightMode(8, null), isFalse);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   test('a retry takes precedence over a stale probe', () {
     expect(
       globeLink(active: true, retrying: true, connected: false, probing: true),

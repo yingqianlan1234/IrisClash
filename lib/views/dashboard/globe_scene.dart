@@ -190,7 +190,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
       _turn.stop();
       _lock.value = 1;
     }
-    if (_still) {
+    if (_still || _light) {
       _progress.value = show ? 1 : 0;
       _coast.stop();
     } else if (show) {
@@ -287,7 +287,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
   void _end(double velocity) {
     _drag = false;
     _resume = _watch.elapsedMilliseconds + GlobeMotion.resume.inMilliseconds;
-    if (_still) {
+    if (_still || _light) {
       _lat = _lat.clamp(-42, 52);
       _change?.call(
         _layout!.copyWith(centerLon: (_lon + 180) % 360 - 180, centerLat: _lat),
