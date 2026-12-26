@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'globe_scene.dart';
+import 'globe_arrival.dart';
 import 'globe_calibration.dart';
 import 'grid.dart';
 import 'layout.dart';
@@ -168,7 +169,10 @@ class IrisOverview extends ConsumerWidget {
             bottom: 12,
             left: 0,
             right: 0,
-            child: wide ? Center(child: map(true)) : map(true),
+            child: GlobeArrival(
+              GlobeBeat.globe,
+              child: wide ? Center(child: map(true)) : map(true),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
@@ -337,53 +341,68 @@ class _PrimaryControlAxis extends ConsumerWidget {
           ? CrossAxisAlignment.start
           : CrossAxisAlignment.center,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 40),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: _StatusMetaBar(active: active, paused: paused, mode: mode),
+        GlobeArrival(
+          GlobeBeat.status,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 40),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: _StatusMetaBar(active: active, paused: paused, mode: mode),
+            ),
           ),
         ),
-        Text(
-          status,
-          style: AppTextStyle.title1
-              .of(context, emphasized: true)
-              .copyWith(color: scheme.onSurface),
+        GlobeArrival(
+          GlobeBeat.status,
+          child: Text(
+            status,
+            style: AppTextStyle.title1
+                .of(context, emphasized: true)
+                .copyWith(color: scheme.onSurface),
+          ),
         ),
         const Spacer(flex: 8),
-        anchor(
-          'exit',
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: wide ? 390 : 320),
-            child: IrisPrimaryExitCard(
-              isDirect: isDirect,
-              groupTitle: groupTitle,
-              groupLabel: groupLabel,
-              exit: exit,
-              exitLabel: exitLabel,
-              delay: delay,
-              onTap: onOpenNodes,
+        GlobeArrival(
+          GlobeBeat.control,
+          child: anchor(
+            'exit',
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: wide ? 390 : 320),
+              child: IrisPrimaryExitCard(
+                isDirect: isDirect,
+                groupTitle: groupTitle,
+                groupLabel: groupLabel,
+                exit: exit,
+                exitLabel: exitLabel,
+                delay: delay,
+                onTap: onOpenNodes,
+              ),
             ),
           ),
         ),
         const SizedBox(height: 8),
-        IrisPowerSwitch(
-          running: active,
-          suspended: paused,
-          accent: isDirect
-              ? scheme.onSurface
-              : (delay ?? 0) >= GlobeMotion.slowDelay
-              ? const Color(0xffb9c0c8)
-              : mode == Mode.global
-              ? const Color(0xffa3c6ce)
-              : null,
+        GlobeArrival(
+          GlobeBeat.control,
+          child: IrisPowerSwitch(
+            running: active,
+            suspended: paused,
+            accent: isDirect
+                ? scheme.onSurface
+                : (delay ?? 0) >= GlobeMotion.slowDelay
+                ? const Color(0xffb9c0c8)
+                : mode == Mode.global
+                ? const Color(0xffa3c6ce)
+                : null,
+          ),
         ),
         const SizedBox(height: 8),
-        anchor(
-          'mode',
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
-            child: _HairlineModeSwitcher(mode: mode),
+        GlobeArrival(
+          GlobeBeat.mode,
+          child: anchor(
+            'mode',
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 390),
+              child: _HairlineModeSwitcher(mode: mode),
+            ),
           ),
         ),
       ],

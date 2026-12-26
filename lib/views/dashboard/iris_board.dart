@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../iris_motion.dart';
 import 'iris_modules.dart';
 import 'globe_calibration.dart';
+import 'globe_arrival.dart';
 import 'package:fl_clash/models/config.dart';
 import 'iris_blueprint.dart';
 
@@ -172,6 +173,22 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
     });
   }
 
+  ValueChanged<bool>? _visibility;
+  void finish() {
+    _visibility?.call(false);
+    _visibility = null;
+    setState(() => draft = null);
+  }
+
+  @override
+  void dispose() {
+    final restore = _visibility;
+    if (restore != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => restore(false));
+    }
+    super.dispose();
+  }
+
   void save() {
     ref
         .read(appSettingProvider.notifier)
@@ -184,7 +201,7 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
             ),
           ),
         );
-    setState(() => draft = null);
+    finish();
   }
 
   List<IrisSlot> _defaults(Size size, bool wide) {
@@ -272,6 +289,10 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
               scale: scale,
             );
             void edit() {
+              _visibility = context
+                  .getInheritedWidgetOfExactType<CalibrationHost>()
+                  ?.onEditing;
+              _visibility?.call(true);
               setState(() {
                 calibration = layout;
                 reset = false;
@@ -291,7 +312,7 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
                   if (editing)
                     IrisEditBar(
                       message: message,
-                      onCancel: () => setState(() => draft = null),
+                      onCancel: finish,
                       onReset: () => setState(() {
                         calibration = const IrisGlobeLayout();
                         reset = true;
@@ -347,6 +368,25 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
                             .of(context)
                             .copyWith(color: context.colorScheme.onSurface),
                         child: CalibrationBar(
+                          onLayout: () {
+                            final position = widget.controller.position;
+                            final target =
+                                position.pixels > grid.hero.bottom / 2
+                                ? 0.0
+                                : math.min(
+                                    grid.hero.bottom,
+                                    position.maxScrollExtent,
+                                  );
+                            if (context.disableAnimations) {
+                              position.jumpTo(target);
+                            } else {
+                              position.animateTo(
+                                target,
+                                duration: IrisMotion.expand,
+                                curve: IrisMotion.reveal,
+                              );
+                            }
+                          },
                           layout: layout,
                           slots: slots,
                           change: configure,
@@ -390,10 +430,13 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
                 Positioned(
                   right: 2,
                   top: 0,
-                  child: IrisTool(
-                    label: strings.irisCalibrate,
-                    glyph: AppGlyphs.edit,
-                    onTap: edit,
+                  child: GlobeArrival(
+                    GlobeBeat.status,
+                    child: IrisTool(
+                      label: strings.irisCalibrate,
+                      glyph: AppGlyphs.edit,
+                      onTap: edit,
+                    ),
                   ),
                 ),
               if (editing)
@@ -415,32 +458,39 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
           curve: const _ReorderCurve(),
           child: SizedBox.fromSize(
             size: grid.rects[slot.module]!.size,
-            child: IrisFrame(
-              index: i + 1,
-              muted: !widget.active || editing,
-              editing: editing,
-              onEdit: edit,
-              controls: !editing
-                  ? null
-                  : IrisHandle(
-                      slot: slot,
-                      index: i,
-                      length: slots.length,
-                      onMove: move,
-                      onRemove: () => setState(() => draft!.remove(slot)),
-                      onResize: (tier) => setState(
-                        () => draft![i] = (module: slot.module, tier: tier),
+            child: GlobeArrival(
+              slot.module == IrisModule.groups ||
+                      slot.module == IrisModule.subscription
+                  ? GlobeBeat.ribbon
+                  : GlobeBeat.metric,
+              child: IrisFrame(
+                index: i + 1,
+                muted: !widget.active || editing,
+                editing: editing,
+                onEdit: edit,
+                controls: !editing
+                    ? null
+                    : IrisHandle(
+                        slot: slot,
+                        index: i,
+                        length: slots.length,
+                        onMove: move,
+                        onRemove: () => setState(() => draft!.remove(slot)),
+                        onResize: (tier) => setState(
+                          () => draft![i] = (module: slot.module, tier: tier),
+                        ),
                       ),
-                    ),
-              child: Opacity(
-                opacity: layout.level(anchorOf(slot.module)) == 'hidden'
-                    ? .28
-                    : 1,
-                child: FractionallySizedBox(
-                  widthFactor: layout.level(anchorOf(slot.module)) == 'compact'
-                      ? .84
+                child: Opacity(
+                  opacity: layout.level(anchorOf(slot.module)) == 'hidden'
+                      ? .28
                       : 1,
-                  child: widget.tile(slot),
+                  child: FractionallySizedBox(
+                    widthFactor:
+                        layout.level(anchorOf(slot.module)) == 'compact'
+                        ? .84
+                        : 1,
+                    child: widget.tile(slot),
+                  ),
                 ),
               ),
             ),

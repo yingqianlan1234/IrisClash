@@ -412,85 +412,74 @@ class _IrisFrameState extends State<IrisFrame> {
       ),
       child: ClipRSuperellipse(borderRadius: AppRadius.sm, child: widget.child),
     );
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: context.motionDuration(IrisMotion.arrival),
-      curve: IrisMotion.row(widget.index),
-      builder: (_, t, child) => Transform.translate(
-        offset: Offset(0, (1 - t) * IrisMotion.lift),
-        child: Opacity(opacity: t, child: child),
-      ),
-      child: RawGestureDetector(
-        behavior: HitTestBehavior.opaque,
-        gestures: {
-          if (!widget.editing)
-            LongPressGestureRecognizer:
-                GestureRecognizerFactoryWithHandlers<
-                  LongPressGestureRecognizer
-                >(
-                  () => LongPressGestureRecognizer(
-                    duration: const Duration(milliseconds: 450),
-                  ),
-                  (r) => r.onLongPress = widget.onEdit,
+    return RawGestureDetector(
+      behavior: HitTestBehavior.opaque,
+      gestures: {
+        if (!widget.editing)
+          LongPressGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+                () => LongPressGestureRecognizer(
+                  duration: const Duration(milliseconds: 450),
                 ),
-        },
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            AnimatedScale(
-              alignment: Alignment.bottomCenter,
-              scale: widget.controls != null
-                  ? 0.50
-                  : widget.editing
-                  ? 0.94
-                  : 1,
-              duration: duration,
-              curve: IrisMotion.enter,
-              child: IgnorePointer(
-                ignoring: widget.editing && widget.index != 0,
-                child: RepaintBoundary(
-                  child: widget.muted
-                      ? ColorFiltered(
-                          key: const ValueKey('iris-muted'),
-                          colorFilter: const ColorFilter.matrix([
-                            .213,
-                            .715,
-                            .072,
-                            0,
-                            0,
-                            .213,
-                            .715,
-                            .072,
-                            0,
-                            0,
-                            .213,
-                            .715,
-                            .072,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            1,
-                            0,
-                          ]),
-                          child: content,
-                        )
-                      : content,
-                ),
+                (r) => r.onLongPress = widget.onEdit,
+              ),
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          AnimatedScale(
+            alignment: Alignment.bottomCenter,
+            scale: widget.controls != null
+                ? 0.50
+                : widget.editing
+                ? 0.94
+                : 1,
+            duration: duration,
+            curve: IrisMotion.enter,
+            child: IgnorePointer(
+              ignoring: widget.editing && widget.index != 0,
+              child: RepaintBoundary(
+                child: widget.muted
+                    ? ColorFiltered(
+                        key: const ValueKey('iris-muted'),
+                        colorFilter: const ColorFilter.matrix([
+                          .213,
+                          .715,
+                          .072,
+                          0,
+                          0,
+                          .213,
+                          .715,
+                          .072,
+                          0,
+                          0,
+                          .213,
+                          .715,
+                          .072,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          1,
+                          0,
+                        ]),
+                        child: content,
+                      )
+                    : content,
               ),
             ),
-            if (widget.controls case final controls?)
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 1),
-                duration: duration,
-                curve: IrisMotion.enter,
-                builder: (_, opacity, child) =>
-                    Opacity(opacity: opacity, child: child),
-                child: controls,
-              ),
-          ],
-        ),
+          ),
+          if (widget.controls case final controls?)
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: duration,
+              curve: IrisMotion.enter,
+              builder: (_, opacity, child) =>
+                  Opacity(opacity: opacity, child: child),
+              child: controls,
+            ),
+        ],
       ),
     );
   }

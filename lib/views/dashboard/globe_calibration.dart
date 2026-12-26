@@ -25,6 +25,18 @@ extension GlobeOptions on IrisGlobeLayout {
   );
 }
 
+class CalibrationHost extends InheritedWidget {
+  const CalibrationHost({
+    super.key,
+    required this.onEditing,
+    required super.child,
+  });
+  final ValueChanged<bool> onEditing;
+  @override
+  bool updateShouldNotify(CalibrationHost oldWidget) =>
+      oldWidget.onEditing != onEditing;
+}
+
 class GlobeScope extends InheritedWidget {
   const GlobeScope({
     super.key,
@@ -47,12 +59,14 @@ class GlobeScope extends InheritedWidget {
 
 class CalibrationBar extends StatelessWidget {
   const CalibrationBar({
+    required this.onLayout,
     super.key,
     required this.layout,
     required this.slots,
     required this.change,
   });
   final IrisGlobeLayout layout;
+  final VoidCallback onLayout;
   final List<IrisSlot> slots;
   final ValueChanged<IrisGlobeLayout> change;
   @override
@@ -99,6 +113,7 @@ class CalibrationBar extends StatelessWidget {
                 ),
               ),
             ),
+            action(s.layout, onLayout),
           ],
         ),
         Row(

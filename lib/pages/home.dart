@@ -7,6 +7,7 @@ import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/views/iris_motion.dart';
+import 'package:fl_clash/views/dashboard/globe_calibration.dart';
 import 'package:fl_clash/widgets/iris_bottom_bar.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
@@ -62,19 +63,31 @@ bool _usesRootNavigator(WidgetRef ref, PageLabel label) {
   );
 }
 
-class _HomeShell extends ConsumerWidget {
+class _HomeShell extends ConsumerStatefulWidget {
   const _HomeShell({required this.child});
 
   final Widget child;
+
+  @override
+  ConsumerState<_HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends ConsumerState<_HomeShell> {
+  bool _calibrating = false;
+  void _edit(bool value) {
+    if (mounted && value != _calibrating) setState(() => _calibrating = value);
+  }
 
   void _handleToPage(PageLabel pageLabel, WidgetRef ref) {
     ref.read(currentPageLabelProvider.notifier).toPage(pageLabel);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final state = ref.watch(navigationStateProvider);
-    final showBar = _usesRootNavigator(ref, state.pageLabel);
+    final showBar =
+        _usesRootNavigator(ref, state.pageLabel) &&
+        !(_calibrating && state.pageLabel == PageLabel.dashboard);
     final navigationItems = state.navigationItems;
     final floating = ref.watch(
       appSettingProvider.select((state) => state.floatingNavigationBar),
@@ -113,7 +126,13 @@ class _HomeShell extends ConsumerWidget {
                       inset: showBar && floating
                           ? IrisBottomBar.insetOf(context)
                           : 0,
-                      child: _BodyPadding(hasBottomBar: showBar, child: child),
+                      child: _BodyPadding(
+                        hasBottomBar: showBar,
+                        child: CalibrationHost(
+                          onEditing: _edit,
+                          child: widget.child,
+                        ),
+                      ),
                     ),
                   ),
                 ),
