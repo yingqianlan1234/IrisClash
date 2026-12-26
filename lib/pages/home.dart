@@ -449,6 +449,9 @@ class _FadeTabPage extends StatefulWidget {
   State<_FadeTabPage> createState() => _FadeTabPageState();
 }
 
+@visibleForTesting
+double fadeTabOpacity(double delta) => (1 - 2 * delta.abs()).clamp(0.0, 1.0);
+
 class FadeSnapshotPainter extends SnapshotPainter {
   double _opacity = 1;
   final _layer = LayerHandle<OpacityLayer>();
@@ -555,13 +558,10 @@ class _FadeTabPageState extends State<_FadeTabPage> {
         _snapshot.allowSnapshotting =
             widget.switching.value || offset.abs() > _restingDelta;
         final delta = widget.enabled ? offset : 0.0;
-        _painter.opacity = 1 - delta.abs();
+        _painter.opacity = fadeTabOpacity(delta);
         return FractionalTranslation(
           translation: Offset(-delta, 0),
-          child: Transform.translate(
-            offset: Offset(0, IrisMotion.lift * delta.abs()),
-            child: child,
-          ),
+          child: child,
         );
       },
       child: SnapshotWidget(

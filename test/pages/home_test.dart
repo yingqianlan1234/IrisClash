@@ -54,6 +54,17 @@ void main() {
     addTearDown(() => navigationPort = null);
   });
 
+  test('fade tabs never paint both pages at once', () {
+    expect(fadeTabOpacity(0), 1);
+    expect(fadeTabOpacity(-0.25), 0.5);
+    expect(fadeTabOpacity(0.5), 0);
+    expect(fadeTabOpacity(1), 0);
+    for (var step = 0; step <= 100; step++) {
+      final progress = step / 100;
+      expect(fadeTabOpacity(-progress) * fadeTabOpacity(1 - progress), 0);
+    }
+  });
+
   testWidgets('initial desktop layout does not animate mobile navigation out', (
     tester,
   ) async {
