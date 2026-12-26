@@ -6,6 +6,7 @@ import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
+import 'package:fl_clash/views/dashboard/globe_scene.dart';
 import 'package:fl_clash/views/dashboard/iris_map.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -156,7 +157,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final map = find.byType(IrisMap);
+      final map = find.byType(GlobeScene);
       expect(
         find.descendant(of: map, matching: find.text('LOCAL -> US')),
         findsOneWidget,

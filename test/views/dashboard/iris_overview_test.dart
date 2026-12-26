@@ -11,7 +11,7 @@ import 'package:fl_clash/views/dashboard/dashboard.dart';
 import 'package:fl_clash/views/dashboard/iris_blueprint.dart';
 import 'package:fl_clash/views/dashboard/iris_modules.dart';
 import 'package:fl_clash/views/dashboard/iris_overview_bands.dart';
-import 'package:fl_clash/views/dashboard/iris_map.dart';
+import 'package:fl_clash/views/dashboard/globe_scene.dart';
 import 'package:fl_clash/views/dashboard/iris_overview.dart';
 import 'package:fl_clash/views/dashboard/iris_telemetry.dart';
 import 'package:fl_clash/views/dashboard/widgets/live_status.dart';
@@ -198,7 +198,7 @@ void main() {
     expect(find.byType(OutboundModeBar), findsNothing);
     expect(find.byType(LiveStatusButton), findsNothing);
     expect(find.byType(IrisHalftoneWave), findsNWidgets(2));
-    expect(find.byType(IrisMap), findsOneWidget);
+    expect(find.byType(GlobeScene), findsOneWidget);
     expect(find.text(strings.nodesSummary(5, 5)), findsOneWidget);
     expect(find.text(strings.sync), findsOneWidget);
     expect(
@@ -470,7 +470,7 @@ void main() {
       final s = currentAppLocalizations;
       expect(find.text(s.disconnected), findsOneWidget);
       expect(find.byKey(const ValueKey('iris-muted')), findsNWidgets(6));
-      await tester.tap(find.byTooltip(s.edit));
+      await tester.tap(find.byTooltip(s.irisCalibrate));
       await tester.pumpAndSettle();
       expect(find.text('M01'), findsOneWidget);
       expect(find.byType(IrisHandle), findsNWidgets(5));
@@ -496,7 +496,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tap(find.byTooltip(s.edit));
+    await tap(find.byTooltip(s.irisCalibrate));
     await tap(find.textContaining('M02 ·'));
     await tap(find.text(s.irisDown));
     await tap(find.textContaining('M02 ·'));
@@ -509,7 +509,7 @@ void main() {
     );
     expect(saved.first.module, IrisModule.connections);
     expect(saved[1], (module: IrisModule.speed, tier: IrisTier.large));
-    await tap(find.byTooltip(s.edit));
+    await tap(find.byTooltip(s.irisCalibrate));
     expect(find.byTooltip(s.irisImport), findsNothing);
     await tap(find.byTooltip(s.reset));
     await tap(find.text(s.done));
@@ -534,7 +534,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tap(find.byTooltip(s.edit));
+    await tap(find.byTooltip(s.irisCalibrate));
     for (var i = 0; i < 5; i++) {
       await tap(find.byTooltip(s.remove).first);
     }
@@ -542,7 +542,7 @@ void main() {
     await tap(find.text(s.done));
     expect(container.read(appSettingProvider).irisOverviewModules, isEmpty);
     expect(find.byType(IrisPrimaryExitCard), findsOneWidget);
-    await tap(find.byTooltip(s.edit));
+    await tap(find.byTooltip(s.irisCalibrate));
     await tap(find.byTooltip(s.add));
     await tap(find.textContaining('M02  ·'));
     await tap(find.text(s.done));
