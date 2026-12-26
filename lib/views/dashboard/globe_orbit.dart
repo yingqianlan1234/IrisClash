@@ -5,6 +5,7 @@ class _OrbitPainter extends CustomPainter {
     this.view,
     this.progress,
     this.lock,
+    this.ripple,
     this.flow,
     String? region,
     this.global,
@@ -14,9 +15,9 @@ class _OrbitPainter extends CustomPainter {
     this.active,
   ) : route = globeRoute(region, global),
       signature = Orbit.forRegion(region),
-      super(repaint: Listenable.merge([view, progress, lock, flow]));
+      super(repaint: Listenable.merge([view, progress, lock, ripple, flow]));
   final ValueNotifier<GlobeKey> view;
-  final Animation<double> progress, lock, flow;
+  final Animation<double> progress, lock, ripple, flow;
   final List<GlobeDot> route;
   final Orbit signature;
   final bool global, slow, seeking, active;
@@ -36,6 +37,17 @@ class _OrbitPainter extends CustomPainter {
       ..color = color
       ..strokeWidth = 1.35;
     final origin = point(localAnchor);
+    if (ripple.value < 1) {
+      final r = Curves.easeOut.transform(ripple.value);
+      canvas.drawCircle(
+        Offset.zero,
+        24 + 158 * r,
+        Paint()
+          ..color = color.withValues(alpha: .28 * (1 - r))
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1,
+      );
+    }
     if (active && origin != null) canvas.drawCircle(origin, 3, pen);
     final phase = flow.value;
     if (global && active) {

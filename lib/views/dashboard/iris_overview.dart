@@ -336,6 +336,49 @@ class _PrimaryControlAxis extends ConsumerWidget {
       );
     }
 
+    final limb = layout?.limb == true;
+    final destination = GlobeArrival(
+      GlobeBeat.control,
+      child: anchor(
+        'exit',
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: wide ? 390 : 320),
+          child: IrisPrimaryExitCard(
+            isDirect: isDirect,
+            groupTitle: groupTitle,
+            groupLabel: groupLabel,
+            exit: exit,
+            exitLabel: exitLabel,
+            delay: delay,
+            onTap: onOpenNodes,
+          ),
+        ),
+      ),
+    );
+    final power = GlobeArrival(
+      GlobeBeat.control,
+      child: IrisPowerSwitch(
+        running: active,
+        suspended: paused,
+        accent: isDirect
+            ? scheme.onSurface
+            : (delay ?? 0) >= GlobeMotion.slowDelay
+            ? const Color(0xffb9c0c8)
+            : mode == Mode.global
+            ? const Color(0xffa3c6ce)
+            : null,
+      ),
+    );
+    final modes = GlobeArrival(
+      GlobeBeat.mode,
+      child: anchor(
+        'mode',
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: limb ? 280 : 390),
+          child: _HairlineModeSwitcher(mode: mode),
+        ),
+      ),
+    );
     return Column(
       crossAxisAlignment: layout?.limb == true
           ? CrossAxisAlignment.start
@@ -344,7 +387,9 @@ class _PrimaryControlAxis extends ConsumerWidget {
         GlobeArrival(
           GlobeBeat.status,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 40),
+            padding: limb
+                ? const EdgeInsets.only(right: 44)
+                : const EdgeInsets.symmetric(horizontal: 40),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: _StatusMetaBar(active: active, paused: paused, mode: mode),
@@ -360,51 +405,26 @@ class _PrimaryControlAxis extends ConsumerWidget {
                 .copyWith(color: scheme.onSurface),
           ),
         ),
-        const Spacer(flex: 8),
-        GlobeArrival(
-          GlobeBeat.control,
-          child: anchor(
-            'exit',
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: wide ? 390 : 320),
-              child: IrisPrimaryExitCard(
-                isDirect: isDirect,
-                groupTitle: groupTitle,
-                groupLabel: groupLabel,
-                exit: exit,
-                exitLabel: exitLabel,
-                delay: delay,
-                onTap: onOpenNodes,
-              ),
-            ),
+        if (limb) ...[
+          const Spacer(),
+          modes,
+          const Spacer(),
+          Row(
+            children: [
+              power,
+              const SizedBox(width: 8),
+              Expanded(child: destination),
+            ],
           ),
-        ),
-        const SizedBox(height: 8),
-        GlobeArrival(
-          GlobeBeat.control,
-          child: IrisPowerSwitch(
-            running: active,
-            suspended: paused,
-            accent: isDirect
-                ? scheme.onSurface
-                : (delay ?? 0) >= GlobeMotion.slowDelay
-                ? const Color(0xffb9c0c8)
-                : mode == Mode.global
-                ? const Color(0xffa3c6ce)
-                : null,
-          ),
-        ),
-        const SizedBox(height: 8),
-        GlobeArrival(
-          GlobeBeat.mode,
-          child: anchor(
-            'mode',
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 390),
-              child: _HairlineModeSwitcher(mode: mode),
-            ),
-          ),
-        ),
+          const Spacer(flex: 2),
+        ] else ...[
+          const Spacer(),
+          destination,
+          const SizedBox(height: 8),
+          power,
+          const SizedBox(height: 8),
+          modes,
+        ],
       ],
     );
   }

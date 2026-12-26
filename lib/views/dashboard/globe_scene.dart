@@ -5,12 +5,14 @@ import 'globe_geometry.dart';
 import 'globe_calibration.dart';
 import 'package:fl_clash/models/config.dart';
 import 'globe_texture.dart';
+import 'particle_core.dart';
 
 part 'globe_orbit.dart';
 
 abstract final class GlobeMotion {
   static const turn = Duration(milliseconds: 320);
   static const lock = Duration(milliseconds: 520);
+  static const ripple = Duration(milliseconds: 540);
   static const drift = Duration(milliseconds: 5750);
   static const frameMicros = 1000000 ~/ 30;
   static const grow = Duration(milliseconds: 520);
@@ -51,6 +53,11 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
     vsync: this,
     duration: const Duration(hours: 1),
   )..addListener(_tick);
+  late final _ripple = AnimationController(
+    vsync: this,
+    duration: GlobeMotion.ripple,
+    value: 1,
+  );
   late final _turn = AnimationController(
     vsync: this,
     duration: GlobeMotion.turn,
@@ -117,6 +124,10 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(GlobeScene oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.active != oldWidget.active && !_still && !_light) {
+      _ripple.forward(from: 0);
+      _progress.reverseDuration = CoreMotion.disconnect;
+    }
     if (widget.connecting != oldWidget.connecting ||
         widget.active != oldWidget.active ||
         widget.region != oldWidget.region ||
@@ -156,6 +167,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
       _resume = _watch.elapsedMilliseconds + GlobeMotion.resume.inMilliseconds;
     }
     final show = widget.active && !_direct;
+    if (_still || _light) _ripple.value = 1;
     if (!show || _still || _light) {
       _turn.stop();
       _lock.value = 1;
@@ -297,6 +309,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _ripple.dispose();
     _turn.dispose();
     _lock.dispose();
     _drift.dispose();
@@ -425,7 +438,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
                                   return Align(
                                     alignment: Alignment(p.x * .94, p.y * .94),
                                     child: Transform.translate(
-                                      offset: Offset(p.x > 0 ? 26 : -26, -24),
+                                      offset: Offset(p.x > 0 ? 28 : -28, -18),
                                       child: child,
                                     ),
                                   );
@@ -445,6 +458,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
                                   _view!,
                                   _progress,
                                   _lock,
+                                  _ripple,
                                   _flow,
                                   _region,
                                   _global,
@@ -477,6 +491,21 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
                         surface,
                       ],
                       stops: const [0, .17, .78, 1],
+                    ),
+                  ),
+                ),
+              ),
+            if (_layout!.limb && widget.surface != null)
+              IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(-1, 0),
+                      radius: .85,
+                      colors: [
+                        widget.surface!,
+                        widget.surface!.withValues(alpha: 0),
+                      ],
                     ),
                   ),
                 ),
