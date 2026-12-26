@@ -37,76 +37,62 @@ class IrisPrimaryExitCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = context.appLocalizations;
     final scheme = context.colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: RadialGradient(
-          radius: 2.3,
-          colors: [
-            scheme.surface,
-            scheme.surface.withValues(alpha: .74),
-            scheme.surface.withValues(alpha: 0),
-          ],
-          stops: const [0, .42, 1],
-        ),
-      ),
-      child: PressRegion(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Row(
-            spacing: 12,
-            children: [
-              NeonIcon(
-                isDirect || delay == null || delay! <= 0
-                    ? AppGlyphs.proxies
-                    : AppGlyphs.signal,
-                size: 18,
-                color: scheme.onSurface,
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 3,
-                  children: [
-                    if (GlobeScope.of(context)?.layout.level('exit') !=
-                        'compact')
-                      IrisNameText(
-                        groupTitle,
-                        resolved: groupLabel,
-                        showBadge: false,
-                        style: DashboardText.label(context),
-                      ),
-                    IrisSwitcher(
-                      child: Align(
-                        key: ValueKey(exit),
-                        alignment: AlignmentDirectional.centerStart,
-                        child: IrisNameText(
-                          exit,
-                          resolved: exitLabel,
-                          style: AppTextStyle.headline
-                              .of(context, emphasized: true)
-                              .copyWith(color: scheme.onSurface),
-                        ),
+    return PressRegion(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Row(
+          spacing: 12,
+          children: [
+            NeonIcon(
+              isDirect || delay == null || delay! <= 0
+                  ? AppGlyphs.proxies
+                  : AppGlyphs.signal,
+              size: 18,
+              color: scheme.onSurface,
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 3,
+                children: [
+                  if (GlobeScope.of(context)?.layout.level('exit') != 'compact')
+                    IrisNameText(
+                      groupTitle,
+                      resolved: groupLabel,
+                      showBadge: false,
+                      style: DashboardText.label(context),
+                    ),
+                  IrisSwitcher(
+                    child: Align(
+                      key: ValueKey(exit),
+                      alignment: AlignmentDirectional.centerStart,
+                      child: IrisNameText(
+                        exit,
+                        resolved: exitLabel,
+                        style: AppTextStyle.headline
+                            .of(context, emphasized: true)
+                            .copyWith(color: scheme.onSurface),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              if (!isDirect)
-                Text(
-                  delay == null || delay == 0
-                      ? '—'
-                      : delay! < 0
-                      ? delayFailureText(delay!, strings)
-                      : '$delay ms',
-                  style: AppTextStyle.caption1
-                      .of(context, emphasized: scheme.isFastOrErrorDelay(delay))
-                      .toJetBrainsMono
-                      .toTabular
-                      .copyWith(color: scheme.onSurfaceVariant),
-                ),
-            ],
-          ),
+            ),
+            if (!isDirect)
+              Text(
+                delay == null || delay == 0
+                    ? '—'
+                    : delay! < 0
+                    ? delayFailureText(delay!, strings)
+                    : '$delay ms',
+                style: AppTextStyle.caption1
+                    .of(context, emphasized: scheme.isFastOrErrorDelay(delay))
+                    .toJetBrainsMono
+                    .toTabular
+                    .copyWith(color: scheme.onSurfaceVariant),
+              ),
+          ],
         ),
       ),
     );

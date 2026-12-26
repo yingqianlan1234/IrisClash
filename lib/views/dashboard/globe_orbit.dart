@@ -194,3 +194,91 @@ class _Ticks extends CustomPainter {
   @override
   bool shouldRepaint(_Ticks oldDelegate) => oldDelegate.ink != ink;
 }
+
+class HorizonGeometry {
+  HorizonGeometry(this.size);
+  final Size size;
+  double get edge =>
+      math.max(198.0, size.width * .48).clamp(0.0, size.width * .69);
+  double get radius =>
+      math.min(size.shortestSide * 1.49 * 184 / 390, (size.width - edge) * .85);
+  double get shift => edge + radius - size.width / 2;
+  double get scale => radius * 390 / (184 * size.shortestSide);
+  double inset(double fraction) {
+    final y = radius * fraction;
+    return (radius - math.sqrt(radius * radius - y * y)).clamp(0.0, 30.0);
+  }
+}
+
+Offset globeLabelOffset(GlobeView camera, List<GlobeDot> route, double size) {
+  final points = [for (final dot in route) camera.project(dot)]
+      .where((p) => p.z > 0)
+      .map((p) => Offset(p.x, p.y) * (size * 184 / 390))
+      .toList();
+  if (points.isEmpty) return Offset.zero;
+  final end = points.last;
+  var best = end;
+  var clearance = -double.infinity;
+  for (var i = 0; i < 12; i++) {
+    final candidate = end + Offset.fromDirection(i * math.pi / 6, 28);
+    var score = size / 2 - candidate.distance;
+    for (final p in points) {
+      final delta = candidate - p;
+      score = math.min(
+        score,
+        math.max(delta.dx.abs() - 11, delta.dy.abs() - 8),
+      );
+    }
+    if (score > clearance) {
+      best = candidate;
+      clearance = score;
+    }
+  }
+  return best;
+}
+
+class HorizonBuoys extends StatelessWidget {
+  const HorizonBuoys({
+    super.key,
+    required this.heading,
+    required this.modes,
+    required this.destination,
+    required this.power,
+  });
+  final Widget heading, modes, destination, power;
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (_, box) {
+        final horizon = HorizonGeometry(
+          Size(box.maxWidth + 24, box.maxHeight - 44),
+        );
+        final width = (horizon.edge - 26).clamp(0.0, 390.0);
+        Widget buoy(String name, double fraction, Widget child) {
+          final x = horizon.inset(fraction);
+          return Padding(
+            padding: EdgeInsets.only(left: x),
+            child: ConstrainedBox(
+              key: ValueKey('horizon-$name'),
+              constraints: BoxConstraints(
+                maxWidth: (width - x).clamp(0.0, 390.0),
+              ),
+              child: child,
+            ),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            buoy('status', .62, heading),
+            buoy('mode', .36, modes),
+            buoy('exit', 0, destination),
+            buoy('power', .54, power),
+          ],
+        );
+      },
+    );
+  }
+}

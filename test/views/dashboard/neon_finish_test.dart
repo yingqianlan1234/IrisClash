@@ -44,11 +44,65 @@ class _Trace extends Fake implements Canvas {
 }
 
 void main() {
+  testWidgets('horizon buoys follow the left arc clear of the globe', (
+    tester,
+  ) async {
+    for (final width in [340.0, 760.0]) {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: SizedBox(
+              width: width,
+              height: 320,
+              child: const HorizonBuoys(
+                heading: SizedBox(width: double.infinity, height: 50),
+                modes: SizedBox(width: double.infinity, height: 36),
+                destination: SizedBox(width: double.infinity, height: 58),
+                power: SizedBox.square(dimension: 68),
+              ),
+            ),
+          ),
+        ),
+      );
+      Rect box(String name) =>
+          tester.getRect(find.byKey(ValueKey('horizon-$name')));
+      final bounds = tester.getRect(find.byType(HorizonBuoys));
+      final globe = HorizonGeometry(Size(width + 24, 276));
+      final rim = bounds.center.dx + globe.shift - globe.radius;
+      expect(box('status').left, greaterThan(box('mode').left));
+      expect(box('mode').left, greaterThan(box('exit').left));
+      expect(box('power').left, greaterThan(box('exit').left));
+      final rows = ['status', 'mode', 'exit', 'power'].map(box).toList();
+      for (final (i, row) in rows.indexed) {
+        expect(row.right, lessThanOrEqualTo(rim - 12));
+        if (i > 0) expect(row.top, greaterThan(rows[i - 1].bottom));
+      }
+    }
+  });
+  test('SG label clears the projected route and both beacons', () {
+    for (final global in [false, true]) {
+      for (final camera in [GlobeView(108, 16), GlobeView(138, 18)]) {
+        final route = globeRoute('SG', global);
+        final label = Rect.fromCenter(
+          center: globeLabelOffset(camera, route, 390),
+          width: 22,
+          height: 16,
+        ).inflate(4);
+        for (final dot in route) {
+          final p = camera.project(dot);
+          expect(label.contains(Offset(184 * p.x, 184 * p.y)), isFalse);
+        }
+      }
+    }
+  });
+
   testWidgets(
     'Android saver freezes the globe and restores configured density',
     (tester) async {
       const channel = EventChannel('$packageName/battery/saver');
-      final messenger = tester.binding.defaultBinaryMessenger;
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       late MockStreamHandlerEventSink events;
       messenger.setMockStreamHandler(
         channel,

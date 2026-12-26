@@ -1,13 +1,11 @@
 import 'dart:math' as math;
 
-import 'package:flutter/widgets.dart';
 import 'package:fl_clash/enum/enum.dart';
-
-import 'globe_geometry.dart';
-import 'globe_calibration.dart';
-
 import 'package:fl_clash/models/config.dart';
+import 'package:flutter/widgets.dart';
 
+import 'globe_calibration.dart';
+import 'globe_geometry.dart';
 import 'globe_texture.dart';
 import 'particle_core.dart';
 
@@ -354,6 +352,8 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
     return LayoutBuilder(
       builder: (context, box) {
         final size = box.biggest.shortestSide;
+        final horizon = HorizonGeometry(box.biggest);
+        final route = globeRoute(widget.region, _global);
         if (size <= 0) return const SizedBox.shrink();
         final key = _key(
           (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
@@ -380,7 +380,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
                 duration: _still ? Duration.zero : GlobeMotion.expand,
                 curve: Curves.easeOut,
                 offset: _layout!.limb
-                    ? Offset(size * .39 / box.maxWidth, 0)
+                    ? Offset(horizon.shift / box.maxWidth, 0)
                     : Offset.zero,
                 child: Center(
                   child: SizedBox.square(
@@ -407,7 +407,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
                           _end(-d.velocity.pixelsPerSecond.dx * 120 / size),
                       child: AnimatedScale(
                         scale:
-                            (_layout!.limb ? 1.49 : 1.0) *
+                            (_layout!.limb ? horizon.scale : 1.0) *
                             (_global && widget.active ? 1.018 : 1),
                         duration: _still ? Duration.zero : GlobeMotion.expand,
                         child: Stack(
@@ -428,6 +428,55 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
                                 drift: _drift,
                               ),
                             ),
+                            if (widget.surface case final surface?)
+                              IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        surface,
+                                        surface.withValues(alpha: 0),
+                                        surface.withValues(alpha: 0),
+                                        surface,
+                                      ],
+                                      stops: const [0, .17, .78, 1],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (_layout!.limb && widget.surface != null)
+                              IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: RadialGradient(
+                                      center: const Alignment(-1, 0),
+                                      radius: .85,
+                                      colors: [
+                                        widget.surface!,
+                                        widget.surface!.withValues(alpha: 0),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (widget.surface case final surface?
+                                when !_layout!.limb)
+                              IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: RadialGradient(
+                                      center: const Alignment(0, -.24),
+                                      radius: .42,
+                                      colors: [
+                                        surface.withValues(alpha: .78),
+                                        surface.withValues(alpha: 0),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
                             if (_change != null)
                               TweenAnimationBuilder<double>(
                                 tween: Tween(begin: -.24, end: 0),
@@ -439,36 +488,6 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
                                 builder: (_, v, child) =>
                                     Transform.rotate(angle: v, child: child),
                                 child: CustomPaint(painter: _Ticks(ink)),
-                              ),
-                            if (widget.region case final region?)
-                              ValueListenableBuilder<GlobeKey>(
-                                valueListenable: _view!,
-                                builder: (context, key, child) {
-                                  final country = irisCountries[region];
-                                  if (country == null) {
-                                    return const SizedBox.shrink();
-                                  }
-                                  final p = GlobeView(
-                                    key.longitude,
-                                    key.latitude,
-                                  ).project(globePoint(country.$1, country.$2));
-                                  if (p.z <= 0) return const SizedBox.shrink();
-                                  return Align(
-                                    alignment: Alignment(p.x * .94, p.y * .94),
-                                    child: Transform.translate(
-                                      offset: Offset(p.x > 0 ? 28 : -28, -18),
-                                      child: child,
-                                    ),
-                                  );
-                                },
-                                child: Text(
-                                  region,
-                                  style: TextStyle(
-                                    decoration: TextDecoration.none,
-                                    fontSize: 11,
-                                    color: ink,
-                                  ),
-                                ),
                               ),
                             RepaintBoundary(
                               child: CustomPaint(
@@ -488,6 +507,44 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
                                 ),
                               ),
                             ),
+                            if (widget.region case final region?)
+                              ValueListenableBuilder<GlobeKey>(
+                                valueListenable: _view!,
+                                builder: (context, key, child) {
+                                  final country = irisCountries[region];
+                                  if (country == null) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  final camera = GlobeView(
+                                    key.longitude,
+                                    key.latitude,
+                                  );
+                                  final exit = camera.project(
+                                    globePoint(country.$1, country.$2),
+                                  );
+                                  if (exit.z <= 0) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return Center(
+                                    child: Transform.translate(
+                                      offset: globeLabelOffset(
+                                        camera,
+                                        route,
+                                        size,
+                                      ),
+                                      child: child,
+                                    ),
+                                  );
+                                },
+                                child: Text(
+                                  region,
+                                  style: TextStyle(
+                                    decoration: TextDecoration.none,
+                                    fontSize: 11,
+                                    color: ink,
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -496,39 +553,6 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
                 ),
               ),
             ),
-            if (widget.surface case final surface?)
-              IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        surface,
-                        surface.withValues(alpha: 0),
-                        surface.withValues(alpha: 0),
-                        surface,
-                      ],
-                      stops: const [0, .17, .78, 1],
-                    ),
-                  ),
-                ),
-              ),
-            if (_layout!.limb && widget.surface != null)
-              IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(-1, 0),
-                      radius: .85,
-                      colors: [
-                        widget.surface!,
-                        widget.surface!.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
             if (widget.hudText case final label?)
               Positioned(
                 top: 12,

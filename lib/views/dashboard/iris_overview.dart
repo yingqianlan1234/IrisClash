@@ -9,19 +9,17 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'globe_scene.dart';
 import 'globe_arrival.dart';
 import 'globe_calibration.dart';
+import 'globe_scene.dart';
 import 'grid.dart';
-import 'layout.dart';
-import 'iris_map.dart';
 import 'iris_board.dart';
+import 'iris_map.dart';
 import 'iris_modules.dart';
-import 'iris_readings.dart';
 import 'iris_overview_bands.dart';
+import 'iris_readings.dart';
 import 'iris_telemetry.dart';
-
-export 'iris_overview_bands.dart' show IrisPrimaryExitCard;
+import 'layout.dart';
 import 'style.dart';
 import 'widgets/config_warnings_status.dart';
 import 'widgets/current_outbound.dart';
@@ -31,6 +29,8 @@ import 'widgets/live_status_builtin.dart';
 import 'widgets/mitm_consent_status.dart';
 import 'widgets/outbound_mode.dart' show changeOutboundMode;
 import 'widgets/service_faults_status.dart';
+
+export 'iris_overview_bands.dart' show IrisPrimaryExitCard;
 
 bool _isBuiltinOnlyGroup(Group group) =>
     group.all.isNotEmpty &&
@@ -407,8 +407,9 @@ class _PrimaryControlAxis extends ConsumerWidget {
         ),
       ),
     );
-    return Column(
-      crossAxisAlignment: layout?.limb == true
+    final heading = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: limb
           ? CrossAxisAlignment.start
           : CrossAxisAlignment.center,
       children: [
@@ -416,7 +417,7 @@ class _PrimaryControlAxis extends ConsumerWidget {
           GlobeBeat.status,
           child: Padding(
             padding: limb
-                ? const EdgeInsets.only(right: 44)
+                ? EdgeInsets.zero
                 : const EdgeInsets.symmetric(horizontal: 40),
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -439,26 +440,25 @@ class _PrimaryControlAxis extends ConsumerWidget {
             ),
           ),
         ),
-        if (limb) ...[
-          const Spacer(),
-          modes,
-          const Spacer(),
-          Row(
-            children: [
-              power,
-              const SizedBox(width: 8),
-              Expanded(child: destination),
-            ],
-          ),
-          const Spacer(flex: 2),
-        ] else ...[
-          const Spacer(),
-          destination,
-          const SizedBox(height: 8),
-          power,
-          const SizedBox(height: 8),
-          modes,
-        ],
+      ],
+    );
+    if (limb) {
+      return HorizonBuoys(
+        heading: heading,
+        modes: modes,
+        destination: destination,
+        power: power,
+      );
+    }
+    return Column(
+      children: [
+        heading,
+        const Spacer(),
+        destination,
+        const SizedBox(height: 8),
+        power,
+        const SizedBox(height: 8),
+        modes,
       ],
     );
   }
@@ -787,10 +787,6 @@ class _ExitMapState extends ConsumerState<_ExitMap> {
     final hudText = switch ((widget.active, widget.paused, widget.mode)) {
       (false, _, _) => 'STANDBY',
       (true, true, _) => 'SUSPENDED',
-      _ when widget.link == GlobeLink.reconnecting =>
-        context.appLocalizations.irisReconnecting,
-      _ when widget.link == GlobeLink.probing =>
-        context.appLocalizations.irisProbing,
       (true, false, Mode.direct) => 'DIRECT · LOCAL',
       (true, false, Mode.global) when !widget.available =>
         'GLOBAL · UNAVAILABLE',
@@ -805,7 +801,7 @@ class _ExitMapState extends ConsumerState<_ExitMap> {
         active: widget.active && !widget.paused,
         mode: widget.mode,
         region: upperProbed,
-        hudText: hudText,
+        hudText: widget.link == GlobeLink.normal ? hudText : null,
         surface: context.colorScheme.surface,
         delay: widget.delay,
         ink: context.colorScheme.onSurface,
@@ -819,7 +815,7 @@ class _ExitMapState extends ConsumerState<_ExitMap> {
       ink: context.colorScheme.irisSlate,
       node: name,
       country: upperProbed,
-      hudText: hudText,
+      hudText: widget.link == GlobeLink.normal ? hudText : null,
     );
   }
 }

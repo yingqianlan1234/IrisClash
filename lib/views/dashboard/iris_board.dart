@@ -1,9 +1,9 @@
-import 'dart:math' as math;
 import 'dart:io' show Platform;
-
-import 'package:fl_clash/plugins/battery.dart';
+import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/models/config.dart';
+import 'package:fl_clash/plugins/battery.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -12,13 +12,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../iris_motion.dart';
-import 'iris_modules.dart';
-import 'globe_calibration.dart';
 import 'globe_arrival.dart';
-
-import 'package:fl_clash/models/config.dart';
-
+import 'globe_calibration.dart';
 import 'iris_blueprint.dart';
+import 'iris_modules.dart';
 
 class _ReorderCurve extends Curve {
   const _ReorderCurve();
