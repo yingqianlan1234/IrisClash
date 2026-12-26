@@ -22,9 +22,10 @@ void registerNodeRoutes() {
       tap(tester, find.descendant(of: target(name), matching: find.text(name)));
   final back = find.byKey(const ValueKey('group-back'));
   for (final width in [320.0, 360.0]) {
-    testWidgets('deck filter and compact detail at $width', (tester) async {
+    testWidgets('detail filter and compact controls at $width', (tester) async {
       final (container, _, _) = await pumpNodes(tester, size: Size(width, 800));
       final strings = currentAppLocalizations;
+      await tap(tester, find.text('日常使用'));
       final filter = find.byKey(const ValueKey('node-filters'));
       expect(tester.getRect(filter).right, lessThanOrEqualTo(width - 16));
       await tap(tester, filter);
@@ -36,14 +37,13 @@ void registerNodeRoutes() {
       await tap(tester, find.text(strings.reset).last);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      await tap(tester, find.text('日常使用'));
       expect(
         tester
             .getTopLeft(find.byKey(const ValueKey('$parent.🇭🇰 香港 伪装住宅')))
             .dy,
         lessThan(800 / 3),
       );
-      final before = tester.getRect(find.text(strings.testGroup));
+      final before = tester.getRect(find.text(strings.nodePing));
       await tap(tester, find.byKey(const ValueKey('node-search')));
       final after = tester.getRect(find.text(strings.testMatched(4)));
       expect(
@@ -130,7 +130,9 @@ void registerNodeRoutes() {
       );
       final strings = currentAppLocalizations;
       expect(matrix, findsNothing);
-      expect(find.text(strings.nodesSummary(2, 4)), findsOneWidget);
+      expect(find.text(strings.nodesSummary(2, 4)), findsNothing);
+      expect(find.byKey(const ValueKey('primary-exit')), findsOneWidget);
+      expect(find.byKey(const ValueKey('node-group-备用连接')), findsOneWidget);
       await tap(tester, find.text('日常使用'));
       expect(
         find.descendant(of: matrix, matching: find.text('备用连接')),
@@ -270,10 +272,8 @@ void registerNodeRoutes() {
       ],
     );
     expect(matrix, findsNothing);
-    expect(
-      find.text(currentAppLocalizations.nodesSummary(1, 0)),
-      findsOneWidget,
-    );
+    expect(find.text(currentAppLocalizations.nodesSummary(1, 0)), findsNothing);
+    expect(find.byType(NodeFrame), findsNWidgets(2));
     await tap(tester, find.text('REJECT'));
     expect(action.proxyChanges, [(parent, 'REJECT')]);
   });
@@ -283,7 +283,8 @@ void registerNodeRoutes() {
     final close = _CloseCounter();
     await pumpNodes(tester, size: phone, close: close);
     await tap(tester, find.text('日常使用'));
-    await tap(tester, find.byKey(const ValueKey('group-picker')));
+    await tester.ensureVisible(find.text('Telegram').last);
+    await tester.pumpAndSettle();
     await tap(tester, find.text('Telegram').last);
     expect(
       tester.widget<IrisNodesExpandedPanel>(panel).group.name,
@@ -382,7 +383,7 @@ void registerNodeRoutes() {
       expect(action.proxyChanges, isEmpty);
     },
   );
-  testWidgets('two-column breakpoint and point test do not write a proxy', (
+  testWidgets('wide single column and point test do not write a proxy', (
     tester,
   ) async {
     final (_, action, _) = await pumpNodes(
@@ -401,9 +402,9 @@ void registerNodeRoutes() {
     final sg = tester.getRect(
       find.byKey(const ValueKey('$parent.🇸🇬 新加坡 aws 1Gbps')),
     );
-    expect(hk.top, jp.top);
-    expect(hk.right, lessThan(jp.left));
-    expect(sg.top, greaterThan(hk.bottom));
+    expect(hk.bottom, lessThanOrEqualTo(jp.top));
+    expect(hk.left, jp.left);
+    expect(sg.top, greaterThanOrEqualTo(jp.bottom));
     await tap(
       tester,
       find.descendant(of: matrix, matching: find.text('48 ms')),
@@ -424,7 +425,14 @@ void registerNodeRoutes() {
     expect(
       tester.getRect(find.text(currentAppLocalizations.proxyGroupEmpty)).top,
       greaterThan(
-        tester.getRect(find.text(currentAppLocalizations.testGroup)).bottom,
+        tester
+            .getRect(
+              find.descendant(
+                of: panel,
+                matching: find.text(currentAppLocalizations.nodePing),
+              ),
+            )
+            .bottom,
       ),
     );
     expect(action.proxyChanges, isEmpty);

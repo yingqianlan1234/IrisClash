@@ -82,6 +82,9 @@ void main() {
           ),
           profilesProvider.overrideWith(() => TestProfiles([profile])),
           currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+          profileMatchTargetProvider(
+            profile.id,
+          ).overrideWith((_) async => null),
           groupsProvider.overrideWithValue(groups),
           currentGroupsStateProvider.overrideWithValue(
             const GroupsState(value: groups),
@@ -130,14 +133,19 @@ void main() {
       );
       expect(
         find.descendant(of: matrix, matching: find.text('HK')),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
         find.descendant(of: matrix, matching: find.text('US')),
-        findsOneWidget,
+        findsNothing,
       );
-      // Group header + matrix cell both keep the raw colliding label.
-      expect(find.text('🚀 香港 01'), findsNWidgets(2));
+      final labels = tester
+          .widget<NodeCell>(
+            find.byKey(const ValueKey('🖥️ 日常使用.🇭🇰🇺🇸 港美专线')),
+          )
+          .labelCatalog;
+      expect(labels.nodeOf('🇭🇰🇺🇸 港美专线').regions, ['HK', 'US']);
+      expect(find.text('🚀 香港 01'), findsNWidgets(3));
 
       final overviewContainer = makeContainer();
       addTearDown(overviewContainer.dispose);

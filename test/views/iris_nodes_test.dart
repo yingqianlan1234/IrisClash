@@ -25,6 +25,7 @@ import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 
 part 'iris_node_routes.dart';
+part 'iris_node_motion.dart';
 part 'iris_node_fixture.dart';
 
 double _contrastRatio(Color a, Color b) {
@@ -35,6 +36,7 @@ double _contrastRatio(Color a, Color b) {
 
 void main() {
   registerNodeRoutes();
+  registerNodeMotion();
   testWidgets('desktop group index does not repeat group titles '
       'and browsing groups preserves selection', (tester) async {
     final (container, action, _) = await pumpNodes(tester);
@@ -42,7 +44,8 @@ void main() {
     expect(find.text('日常使用'), findsOneWidget);
     expect(find.text('静态住宅IP'), findsOneWidget);
     expect(find.text('Telegram'), findsOneWidget);
-    expect(find.text('SG'), findsWidgets);
+    expect(find.text('SG'), findsNothing);
+    expect(find.text('新加坡 aws 1Gbps'), findsWidgets);
     expect(find.text('AnyTLS'), findsWidgets);
 
     await tester.tap(find.text('静态住宅IP'));
@@ -62,8 +65,19 @@ void main() {
     final (_, action, _) = await pumpNodes(tester);
     final strings = currentAppLocalizations;
 
-    expect(find.text(strings.testGroup), findsOneWidget);
-    await tester.tap(find.text(strings.testGroup));
+    expect(
+      find.descendant(
+        of: find.byType(IrisNodesExpandedPanel),
+        matching: find.text(strings.nodePing),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(IrisNodesExpandedPanel),
+        matching: find.text(strings.nodePing),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(action.testedGroups, ['🖥️ 日常使用']);
 
@@ -87,7 +101,13 @@ void main() {
 
     await tester.tap(find.text(strings.clearFilter));
     await tester.pumpAndSettle();
-    expect(find.text(strings.testGroup), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(IrisNodesExpandedPanel),
+        matching: find.text(strings.nodePing),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets(
@@ -99,7 +119,7 @@ void main() {
         unfoldSet: const {'🖥️ 日常使用'},
       );
       final strings = currentAppLocalizations;
-      final groupSection = find.byKey(const ValueKey('node-group-🖥️ 日常使用'));
+      final groupSection = find.byType(IrisNodesExpandedPanel);
       final panel = find.byType(IrisNodesExpandedPanel);
 
       expect(
@@ -231,7 +251,7 @@ void main() {
 
   for (final brightness in Brightness.values) {
     testWidgets(
-      '$brightness selected node and group sign use contrasting ink on card surfaces',
+      '$brightness selected node and group sign contrast on inverse and paper surfaces',
       (tester) async {
         await pumpNodes(
           tester,
@@ -240,13 +260,11 @@ void main() {
             defaultTestUrl: {'🇸🇬 新加坡 aws 1Gbps': 48, '🇭🇰 香港 伪装住宅': 120},
           },
         );
-        final scheme = irisScheme(
-          seededColorScheme(
-            seedColor: const Color(0xFF03A9F4),
-            brightness: brightness,
-          ),
-        );
-
+        final dark = brightness == Brightness.dark;
+        final paper = Color(dark ? 0xff08121a : 0xfff6f8f9);
+        final block = Color(dark ? 0xffebf3f7 : 0xff0e1f2c);
+        final ink = Color(dark ? 0xffeef5f8 : 0xff0c1b26);
+        final inverse = Color(dark ? 0xff08121a : 0xfff4f8fa);
         Color surface(Finder owner) {
           final frame = find.descendant(
             of: owner,
@@ -261,15 +279,25 @@ void main() {
         }
 
         final groupSection = find.byKey(const ValueKey('node-group-🖥️ 日常使用'));
-        final headerBg = surface(groupSection);
-        expect(headerBg, SurfaceLevel.card.colorOf(scheme));
+        final headerBg = tester
+            .widget<ColoredBox>(
+              find
+                  .ancestor(of: groupSection, matching: find.byType(ColoredBox))
+                  .first,
+            )
+            .color;
+        expect(
+          find.descendant(of: groupSection, matching: find.byType(NodeFrame)),
+          findsNothing,
+        );
+        expect(headerBg, paper);
         final headerTitleColor = tester
             .widget<Text>(
               find.descendant(of: groupSection, matching: find.text('日常使用')),
             )
             .style!
             .color!;
-        expect(headerTitleColor, scheme.onSurface);
+        expect(headerTitleColor, ink);
         expect(
           _contrastRatio(headerBg, headerTitleColor),
           greaterThanOrEqualTo(4.5),
@@ -279,7 +307,7 @@ void main() {
           const ValueKey('🖥️ 日常使用.🇸🇬 新加坡 aws 1Gbps'),
         );
         final cellBg = surface(selectedCell);
-        expect(cellBg, SurfaceLevel.card.colorOf(scheme));
+        expect(cellBg, block);
 
         final nameColor = tester
             .widget<Text>(
@@ -302,9 +330,9 @@ void main() {
             )
             .style!
             .color!;
-        expect(nameColor, scheme.onSurface);
-        expect(protoColor, scheme.onSurfaceVariant);
-        expect(delayColor, scheme.delayColor(48, inverted: false));
+        expect(nameColor, inverse);
+        expect(protoColor, Color(dark ? 0xff3a5260 : 0xff9eb4c2));
+        expect(delayColor, inverse);
         expect(_contrastRatio(cellBg, nameColor), greaterThanOrEqualTo(4.5));
         expect(_contrastRatio(cellBg, protoColor), greaterThanOrEqualTo(4.5));
         expect(_contrastRatio(cellBg, delayColor), greaterThanOrEqualTo(4.5));
@@ -313,20 +341,28 @@ void main() {
           const ValueKey('🖥️ 日常使用.🇭🇰 香港 伪装住宅'),
         );
         final unselectedBg = surface(unselectedCell);
+        expect(_contrastRatio(cellBg, paper), greaterThanOrEqualTo(3));
+        expect(_contrastRatio(paper, ink), greaterThanOrEqualTo(4.5));
+        expect(unselectedBg.a, 0);
         expect(
-          _contrastRatio(cellBg, scheme.irisSlate),
-          greaterThanOrEqualTo(3),
+          find.descendant(
+            of: selectedCell,
+            matching: find.byGlyph(AppGlyphs.check),
+          ),
+          findsOneWidget,
         );
         expect(
-          _contrastRatio(scheme.surfaceContainerHigh, scheme.onSurface),
-          greaterThanOrEqualTo(4.5),
+          find.descendant(
+            of: unselectedCell,
+            matching: find.byGlyph(AppGlyphs.check),
+          ),
+          findsNothing,
         );
-        expect(unselectedBg, SurfaceLevel.card.colorOf(scheme));
       },
     );
   }
   testWidgets(
-    'bridge sits outside three physical columns and index stays stable',
+    'bridge follows a single physical column and index stays stable',
     (tester) async {
       await pumpNodes(tester);
       final matrix = find.byType(IrisNodesHairlineMatrix);
@@ -344,9 +380,10 @@ void main() {
       );
 
       expect(firstCellRect.top, greaterThan(matrixRect.bottom));
-      expect(thirdCellRect.top, fourthCellRect.top);
-      expect(thirdCellRect.right, lessThan(fourthCellRect.left));
-      expect(matrixRect.height, thirdCellRect.height);
+      expect(thirdCellRect.bottom, lessThanOrEqualTo(fourthCellRect.top));
+      expect(thirdCellRect.left, fourthCellRect.left);
+      expect(matrixRect.height, greaterThanOrEqualTo(64));
+      expect(matrixRect.bottom, lessThanOrEqualTo(thirdCellRect.top));
       expect(
         tester.getRect(find.text('日常使用')).right,
         lessThan(matrixRect.left),

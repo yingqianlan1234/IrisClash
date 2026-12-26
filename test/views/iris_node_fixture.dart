@@ -4,6 +4,12 @@ class _StubProxiesAction extends ProxiesAction {
   final List<String> testedGroups = [];
   final List<List<String>> testedBatches = [];
   final List<(String, String)> proxyChanges = [];
+  final allTests = <List<String>>[];
+  @override
+  Future<void> delayTestGroups(List<Group> groups) async {
+    allTests.add([for (final g in groups) g.name]);
+  }
+
   final singles = <String>[];
   @override
   Future<void> proxyDelayTest(Proxy proxy, [String? testUrl]) async {
@@ -87,6 +93,7 @@ Future<(ProviderContainer, _StubProxiesAction, _StubOutboundIpProbe)> pumpNodes(
   WidgetTester tester, {
   _CloseCounter? close,
   double? textScale,
+  bool reduced = false,
   Locale? locale,
   Size size = const Size(1280, 860),
   Brightness brightness = Brightness.light,
@@ -121,6 +128,7 @@ Future<(ProviderContainer, _StubProxiesAction, _StubOutboundIpProbe)> pumpNodes(
       viewSizeProvider.overrideWithBuild((_, _) => size),
       profilesProvider.overrideWith(() => TestProfiles([profile])),
       currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+      profileMatchTargetProvider(profile.id).overrideWith((_) async => null),
       groupsProvider.overrideWithValue(effectiveGroups),
       currentGroupsStateProvider.overrideWithValue(
         GroupsState(value: effectiveGroups),
@@ -143,12 +151,14 @@ Future<(ProviderContainer, _StubProxiesAction, _StubOutboundIpProbe)> pumpNodes(
       container: container,
       child: TestApp(
         locale: locale,
-        homeBuilder: (child) => textScale == null
+        homeBuilder: (child) => textScale == null && !reduced
             ? child
             : Builder(
                 builder: (context) => MediaQuery(
-                  data: MediaQuery.of(context)
-                      .copyWith(textScaler: TextScaler.linear(textScale)),
+                  data: MediaQuery.of(context).copyWith(
+                    disableAnimations: reduced,
+                    textScaler: TextScaler.linear(textScale ?? 1),
+                  ),
                   child: child,
                 ),
               ),
