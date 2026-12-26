@@ -33,9 +33,19 @@ class IrisGrid {
     required bool warning,
     required double scale,
     bool overview = false,
+    bool editing = false,
   }) {
     final wide = size.width >= 780;
-    final columns = wide ? 4 : 2;
+    final rowMetrics =
+        overview &&
+        !editing &&
+        !wide &&
+        slots.length >= 3 &&
+        slots[0].module == IrisModule.speed &&
+        slots[1].module == IrisModule.connections &&
+        slots[2].module == IrisModule.traffic &&
+        slots.take(3).every((s) => s.tier != IrisTier.large);
+    final columns = wide || rowMetrics ? 4 : 2;
     final gap = wide ? 10.0 : 8.0;
     final unit = (size.width + gap) / columns;
     final offset = warning ? 36.0 : 0.0;
@@ -44,7 +54,14 @@ class IrisGrid {
       offset,
       size.width,
       (overview
-              ? (size.height - offset - (size.height < 616 ? 256 : 296) * scale)
+              ? (size.height -
+                        offset -
+                        (rowMetrics
+                                ? 216
+                                : size.height < 616
+                                ? 256
+                                : 296) *
+                            scale)
                     .clamp(280.0, 520.0)
               : 248) *
           scale,
@@ -56,9 +73,13 @@ class IrisGrid {
     if (last > size.height) first = 'M01';
     for (final slot in slots) {
       final span =
-          wide &&
-              (slot.module == IrisModule.groups ||
-                  slot.module == IrisModule.subscription)
+          rowMetrics &&
+              slot.module.columns == 2 &&
+              slot.module != IrisModule.speed
+          ? 4
+          : wide &&
+                (slot.module == IrisModule.groups ||
+                    slot.module == IrisModule.subscription)
           ? 4
           : slot.module.columns;
       if (column + span > columns) {
@@ -67,9 +88,11 @@ class IrisGrid {
         row = 0;
       }
       final h =
-          (overview &&
-                  slot.module == IrisModule.groups &&
-                  slot.tier == IrisTier.medium
+          (rowMetrics && slots.take(3).contains(slot)
+              ? 80
+              : overview &&
+                    slot.module == IrisModule.groups &&
+                    slot.tier == IrisTier.medium
               ? 56
               : overview &&
                     slot.module == IrisModule.speed &&
@@ -165,7 +188,13 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
   List<IrisSlot> _defaults(Size size, bool wide) {
     final roomy = wide && size.height >= (widget.alert == null ? 686 : 722);
     return [
-      for (final slot in readSlots(null))
+      for (final slot in defaultSlots([
+        IrisModule.speed,
+        IrisModule.connections,
+        IrisModule.traffic,
+        IrisModule.groups,
+        IrisModule.subscription,
+      ]))
         if (roomy && slot.module == IrisModule.groups)
           (module: slot.module, tier: IrisTier.large)
         else if (roomy && slot.module.initial == IrisTier.small)
@@ -234,6 +263,7 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
             size,
             warning: widget.alert != null,
             overview: true,
+            editing: editing,
             scale: scale,
           );
           void edit() {
@@ -299,10 +329,24 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
                   ),
                 ),
                 if (editing)
-                  CalibrationBar(
-                    layout: layout,
-                    slots: slots,
-                    change: configure,
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 1, end: 0),
+                    duration: context.motionDuration(IrisMotion.expand),
+                    curve: IrisMotion.enter,
+                    builder: (_, v, child) => FractionalTranslation(
+                      translation: Offset(0, v),
+                      child: child,
+                    ),
+                    child: DefaultTextStyle(
+                      style: AppTextStyle.footnote
+                          .of(context)
+                          .copyWith(color: context.colorScheme.onSurface),
+                      child: CalibrationBar(
+                        layout: layout,
+                        slots: slots,
+                        change: configure,
+                      ),
+                    ),
                   ),
                 if (editing)
                   IrisTray(missing: missing, open: adding, onAdd: add),

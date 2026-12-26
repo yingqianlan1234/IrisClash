@@ -405,7 +405,9 @@ class _IrisFrameState extends State<IrisFrame> {
     final content = DecoratedBox(
       key: _contentKey,
       decoration: ShapeDecoration(
-        color: widget.editing ? SurfaceLevel.card.colorOf(scheme) : null,
+        color: widget.editing && widget.index != 0
+            ? SurfaceLevel.card.colorOf(scheme)
+            : null,
         shape: AppShape.sm,
       ),
       child: ClipRSuperellipse(borderRadius: AppRadius.sm, child: widget.child),
@@ -486,12 +488,6 @@ class _IrisFrameState extends State<IrisFrame> {
                 builder: (_, opacity, child) =>
                     Opacity(opacity: opacity, child: child),
                 child: controls,
-              )
-            else if (widget.editing)
-              IgnorePointer(
-                child: CustomPaint(
-                  painter: _Blueprint(scheme.onSurface, false),
-                ),
               ),
           ],
         ),

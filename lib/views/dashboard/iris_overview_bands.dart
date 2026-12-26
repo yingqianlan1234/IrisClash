@@ -3,7 +3,6 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,13 +39,13 @@ class IrisPrimaryExitCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: RadialGradient(
-          radius: 2.7,
+          radius: 2.3,
           colors: [
             scheme.surface,
-            scheme.surface.withValues(alpha: .94),
+            scheme.surface.withValues(alpha: .74),
             scheme.surface.withValues(alpha: 0),
           ],
-          stops: const [0, .6, 1],
+          stops: const [0, .42, 1],
         ),
       ),
       child: PressRegion(
@@ -267,12 +266,7 @@ class _SyncActionButton extends StatelessWidget {
       child: PressRegion(
         onTap: syncing ? null : onTap,
         child: DecoratedBox(
-          decoration: ShapeDecoration(
-            color: SurfaceLevel.page.colorOf(scheme),
-            shape: AppShape.xs.copyWith(
-              side: BorderSide(color: scheme.irisHairline, width: 1),
-            ),
-          ),
+          decoration: const BoxDecoration(),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             child: Row(

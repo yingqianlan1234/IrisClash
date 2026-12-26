@@ -150,7 +150,7 @@ class IrisOverview extends ConsumerWidget {
         children: [
           Positioned(
             top: 46,
-            bottom: 42,
+            bottom: 12,
             left: 0,
             right: 0,
             child: wide ? Center(child: map(true)) : map(true),
@@ -335,7 +335,7 @@ class _PrimaryControlAxis extends ConsumerWidget {
               .of(context, emphasized: true)
               .copyWith(color: scheme.onSurface),
         ),
-        const Spacer(flex: 3),
+        const Spacer(flex: 8),
         anchor(
           'exit',
           ConstrainedBox(
@@ -351,7 +351,7 @@ class _PrimaryControlAxis extends ConsumerWidget {
             ),
           ),
         ),
-        const Spacer(flex: 2),
+        const SizedBox(height: 8),
         IrisPowerSwitch(
           running: active,
           suspended: paused,
@@ -601,13 +601,12 @@ class _AnomalyStrip extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: scheme.errorContainer,
-          shape: AppShape.xs.copyWith(
-            side: BorderSide(
-              color: scheme.error.withValues(alpha: 0.4),
-              width: 1,
-            ),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              scheme.onSurface.withValues(alpha: .06),
+              scheme.onSurface.withValues(alpha: 0),
+            ],
           ),
         ),
         child: PressRegion(
@@ -617,13 +616,13 @@ class _AnomalyStrip extends ConsumerWidget {
             child: Row(
               spacing: 8,
               children: [
-                NeonIcon(AppGlyphs.warning, size: 16, color: scheme.error),
+                NeonIcon(AppGlyphs.warning, size: 16, color: scheme.onSurface),
                 Expanded(
                   child: Text(
                     issue.pillOf(context).label,
                     style: AppTextStyle.footnote
                         .of(context, emphasized: true)
-                        .copyWith(color: scheme.error),
+                        .copyWith(color: scheme.onSurface),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -712,6 +711,7 @@ class _ExitMapState extends ConsumerState<_ExitMap> {
         mode: widget.mode,
         region: upperProbed,
         hudText: hudText,
+        surface: context.colorScheme.surface,
         delay: widget.delay,
         ink: context.colorScheme.onSurface,
       );

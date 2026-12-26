@@ -460,7 +460,11 @@ class IrisPowerSwitch extends StatelessWidget {
       builder: (overlay, ring) => ParticleCore(
         running: running && !suspended,
         ink: scheme.onSurface,
-        accent: accent ?? const Color(0xff7fa6ae),
+        accent: Color.lerp(
+          scheme.onSurface,
+          accent ?? const Color(0xff7fa6ae),
+          scheme.brightness == Brightness.dark ? 1 : .48,
+        )!,
         emphasis: overlay,
       ),
     );

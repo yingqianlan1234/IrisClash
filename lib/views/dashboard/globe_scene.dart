@@ -27,12 +27,14 @@ class GlobeScene extends StatefulWidget {
     required this.delay,
     required this.ink,
     this.hudText,
+    this.surface,
   });
   final bool active;
   final Mode mode;
   final String? region;
   final int? delay;
   final String? hudText;
+  final Color? surface;
   final Color ink;
   @override
   State<GlobeScene> createState() => _SceneState();
@@ -270,115 +272,163 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
           _view ??= ValueNotifier(key);
           _view!.value = key;
         }
-        return ClipRect(
-          child: Transform.translate(
-            offset: _layout!.limb ? Offset(size * .39, 0) : Offset.zero,
-            child: Center(
-              child: SizedBox.square(
-                dimension: size,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onPanStart: (_) {
-                    _coast.stop();
-                    _drag = true;
-                  },
-                  onPanUpdate: (d) {
-                    _lon -= d.delta.dx * 120 / size;
-                    final dy = d.delta.dy * 120 / size;
-                    _lat +=
-                        dy *
-                        ((_lat > 52 && dy > 0 || _lat < -42 && dy < 0)
-                            ? .34
-                            : 1);
-                    _publish();
-                  },
-                  onPanCancel: () => _end(0),
-                  onPanEnd: (d) =>
-                      _end(-d.velocity.pixelsPerSecond.dx * 120 / size),
-                  child: AnimatedScale(
-                    scale:
-                        (_layout!.limb ? 1.49 : 1.0) *
-                        (_global && widget.active ? 1.018 : 1),
-                    duration: _still ? Duration.zero : GlobeMotion.expand,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Opacity(
-                          opacity:
-                              ((widget.active ? .78 : .35) /
-                                      _layout!.fogIntensity.clamp(.55, 1.35))
-                                  .clamp(0, 1),
-                          child: GlobeTexture(
-                            texture: _texture,
-                            view: _view!,
-                            breath: _breath,
-                          ),
-                        ),
-                        if (widget.hudText case final label?)
-                          Positioned(
-                            top: 16,
-                            left: 0,
-                            right: 0,
-                            child: Center(
-                              child: Text(
-                                label,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  letterSpacing: 1.2,
-                                  color: ink,
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            ClipRect(
+              child: AnimatedSlide(
+                duration: _still ? Duration.zero : GlobeMotion.expand,
+                curve: Curves.easeOut,
+                offset: _layout!.limb
+                    ? Offset(size * .39 / box.maxWidth, 0)
+                    : Offset.zero,
+                child: Center(
+                  child: SizedBox.square(
+                    dimension: size,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onPanStart: (_) {
+                        _coast.stop();
+                        _drag = true;
+                      },
+                      onPanUpdate: (d) {
+                        _lon -= d.delta.dx * 120 / size;
+                        final dy = d.delta.dy * 120 / size;
+                        _lat +=
+                            dy *
+                            ((_lat > 52 && dy > 0 || _lat < -42 && dy < 0)
+                                ? .34
+                                : 1);
+                        _publish();
+                      },
+                      onPanCancel: () => _end(0),
+                      onPanEnd: (d) =>
+                          _end(-d.velocity.pixelsPerSecond.dx * 120 / size),
+                      child: AnimatedScale(
+                        scale:
+                            (_layout!.limb ? 1.49 : 1.0) *
+                            (_global && widget.active ? 1.018 : 1),
+                        duration: _still ? Duration.zero : GlobeMotion.expand,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Opacity(
+                              opacity:
+                                  ((widget.active ? .78 : .35) /
+                                          _layout!.fogIntensity.clamp(
+                                            .55,
+                                            1.35,
+                                          ))
+                                      .clamp(0, 1),
+                              child: GlobeTexture(
+                                texture: _texture,
+                                view: _view!,
+                                breath: _breath,
+                              ),
+                            ),
+                            if (_change != null)
+                              TweenAnimationBuilder<double>(
+                                tween: Tween(begin: -.24, end: 0),
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : GlobeMotion.settle,
+                                curve: Curves.easeOut,
+                                builder: (_, v, child) =>
+                                    Transform.rotate(angle: v, child: child),
+                                child: CustomPaint(painter: _Ticks(ink)),
+                              ),
+                            if (widget.region case final region?)
+                              ValueListenableBuilder<GlobeKey>(
+                                valueListenable: _view!,
+                                builder: (context, key, child) {
+                                  final country = irisCountries[region];
+                                  if (country == null) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  final p = GlobeView(
+                                    key.longitude,
+                                    key.latitude,
+                                  ).project(globePoint(country.$1, country.$2));
+                                  if (p.z <= 0) return const SizedBox.shrink();
+                                  return Align(
+                                    alignment: Alignment(p.x * .94, p.y * .94),
+                                    child: Transform.translate(
+                                      offset: const Offset(18, -40),
+                                      child: child,
+                                    ),
+                                  );
+                                },
+                                child: Text(
+                                  region,
+                                  style: TextStyle(
+                                    decoration: TextDecoration.none,
+                                    fontSize: 11,
+                                    color: ink,
+                                  ),
+                                ),
+                              ),
+                            RepaintBoundary(
+                              child: CustomPaint(
+                                painter: _OrbitPainter(
+                                  _view!,
+                                  _progress,
+                                  _flow,
+                                  _region,
+                                  _global,
+                                  _slow,
+                                  _seeking,
+                                  accent,
+                                  widget.active,
                                 ),
                               ),
                             ),
-                          ),
-                        if (_change != null) CustomPaint(painter: _Ticks(ink)),
-                        if (widget.region case final region?)
-                          ValueListenableBuilder<GlobeKey>(
-                            valueListenable: _view!,
-                            builder: (context, key, child) {
-                              final country = irisCountries[region];
-                              if (country == null) {
-                                return const SizedBox.shrink();
-                              }
-                              final p = GlobeView(
-                                key.longitude,
-                                key.latitude,
-                              ).project(globePoint(country.$1, country.$2));
-                              if (p.z <= 0) return const SizedBox.shrink();
-                              return Align(
-                                alignment: Alignment(p.x * .94, p.y * .94),
-                                child: Transform.translate(
-                                  offset: const Offset(0, -19),
-                                  child: child,
-                                ),
-                              );
-                            },
-                            child: Text(
-                              region,
-                              style: TextStyle(fontSize: 11, color: ink),
-                            ),
-                          ),
-                        RepaintBoundary(
-                          child: CustomPaint(
-                            painter: _OrbitPainter(
-                              _view!,
-                              _progress,
-                              _flow,
-                              _region,
-                              _global,
-                              _slow,
-                              _seeking,
-                              accent,
-                              widget.active,
-                            ),
-                          ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
+            if (widget.surface case final surface?)
+              IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        surface,
+                        surface.withValues(alpha: 0),
+                        surface.withValues(alpha: 0),
+                        surface,
+                      ],
+                      stops: const [0, .17, .78, 1],
+                    ),
+                  ),
+                ),
+              ),
+            if (widget.hudText case final label?)
+              Positioned(
+                top: 12,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Center(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        decoration: TextDecoration.none,
+                        fontSize: 11,
+                        letterSpacing: 1.2,
+                        color: ink,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         );
       },
     );

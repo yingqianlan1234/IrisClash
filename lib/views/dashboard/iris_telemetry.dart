@@ -107,21 +107,24 @@ class _TelemetryCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final content = LayoutBuilder(
       builder: (context, box) {
-        final compact = box.maxHeight < 90;
+        final compact =
+            box.maxHeight < 90 && (box.maxWidth >= 110 || box.maxHeight < 76);
         return Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: compact ? 3 : 12,
+            horizontal: box.maxWidth < 110 ? 3 : 12,
+            vertical: compact || box.maxWidth < 110 ? 3 : 12,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: DashboardText.cardTitle(context),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: DashboardText.cardTitle(context),
+                ),
               ),
               Expanded(
                 child: FittedBox(
