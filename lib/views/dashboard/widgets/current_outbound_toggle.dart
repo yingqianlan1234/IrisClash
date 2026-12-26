@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/prism_ui.dart';
 import 'package:prism_ui/shapes/shapes.dart' hide Cubic;
 
+import '../particle_core.dart';
 import 'card.dart';
 
 const outboundMorphDuration = Duration(milliseconds: 450);
@@ -30,8 +31,10 @@ class _StartPress extends ConsumerStatefulWidget {
     required this.running,
     required this.suspended,
     required this.builder,
+    this.particles = false,
   });
 
+  final bool particles;
   final bool running;
   final bool suspended;
   final Widget Function(double overlay, BorderSide? ring) builder;
@@ -41,6 +44,7 @@ class _StartPress extends ConsumerStatefulWidget {
 }
 
 class _StartPressState extends ConsumerState<_StartPress> {
+  var _pressed = false;
   var _hovered = false;
   var _focused = false;
 
@@ -75,14 +79,25 @@ class _StartPressState extends ConsumerState<_StartPress> {
           onTap: () => ref.read(commonActionProvider.notifier).toggleRunning(),
           onHover: (value) => setState(() => _hovered = value),
           onFocusChange: (value) => setState(() => _focused = value),
-          child: ElasticPress(
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: _overlay),
-              duration: context.motionDuration(IrisMotion.feedback),
-              curve: IrisMotion.enter,
-              builder: (_, overlay, _) => widget.builder(overlay, ring),
-            ),
-          ),
+          onPressChange: widget.particles
+              ? (down) {
+                  if (mounted) setState(() => _pressed = down);
+                }
+              : null,
+          child: widget.particles
+              ? AnimatedScale(
+                  scale: _pressed && !context.disableAnimations ? .93 : 1,
+                  duration: context.motionDuration(CoreMotion.press),
+                  child: widget.builder(_overlay, ring),
+                )
+              : ElasticPress(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(end: _overlay),
+                    duration: context.motionDuration(IrisMotion.feedback),
+                    curve: IrisMotion.enter,
+                    builder: (_, overlay, _) => widget.builder(overlay, ring),
+                  ),
+                ),
         ),
       ),
     );
@@ -425,7 +440,9 @@ class _BloomPainter extends CustomPainter {
 }
 
 class IrisPowerSwitch extends StatelessWidget {
+  final Color? accent;
   const IrisPowerSwitch({
+    this.accent,
     super.key,
     required this.running,
     required this.suspended,
@@ -436,72 +453,15 @@ class IrisPowerSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final track = running ? scheme.primary : scheme.surfaceContainerHighest;
-    final thumb = running ? scheme.onPrimary : scheme.onSurface;
     return _StartPress(
+      particles: true,
       running: running,
       suspended: suspended,
-      builder: (overlay, ring) => AnimatedContainer(
-        width: 96,
-        height: 50,
-        padding: const EdgeInsets.all(4),
-        duration: context.motionDuration(IrisMotion.feedback),
-        curve: IrisMotion.enter,
-        decoration: ShapeDecoration(
-          color: Color.alphaBlend(thumb.withValues(alpha: overlay), track),
-          shape: AppShape.full.copyWith(
-            side: ring ?? BorderSide(color: running ? track : scheme.outline),
-          ),
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned(
-              left: 18,
-              child: SizedBox(
-                width: 2,
-                height: 12,
-                child: ColoredBox(color: thumb),
-              ),
-            ),
-            Positioned(
-              right: 14,
-              child: Container(
-                width: 12,
-                height: 12,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: thumb, width: 1.6),
-                ),
-              ),
-            ),
-            TweenAnimationBuilder<double>(
-              duration: context.motionDuration(IrisMotion.power),
-              curve: IrisMotion.spring,
-              tween: Tween(end: running ? 1 : 0),
-              builder: (_, value, child) =>
-                  Align(alignment: Alignment(2 * value - 1, 0), child: child),
-              child: AnimatedContainer(
-                duration: context.motionDuration(IrisMotion.feedback),
-                curve: IrisMotion.enter,
-                width: 42,
-                height: 42,
-                alignment: Alignment.center,
-                decoration: ShapeDecoration(shape: AppShape.full, color: thumb),
-                child: AnimatedRotation(
-                  curve: IrisMotion.shift,
-                  turns: running ? 0 : -.25,
-                  duration: context.motionDuration(IrisMotion.icon),
-                  child: NeonIcon(
-                    suspended ? AppGlyphs.wifiOff : AppGlyphs.power,
-                    size: 20,
-                    color: track,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+      builder: (overlay, ring) => ParticleCore(
+        running: running && !suspended,
+        ink: scheme.onSurface,
+        accent: accent ?? const Color(0xff7fa6ae),
+        emphasis: overlay,
       ),
     );
   }

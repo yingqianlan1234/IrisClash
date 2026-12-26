@@ -324,7 +324,17 @@ class _PrimaryControlAxis extends ConsumerWidget {
           ),
         ),
         const Spacer(flex: 2),
-        IrisPowerSwitch(running: active, suspended: paused),
+        IrisPowerSwitch(
+          running: active,
+          suspended: paused,
+          accent: isDirect
+              ? scheme.onSurface
+              : (delay ?? 0) >= GlobeMotion.slowDelay
+              ? const Color(0xffb9c0c8)
+              : mode == Mode.global
+              ? const Color(0xffa3c6ce)
+              : null,
+        ),
         const SizedBox(height: 8),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 390),
