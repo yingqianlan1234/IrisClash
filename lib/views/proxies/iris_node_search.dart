@@ -29,7 +29,7 @@ class NodeSearch extends ConsumerStatefulWidget {
 
 class _SearchState extends ConsumerState<NodeSearch> {
   final _input = TextEditingController();
-  final _scroll = ScrollController();
+  late final _scroll = sheetScrollController(context);
   bool _opening = false;
 
   @override
