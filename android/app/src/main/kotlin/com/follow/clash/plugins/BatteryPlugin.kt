@@ -34,6 +34,31 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
     private lateinit var methodChannel: MethodChannel
 
     private lateinit var eventChannel: EventChannel
+    private lateinit var saverChannel: EventChannel
+
+    private val saverMode = object : EventChannel.StreamHandler {
+        private var receiver: BroadcastReceiver? = null
+
+        override fun onListen(arguments: Any?, sink: EventChannel.EventSink) {
+            val power = context.getSystemService(PowerManager::class.java)
+            val listener = object : BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent?) {
+                    sink.success(power?.isPowerSaveMode ?: false)
+                }
+            }
+            context.registerReceiverCompat(
+                listener,
+                IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+            )
+            receiver = listener
+            sink.success(power?.isPowerSaveMode ?: false)
+        }
+
+        override fun onCancel(arguments: Any?) {
+            receiver?.let { context.unregisterReceiver(it) }
+            receiver = null
+        }
+    }
 
     private var activityBinding: ActivityPluginBinding? = null
 
@@ -73,11 +98,18 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
             "${Components.PACKAGE_NAME}/battery/optimization",
         )
         eventChannel.setStreamHandler(this)
+        saverChannel = EventChannel(
+            binding.binaryMessenger,
+            "${Components.PACKAGE_NAME}/battery/saver",
+        )
+        saverChannel.setStreamHandler(saverMode)
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         methodChannel.setMethodCallHandler(null)
         eventChannel.setStreamHandler(null)
+        saverChannel.setStreamHandler(null)
+        saverMode.onCancel(null)
         onCancel(null)
         resolve()
     }

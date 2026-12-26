@@ -1,4 +1,6 @@
 import 'dart:math' as math;
+import 'dart:io' show Platform;
+import 'package:fl_clash/plugins/battery.dart';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -224,136 +226,140 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
       1.0,
       MediaQuery.textScalerOf(context).scale(16) / 16,
     );
-    return GlobeScope(
-      layout: layout,
-      change: editing ? configure : null,
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final margin =
-              (box.maxHeight - top - bottom - 540).clamp(0.0, 16.0) / 2;
-          final insets = EdgeInsets.fromLTRB(
-            mobile ? 12 : 24,
-            top + margin,
-            mobile ? 12 : 24,
-            bottom + margin,
-          );
-          final size = Size(
-            math.min(1220, box.maxWidth - insets.horizontal),
-            box.maxHeight - insets.vertical,
-          );
-          final wide = size.width >= 780;
-          final allSlots =
-              draft ??
-              (saved == null ? _defaults(size, wide) : readSlots(saved));
-          final slots = editing
-              ? allSlots
-              : [
-                  for (final slot in allSlots)
-                    if (layout.level(anchorOf(slot.module)) != 'hidden') slot,
-                ];
-          final missing = [
-            for (final m in IrisModule.values)
-              if (m.legacy == null &&
-                  m != IrisModule.alerts &&
-                  !slots.any((e) => e.module == m))
-                m,
-          ];
-          final grid = IrisGrid(
-            slots,
-            size,
-            warning: widget.alert != null,
-            overview: true,
-            editing: editing,
-            scale: scale,
-          );
-          void edit() {
-            setState(() {
-              calibration = layout;
-              reset = false;
-              adding = false;
-              draft = [...allSlots];
-            });
-          }
+    return StreamBuilder<bool>(
+      stream: batteryOptimization?.powerSaver,
+      builder: (_, snapshot) => GlobeScope(
+        light: Platform.numberOfProcessors <= 4 || snapshot.data == true,
+        layout: layout,
+        change: editing ? configure : null,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final margin =
+                (box.maxHeight - top - bottom - 540).clamp(0.0, 16.0) / 2;
+            final insets = EdgeInsets.fromLTRB(
+              mobile ? 12 : 24,
+              top + margin,
+              mobile ? 12 : 24,
+              bottom + margin,
+            );
+            final size = Size(
+              math.min(1220, box.maxWidth - insets.horizontal),
+              box.maxHeight - insets.vertical,
+            );
+            final wide = size.width >= 780;
+            final allSlots =
+                draft ??
+                (saved == null ? _defaults(size, wide) : readSlots(saved));
+            final slots = editing
+                ? allSlots
+                : [
+                    for (final slot in allSlots)
+                      if (layout.level(anchorOf(slot.module)) != 'hidden') slot,
+                  ];
+            final missing = [
+              for (final m in IrisModule.values)
+                if (m.legacy == null &&
+                    m != IrisModule.alerts &&
+                    !slots.any((e) => e.module == m))
+                  m,
+            ];
+            final grid = IrisGrid(
+              slots,
+              size,
+              warning: widget.alert != null,
+              overview: true,
+              editing: editing,
+              scale: scale,
+            );
+            void edit() {
+              setState(() {
+                calibration = layout;
+                reset = false;
+                adding = false;
+                draft = [...allSlots];
+              });
+            }
 
-          final strings = context.appLocalizations;
-          final message = grid.first == null
-              ? strings.irisFits
-              : '${grid.first} · ${strings.irisOverflow} +${grid.excess} dp';
-          return Padding(
-            padding: insets,
-            child: Column(
-              children: [
-                if (editing)
-                  IrisEditBar(
-                    message: message,
-                    onCancel: () => setState(() => draft = null),
-                    onReset: () => setState(() {
-                      calibration = const IrisGlobeLayout();
-                      reset = true;
-                      draft = _defaults(size, wide);
-                    }),
-                    onSave: save,
-                    onAdd: missing.isEmpty
-                        ? null
-                        : () => setState(() => adding = !adding),
-                    onImport: saved != null
-                        ? null
-                        : () {
-                            final settings = ref.read(appSettingProvider);
-                            setState(
-                              () => draft = importSlots(
-                                wide
-                                    ? settings.dashboardSlots
-                                    : settings.dashboardWidgets,
-                              ),
-                            );
-                          },
-                  ),
-                Expanded(
-                  key: const ValueKey('iris-scroll'),
-                  child: Scrollbar(
-                    controller: widget.controller,
-                    thumbVisibility: !mobile,
-                    child: SingleChildScrollView(
+            final strings = context.appLocalizations;
+            final message = grid.first == null
+                ? strings.irisFits
+                : '${grid.first} · ${strings.irisOverflow} +${grid.excess} dp';
+            return Padding(
+              padding: insets,
+              child: Column(
+                children: [
+                  if (editing)
+                    IrisEditBar(
+                      message: message,
+                      onCancel: () => setState(() => draft = null),
+                      onReset: () => setState(() {
+                        calibration = const IrisGlobeLayout();
+                        reset = true;
+                        draft = _defaults(size, wide);
+                      }),
+                      onSave: save,
+                      onAdd: missing.isEmpty
+                          ? null
+                          : () => setState(() => adding = !adding),
+                      onImport: saved != null
+                          ? null
+                          : () {
+                              final settings = ref.read(appSettingProvider);
+                              setState(
+                                () => draft = importSlots(
+                                  wide
+                                      ? settings.dashboardSlots
+                                      : settings.dashboardWidgets,
+                                ),
+                              );
+                            },
+                    ),
+                  Expanded(
+                    key: const ValueKey('iris-scroll'),
+                    child: Scrollbar(
                       controller: widget.controller,
-                      child: Center(
-                        child: SizedBox(
-                          width: size.width,
-                          height: grid.height,
-                          child: Stack(
-                            children: [..._frames(grid, slots, edit, layout)],
+                      thumbVisibility: !mobile,
+                      child: SingleChildScrollView(
+                        controller: widget.controller,
+                        child: Center(
+                          child: SizedBox(
+                            width: size.width,
+                            height: grid.height,
+                            child: Stack(
+                              children: [..._frames(grid, slots, edit, layout)],
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                if (editing)
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 1, end: 0),
-                    duration: context.motionDuration(IrisMotion.expand),
-                    curve: IrisMotion.enter,
-                    builder: (_, v, child) => FractionalTranslation(
-                      translation: Offset(0, v),
-                      child: child,
-                    ),
-                    child: DefaultTextStyle(
-                      style: AppTextStyle.footnote
-                          .of(context)
-                          .copyWith(color: context.colorScheme.onSurface),
-                      child: CalibrationBar(
-                        layout: layout,
-                        slots: slots,
-                        change: configure,
+                  if (editing)
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 1, end: 0),
+                      duration: context.motionDuration(IrisMotion.expand),
+                      curve: IrisMotion.enter,
+                      builder: (_, v, child) => FractionalTranslation(
+                        translation: Offset(0, v),
+                        child: child,
+                      ),
+                      child: DefaultTextStyle(
+                        style: AppTextStyle.footnote
+                            .of(context)
+                            .copyWith(color: context.colorScheme.onSurface),
+                        child: CalibrationBar(
+                          layout: layout,
+                          slots: slots,
+                          change: configure,
+                        ),
                       ),
                     ),
-                  ),
-                if (editing)
-                  IrisTray(missing: missing, open: adding, onAdd: add),
-              ],
-            ),
-          );
-        },
+                  if (editing)
+                    IrisTray(missing: missing, open: adding, onAdd: add),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

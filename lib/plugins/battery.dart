@@ -11,6 +11,10 @@ class BatteryOptimization {
     '$packageName/battery/optimization',
   );
 
+  late final Stream<bool> powerSaver = const EventChannel(
+    '$packageName/battery/saver',
+  ).receiveBroadcastStream().cast<bool>();
+
   /// The current answer on listen, then one per change. On Xiaomi it follows
   /// the battery saver's "No restrictions" instead of the allowlist.
   late final Stream<bool> onChanged = _eventChannel

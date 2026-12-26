@@ -1,6 +1,7 @@
 import 'dart:ui' show lerpDouble;
 import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
+import 'globe_calibration.dart';
 
 abstract final class CoreMotion {
   static const connect = Duration(milliseconds: 960);
@@ -41,7 +42,14 @@ class _ParticleCoreState extends State<ParticleCore>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _still = MediaQuery.disableAnimationsOf(context);
-    if (_still) {
+    final light = GlobeScope.of(context)?.light ?? false;
+    _phase.duration = light
+        ? const Duration(milliseconds: 520)
+        : CoreMotion.connect;
+    _phase.reverseDuration = light
+        ? const Duration(milliseconds: 240)
+        : CoreMotion.disconnect;
+    if (_still || light) {
       _spin.value = 0;
       _phase.value = widget.running ? 1 : 0;
     } else if (!_spin.isAnimating) {

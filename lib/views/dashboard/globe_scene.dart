@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:io' show Platform;
 import 'package:flutter/widgets.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'globe_geometry.dart';
@@ -26,10 +25,11 @@ class GlobeScene extends StatefulWidget {
     required this.region,
     required this.delay,
     required this.ink,
+    this.connecting = false,
     this.hudText,
     this.surface,
   });
-  final bool active;
+  final bool active, connecting;
   final Mode mode;
   final String? region;
   final int? delay;
@@ -57,7 +57,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
     duration: GlobeMotion.coast,
   );
   final _watch = Stopwatch()..start();
-  final _light = Platform.numberOfProcessors <= 4;
+  bool _light = false;
   bool _still = true, _drag = false;
   double _lon = 108, _lat = 16, _velocity = 0, _start = 0, _from = 0;
   int _last = 0, _resume = 0;
@@ -70,15 +70,13 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
   bool get _direct => widget.mode == Mode.direct;
   bool get _global => widget.mode == Mode.global;
   bool get _slow => !_direct && (widget.delay ?? 0) >= GlobeMotion.slowDelay;
-  bool get _seeking =>
-      widget.active &&
-      !_direct &&
-      (widget.region == null || (widget.delay ?? 0) < 0);
+  bool get _seeking => widget.active && !_direct && widget.connecting;
   bool get _moving => widget.active && !_still && !_light;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final scope = GlobeScope.of(context);
+    _light = scope?.light ?? false;
     final next = scope?.layout ?? const IrisGlobeLayout();
     if (_layout?.centerLon != next.centerLon ||
         _layout?.centerLat != next.centerLat ||
@@ -96,7 +94,8 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(GlobeScene oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.active != oldWidget.active ||
+    if (widget.connecting != oldWidget.connecting ||
+        widget.active != oldWidget.active ||
         widget.region != oldWidget.region ||
         widget.mode != oldWidget.mode ||
         widget.delay != oldWidget.delay) {
@@ -105,7 +104,10 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
   }
 
   void _sync() {
-    if (widget.active && !_direct && widget.region != _region) {
+    if (widget.active &&
+        !_direct &&
+        widget.region != _region &&
+        !(widget.connecting && widget.region == null)) {
       _refresh = true;
       _progress.value = 0;
       _region = widget.region;

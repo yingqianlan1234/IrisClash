@@ -114,7 +114,21 @@ class IrisOverview extends ConsumerWidget {
     final delay = isDirect || !hasExit
         ? null
         : ref.watch(delayProvider(proxyName: node, testUrl: group.testUrl));
-    final status = paused
+    final connecting =
+        active &&
+        !paused &&
+        (ref.watch(coreStatusProvider) == CoreStatus.connecting ||
+            ref.watch(
+              androidServiceViewProvider.select(
+                (view) =>
+                    view.known &&
+                    view.last?.settled == false &&
+                    view.last?.wanted == true,
+              ),
+            ));
+    final status = connecting
+        ? strings.connecting
+        : paused
         ? strings.suspended
         : active
         ? strings.connected
@@ -133,6 +147,7 @@ class IrisOverview extends ConsumerWidget {
     final wide = MediaQuery.sizeOf(context).width >= 828;
     final issue = _issue(ref);
     Widget map(bool embedded) => _ExitMap(
+      connecting: connecting,
       delay: delay,
       embedded: embedded,
       node: target,
@@ -638,6 +653,7 @@ class _AnomalyStrip extends ConsumerWidget {
 
 class _ExitMap extends ConsumerStatefulWidget {
   const _ExitMap({
+    required this.connecting,
     required this.delay,
     required this.node,
     required this.embedded,
@@ -649,6 +665,7 @@ class _ExitMap extends ConsumerStatefulWidget {
 
   final int? delay;
   final String? node;
+  final bool connecting;
   final bool embedded;
   final Mode mode;
   final bool active;
@@ -707,6 +724,7 @@ class _ExitMapState extends ConsumerState<_ExitMap> {
     };
     if (widget.embedded) {
       return GlobeScene(
+        connecting: widget.connecting,
         active: widget.active && !widget.paused,
         mode: widget.mode,
         region: upperProbed,

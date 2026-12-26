@@ -28,16 +28,19 @@ extension GlobeOptions on IrisGlobeLayout {
 class GlobeScope extends InheritedWidget {
   const GlobeScope({
     super.key,
+    this.light = false,
     required this.layout,
     required this.change,
     required super.child,
   });
+  final bool light;
   final IrisGlobeLayout layout;
   final ValueChanged<IrisGlobeLayout>? change;
   static GlobeScope? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<GlobeScope>();
   @override
   bool updateShouldNotify(GlobeScope oldWidget) =>
+      light != oldWidget.light ||
       layout != oldWidget.layout ||
       (change == null) != (oldWidget.change == null);
 }
