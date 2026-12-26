@@ -168,3 +168,13 @@ List<GlobeDot> globeRoute(String? region, bool global) {
 
   return [for (var i = 0; i <= 44; i++) at(i / 44)];
 }
+
+double longitudeDelta(double from, double to) => (to - from + 180) % 360 - 180;
+
+(double, double) orbitFocus(String region) {
+  final (lon, lat) = irisCountries[region]!;
+  return (
+    121.5 + longitudeDelta(121.5, lon) * .58,
+    ((lat + 31.2) * .5 - 2).clamp(-42.0, 52.0),
+  );
+}

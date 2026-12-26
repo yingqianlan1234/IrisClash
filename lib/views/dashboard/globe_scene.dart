@@ -6,7 +6,13 @@ import 'globe_calibration.dart';
 import 'package:fl_clash/models/config.dart';
 import 'globe_texture.dart';
 
+part 'globe_orbit.dart';
+
 abstract final class GlobeMotion {
+  static const turn = Duration(milliseconds: 320);
+  static const lock = Duration(milliseconds: 520);
+  static const drift = Duration(milliseconds: 5750);
+  static const frameMicros = 1000000 ~/ 30;
   static const grow = Duration(milliseconds: 520);
   static const retreat = Duration(milliseconds: 420);
   static const coast = Duration(milliseconds: 850);
@@ -45,6 +51,21 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
     vsync: this,
     duration: const Duration(hours: 1),
   )..addListener(_tick);
+  late final _turn = AnimationController(
+    vsync: this,
+    duration: GlobeMotion.turn,
+  );
+  late final _lock = AnimationController(
+    vsync: this,
+    duration: GlobeMotion.lock,
+    value: 1,
+  );
+  late final _drift = AnimationController(
+    vsync: this,
+    duration: GlobeMotion.drift,
+  );
+  double _turnLon = 0, _turnLat = 0, _deltaLon = 0, _deltaLat = 0;
+  int _sampleTime = 0;
   late final _flow = AnimationController(vsync: this);
   late final _progress = AnimationController(
     vsync: this,
@@ -81,6 +102,8 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
     if (_layout?.centerLon != next.centerLon ||
         _layout?.centerLat != next.centerLat ||
         (_change == null) != (scope?.change == null)) {
+      _turn.stop();
+      _coast.stop();
       _lon = next.centerLon;
       _lat = next.centerLat.clamp(-42, 52);
       _refresh = true;
@@ -111,25 +134,51 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
       _refresh = true;
       _progress.value = 0;
       _region = widget.region;
-      final target = irisCountries[_region];
-      if (_change == null && target != null && (_lon - target.$1).abs() > 65) {
-        _lon = target.$1;
-        _lat = target.$2.clamp(-42, 52);
+      _turn.stop();
+      if (_change == null && !_drag && irisCountries.containsKey(_region)) {
+        final (lon, lat) = orbitFocus(_region!);
+        final remote =
+            longitudeDelta(_lon, irisCountries[_region]!.$1).abs() > 65;
+        if (_view != null || remote) {
+          _coast.stop();
+          if (_still || _light || _view == null) {
+            _lon = lon;
+            _lat = lat;
+          } else {
+            _turnLon = _lon;
+            _turnLat = _lat;
+            _deltaLon = longitudeDelta(_lon, lon);
+            _deltaLat = lat - _lat;
+            _turn.forward(from: 0).whenComplete(_settled);
+          }
+        }
       }
       _resume = _watch.elapsedMilliseconds + GlobeMotion.resume.inMilliseconds;
     }
     final show = widget.active && !_direct;
+    if (!show || _still || _light) {
+      _turn.stop();
+      _lock.value = 1;
+    }
     if (_still) {
       _progress.value = show ? 1 : 0;
       _coast.stop();
     } else if (show) {
-      _progress.forward();
+      if (!_progress.isCompleted &&
+          _progress.status != AnimationStatus.forward) {
+        _progress.forward().whenComplete(() {
+          if (mounted && _moving && !_seeking && _region != null) {
+            _lock.forward(from: 0);
+          }
+        });
+      }
     } else {
       _progress.reverse();
     }
     if (_moving) {
       _last = _watch.elapsedMilliseconds;
       if (!_clock.isAnimating) _clock.repeat();
+      if (!_drift.isAnimating) _drift.repeat(reverse: true);
       _flow.repeat(
         period: Duration(
           milliseconds: _slow
@@ -151,6 +200,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
       );
     } else {
       _clock.stop();
+      _drift.value = 0;
       _flow.value = 0;
       _breath.value = 0;
     }
@@ -158,7 +208,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
 
   void _tick() {
     final now = _watch.elapsedMilliseconds;
-    if (_drag || _coast.isAnimating || now < _resume) {
+    if (_drag || _turn.isAnimating || _coast.isAnimating || now < _resume) {
       _last = now;
       return;
     }
@@ -181,13 +231,26 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
   GlobeKey _key(int pixels, int ink) => (
     longitude: _lon,
     latitude: _lat,
-    density: _light || _drag || _coast.isAnimating
+    density: _light || _drag || _turn.isAnimating || _coast.isAnimating
         ? GlobeDensity.sparse
         : GlobeDensity.values[(_layout!.dotDensity - 1).clamp(0, 2)],
     pixels: pixels,
     ink: ink,
   );
+  void _settled() {
+    if (mounted) {
+      setState(() {
+        _refresh = true;
+      });
+    }
+  }
+
   void _publish() {
+    if (_drag || _coast.isAnimating || _turn.isAnimating) {
+      final now = _watch.elapsedMicroseconds;
+      if (now - _sampleTime < GlobeMotion.frameMicros) return;
+      _sampleTime = now;
+    }
     _view!.value = _key(_texture.pixels, _texture.ink);
   }
 
@@ -207,18 +270,18 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
     _velocity = velocity;
     _start = _lon;
     _from = _lat;
-    _coast.forward(from: 0).whenComplete(() {
-      if (mounted) {
-        setState(() {
-          _refresh = true;
-        });
-      }
-    });
+    _coast.forward(from: 0).whenComplete(_settled);
   }
 
   @override
   void initState() {
     super.initState();
+    _turn.addListener(() {
+      final t = Curves.easeInOut.transform(_turn.value);
+      _lon = _turnLon + _deltaLon * t;
+      _lat = _turnLat + _deltaLat * t;
+      _publish();
+    });
     _coast.addListener(() {
       final t = _coast.value * GlobeMotion.coast.inMilliseconds / 1000;
       _lon = _start + _velocity * (1 - math.exp(-3.8 * t)) / 3.8;
@@ -234,6 +297,9 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _turn.dispose();
+    _lock.dispose();
+    _drift.dispose();
     _clock.dispose();
     _flow.dispose();
     _coast.dispose();
@@ -264,6 +330,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
         );
         if (_view == null ||
             (!_drag &&
+                !_turn.isAnimating &&
                 !_coast.isAnimating &&
                 (_refresh ||
                     key.density != _texture.density ||
@@ -290,6 +357,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onPanStart: (_) {
+                        _turn.stop();
                         _coast.stop();
                         _drag = true;
                       },
@@ -326,6 +394,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
                                 texture: _texture,
                                 view: _view!,
                                 breath: _breath,
+                                drift: _drift,
                               ),
                             ),
                             if (_change != null)
@@ -356,7 +425,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
                                   return Align(
                                     alignment: Alignment(p.x * .94, p.y * .94),
                                     child: Transform.translate(
-                                      offset: const Offset(18, -40),
+                                      offset: Offset(p.x > 0 ? 26 : -26, -24),
                                       child: child,
                                     ),
                                   );
@@ -375,6 +444,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
                                 painter: _OrbitPainter(
                                   _view!,
                                   _progress,
+                                  _lock,
                                   _flow,
                                   _region,
                                   _global,
@@ -435,145 +505,4 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
       },
     );
   }
-}
-
-class _OrbitPainter extends CustomPainter {
-  _OrbitPainter(
-    this.view,
-    this.progress,
-    this.flow,
-    String? region,
-    this.global,
-    this.slow,
-    this.seeking,
-    this.color,
-    this.active,
-  ) : route = globeRoute(region, global),
-      signature = Orbit.forRegion(region),
-      super(repaint: Listenable.merge([view, progress, flow]));
-  final ValueNotifier<GlobeKey> view;
-  final Animation<double> progress, flow;
-  final List<GlobeDot> route;
-  final Orbit signature;
-  final bool global, slow, seeking, active;
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final camera = GlobeView(view.value.longitude, view.value.latitude);
-    canvas.save();
-    canvas.translate(size.width / 2, size.height / 2);
-    canvas.scale(size.width / 390);
-    Offset? point(GlobeDot dot) {
-      final p = camera.project(dot);
-      return p.z > 0 ? Offset(184 * p.x, 184 * p.y) : null;
-    }
-
-    final pen = Paint()
-      ..color = color
-      ..strokeWidth = 1.35;
-    final origin = point(localAnchor);
-    if (active && origin != null) canvas.drawCircle(origin, 3, pen);
-    final phase = flow.value;
-    if (global && active) {
-      Offset? prev;
-      for (var i = 0; i <= 90; i++) {
-        final p = point(globePoint(i * 4, 0));
-        if (p != null && prev != null) {
-          canvas.drawLine(prev, p, pen..color = color.withValues(alpha: .2));
-        }
-        prev = p;
-      }
-      pen.color = color;
-    }
-    if (seeking) {
-      canvas.drawArc(
-        Rect.fromCenter(
-          center: Offset.zero,
-          width: 368 * (.1 + .9 * phase),
-          height: 368,
-        ),
-        -1.5,
-        2.8,
-        false,
-        pen..style = PaintingStyle.stroke,
-      );
-    }
-    if (route.isNotEmpty && progress.value > 0) {
-      final pts = route.map(point).toList();
-      final n = (44 * Curves.easeOut.transform(progress.value)).round();
-      for (var i = 1; i <= n; i++) {
-        final p = pts[i - 1], q = pts[i];
-        if (p == null || q == null || seeking && i % 4 < 2) continue;
-        canvas.drawLine(p, q, pen);
-        if (signature == Orbit.taipei) {
-          canvas.drawLine(p.translate(3, 0), q.translate(3, 0), pen);
-        }
-      }
-      final count = global ? 2 : signature.lights;
-      for (var i = 0; i < count; i++) {
-        final t =
-            ((slow ? phase + .024 * math.sin(phase * 12 * math.pi) : phase) +
-                i / count) %
-            1;
-        final p = pts[(n * t).round()];
-        if (p != null) {
-          canvas.drawCircle(p, 2.5, pen..style = PaintingStyle.fill);
-        }
-      }
-      final end = pts.last;
-      if (end != null && n == 44) {
-        canvas.drawCircle(end, 3, pen..style = PaintingStyle.fill);
-        pen.style = PaintingStyle.stroke;
-        if (signature == Orbit.tokyo) {
-          canvas.drawLine(end.translate(-10, 0), end.translate(10, 0), pen);
-          canvas.drawLine(end.translate(0, -10), end.translate(0, 10), pen);
-        }
-        for (
-          var i = 0;
-          i <
-              (signature == Orbit.singapore || signature == Orbit.hongKong
-                  ? 2
-                  : 1);
-          i++
-        ) {
-          final t = signature == Orbit.hongKong ? i * .5 : (phase + i * .5) % 1;
-          pen.color = color.withValues(alpha: 1 - t);
-          final rect = Rect.fromCircle(center: end, radius: 6 + 10 * t);
-          if (slow) {
-            for (var j = 0; j < 8; j++) {
-              canvas.drawArc(rect, j * math.pi / 4, .48, false, pen);
-            }
-          } else {
-            canvas.drawOval(rect, pen);
-          }
-        }
-      }
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_OrbitPainter oldDelegate) => true;
-}
-
-class _Ticks extends CustomPainter {
-  const _Ticks(this.ink);
-  final Color ink;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final pen = Paint()..color = ink.withValues(alpha: .55);
-    final radius = size.width * .49;
-    for (var i = 0; i < 72; i++) {
-      final unit = Offset.fromDirection(math.pi * i / 36);
-      canvas.drawLine(
-        center + unit * radius,
-        center + unit * (radius - (i % 6 == 0 ? 10 : 4)),
-        pen,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Ticks oldDelegate) => oldDelegate.ink != ink;
 }

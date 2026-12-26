@@ -48,10 +48,11 @@ class GlobeTexture extends StatefulWidget {
     required this.texture,
     required this.view,
     required this.breath,
+    required this.drift,
   });
   final GlobeKey texture;
   final ValueNotifier<GlobeKey> view;
-  final Animation<double> breath;
+  final Animation<double> breath, drift;
 
   @override
   State<GlobeTexture> createState() => _GlobeTextureState();
@@ -95,10 +96,16 @@ class _GlobeTextureState extends State<GlobeTexture> {
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      ScaleTransition(
-        scale: Tween(begin: 1.0, end: 1.045).animate(widget.breath),
-        child: RepaintBoundary(
-          child: RawImage(image: _bloom, fit: BoxFit.fill),
+      SlideTransition(
+        position: Tween(
+          begin: Offset.zero,
+          end: const Offset(.018, -.012),
+        ).animate(widget.drift),
+        child: ScaleTransition(
+          scale: Tween(begin: 1.0, end: 1.045).animate(widget.breath),
+          child: RepaintBoundary(
+            child: RawImage(image: _bloom, fit: BoxFit.fill),
+          ),
         ),
       ),
       RepaintBoundary(
