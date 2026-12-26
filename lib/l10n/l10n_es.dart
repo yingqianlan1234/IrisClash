@@ -5615,4 +5615,46 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get irisHidden => 'Oculto';
+
+  @override
+  String get nodeClear => 'Bien';
+
+  @override
+  String get nodeSlow => 'Lento';
+
+  @override
+  String get nodeUntested => 'Sin probar';
+
+  @override
+  String get nodePing => 'Probar';
+
+  @override
+  String get nodeTesting => 'Probando';
+
+  @override
+  String get nodeByDelay => 'Por latencia';
+
+  @override
+  String get nodeAvailable => 'Disponibles';
+
+  @override
+  String get nodeKeywords => 'Palabras frecuentes';
+
+  @override
+  String get nodeQuickGroups => 'Ir al grupo';
+
+  @override
+  String get nodeUpstream => 'Vía';
+
+  @override
+  String get nodePreTimeout => 'Tiempo agotado en origen';
+
+  @override
+  String get nodeFind => 'Buscar nodos, protocolos, notas o grupos';
+
+  @override
+  String get nodeResidential => 'Residencial';
+
+  @override
+  String get nodeSingapore => 'Singapur';
 }

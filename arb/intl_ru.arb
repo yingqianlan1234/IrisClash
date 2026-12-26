@@ -1609,5 +1609,19 @@
   "irisFog": "Дымка",
   "irisFull": "Полный",
   "irisCompact": "Краткий",
-  "irisHidden": "Скрытый"
+  "irisHidden": "Скрытый",
+  "nodeClear": "Хорошо",
+  "nodeSlow": "Медленно",
+  "nodeUntested": "Нет данных",
+  "nodePing": "Тест",
+  "nodeTesting": "Проверка",
+  "nodeByDelay": "По задержке",
+  "nodeAvailable": "Доступные",
+  "nodeKeywords": "Частые запросы",
+  "nodeQuickGroups": "К группе",
+  "nodeUpstream": "Через",
+  "nodePreTimeout": "Тайм-аут входа",
+  "nodeFind": "Поиск узлов, протоколов, заметок и групп",
+  "nodeResidential": "Домашний",
+  "nodeSingapore": "Сингапур"
 }

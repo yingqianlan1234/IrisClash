@@ -1609,5 +1609,19 @@
   "irisFog": "雾融",
   "irisFull": "完整",
   "irisCompact": "精简",
-  "irisHidden": "隐藏"
+  "irisHidden": "隐藏",
+  "nodeClear": "畅通",
+  "nodeSlow": "较慢",
+  "nodeUntested": "未测",
+  "nodePing": "测速",
+  "nodeTesting": "测速中",
+  "nodeByDelay": "按延迟",
+  "nodeAvailable": "仅可用",
+  "nodeKeywords": "常用词",
+  "nodeQuickGroups": "快速进组",
+  "nodeUpstream": "经由前置",
+  "nodePreTimeout": "前置超时",
+  "nodeFind": "搜索节点、协议、备注或组名",
+  "nodeResidential": "住宅",
+  "nodeSingapore": "新加坡"
 }

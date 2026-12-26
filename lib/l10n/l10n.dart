@@ -9773,6 +9773,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hidden'**
   String get irisHidden;
+
+  /// No description provided for @nodeClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get nodeClear;
+
+  /// No description provided for @nodeSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow'**
+  String get nodeSlow;
+
+  /// No description provided for @nodeUntested.
+  ///
+  /// In en, this message translates to:
+  /// **'Untested'**
+  String get nodeUntested;
+
+  /// No description provided for @nodePing.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get nodePing;
+
+  /// No description provided for @nodeTesting.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing'**
+  String get nodeTesting;
+
+  /// No description provided for @nodeByDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'By latency'**
+  String get nodeByDelay;
+
+  /// No description provided for @nodeAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available only'**
+  String get nodeAvailable;
+
+  /// No description provided for @nodeKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'Keywords'**
+  String get nodeKeywords;
+
+  /// No description provided for @nodeQuickGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to group'**
+  String get nodeQuickGroups;
+
+  /// No description provided for @nodeUpstream.
+  ///
+  /// In en, this message translates to:
+  /// **'Via'**
+  String get nodeUpstream;
+
+  /// No description provided for @nodePreTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Upstream timeout'**
+  String get nodePreTimeout;
+
+  /// No description provided for @nodeFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Search nodes, protocols, notes or groups'**
+  String get nodeFind;
+
+  /// No description provided for @nodeResidential.
+  ///
+  /// In en, this message translates to:
+  /// **'Residential'**
+  String get nodeResidential;
+
+  /// No description provided for @nodeSingapore.
+  ///
+  /// In en, this message translates to:
+  /// **'Singapore'**
+  String get nodeSingapore;
 }
 
 class _AppLocalizationsDelegate

@@ -5619,4 +5619,46 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get irisHidden => 'Masqué';
+
+  @override
+  String get nodeClear => 'Bon';
+
+  @override
+  String get nodeSlow => 'Lent';
+
+  @override
+  String get nodeUntested => 'Non testé';
+
+  @override
+  String get nodePing => 'Tester';
+
+  @override
+  String get nodeTesting => 'En cours';
+
+  @override
+  String get nodeByDelay => 'Par latence';
+
+  @override
+  String get nodeAvailable => 'Disponibles';
+
+  @override
+  String get nodeKeywords => 'Mots fréquents';
+
+  @override
+  String get nodeQuickGroups => 'Accès aux groupes';
+
+  @override
+  String get nodeUpstream => 'Via';
+
+  @override
+  String get nodePreTimeout => 'Délai amont dépassé';
+
+  @override
+  String get nodeFind => 'Rechercher un nœud, protocole, mémo ou groupe';
+
+  @override
+  String get nodeResidential => 'Résidentiel';
+
+  @override
+  String get nodeSingapore => 'Singapour';
 }

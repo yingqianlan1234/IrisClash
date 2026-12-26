@@ -5266,4 +5266,46 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get irisHidden => '隐藏';
+
+  @override
+  String get nodeClear => '畅通';
+
+  @override
+  String get nodeSlow => '较慢';
+
+  @override
+  String get nodeUntested => '未测';
+
+  @override
+  String get nodePing => '测速';
+
+  @override
+  String get nodeTesting => '测速中';
+
+  @override
+  String get nodeByDelay => '按延迟';
+
+  @override
+  String get nodeAvailable => '仅可用';
+
+  @override
+  String get nodeKeywords => '常用词';
+
+  @override
+  String get nodeQuickGroups => '快速进组';
+
+  @override
+  String get nodeUpstream => '经由前置';
+
+  @override
+  String get nodePreTimeout => '前置超时';
+
+  @override
+  String get nodeFind => '搜索节点、协议、备注或组名';
+
+  @override
+  String get nodeResidential => '住宅';
+
+  @override
+  String get nodeSingapore => '新加坡';
 }

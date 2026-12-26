@@ -5565,4 +5565,46 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get irisHidden => 'Скрытый';
+
+  @override
+  String get nodeClear => 'Хорошо';
+
+  @override
+  String get nodeSlow => 'Медленно';
+
+  @override
+  String get nodeUntested => 'Нет данных';
+
+  @override
+  String get nodePing => 'Тест';
+
+  @override
+  String get nodeTesting => 'Проверка';
+
+  @override
+  String get nodeByDelay => 'По задержке';
+
+  @override
+  String get nodeAvailable => 'Доступные';
+
+  @override
+  String get nodeKeywords => 'Частые запросы';
+
+  @override
+  String get nodeQuickGroups => 'К группе';
+
+  @override
+  String get nodeUpstream => 'Через';
+
+  @override
+  String get nodePreTimeout => 'Тайм-аут входа';
+
+  @override
+  String get nodeFind => 'Поиск узлов, протоколов, заметок и групп';
+
+  @override
+  String get nodeResidential => 'Домашний';
+
+  @override
+  String get nodeSingapore => 'Сингапур';
 }

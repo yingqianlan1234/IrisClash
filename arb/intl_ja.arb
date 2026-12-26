@@ -1609,5 +1609,19 @@
   "irisFog": "霧",
   "irisFull": "詳細",
   "irisCompact": "簡易",
-  "irisHidden": "非表示"
+  "irisHidden": "非表示",
+  "nodeClear": "良好",
+  "nodeSlow": "低速",
+  "nodeUntested": "未測定",
+  "nodePing": "測定",
+  "nodeTesting": "測定中",
+  "nodeByDelay": "遅延順",
+  "nodeAvailable": "利用可能のみ",
+  "nodeKeywords": "よく使う語",
+  "nodeQuickGroups": "グループへ移動",
+  "nodeUpstream": "前段",
+  "nodePreTimeout": "前段タイムアウト",
+  "nodeFind": "ノード、プロトコル、メモ、グループを検索",
+  "nodeResidential": "住宅",
+  "nodeSingapore": "シンガポール"
 }

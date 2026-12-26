@@ -1,223 +1,228 @@
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../iris_motion.dart';
 import 'iris_node_frame.dart';
+
+Group? upstreamGroup(
+  Group group,
+  List<Group> groups,
+  IrisLabelCatalog catalog,
+) {
+  final expected = '${catalog.groupOf(group.name).text}前置';
+  return groups
+      .where((g) => catalog.groupOf(g.name).text == expected)
+      .firstOrNull;
+}
 
 class GroupSign extends ConsumerWidget {
   const GroupSign({
     super.key,
     required this.group,
     required this.catalog,
-    required this.number,
-    required this.active,
-    required this.railOffset,
     required this.onTap,
+    this.upstream,
+    this.prefix,
+    this.hero = false,
+    this.active = false,
   });
   final Group group;
+  final Group? upstream;
+  final String? prefix;
   final IrisLabelCatalog catalog;
-  final int number;
-  final bool active;
-  final double railOffset;
+  final bool hero, active;
   final VoidCallback onTap;
-  String _chain(String? member, String exit) => [
-    if (member != null && member != exit && member.isNotEmpty)
-      catalog.groupOf(member).text,
-    if (exit.isNotEmpty) catalog.nodeOf(exit).text,
-  ].join(' › ');
-
-  Widget _exitLine(
-    BuildContext context,
-    String chain,
-    String exit,
-    int? delay,
-    TextStyle small,
-  ) {
-    final code = catalog.nodeOf(exit).regions.firstOrNull;
-    return Row(
-      spacing: 6,
-      children: [
-        if (code != null) IrisRegionBadge(code),
-        Expanded(
-          child: Text(
-            chain.isEmpty ? '—' : chain,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyle.caption1
-                .of(context)
-                .copyWith(color: context.colorScheme.onSurfaceVariant),
-          ),
-        ),
-        if (delay != null && delay != 0)
-          Text(
-            delay < 0
-                ? delayFailureText(delay, context.appLocalizations)
-                : '$delay ms',
-            style: small,
-          ),
-      ],
-    );
-  }
-
-  String _health(WidgetRef ref) {
-    final url = ref.watch(realTestUrlProvider(group.testUrl));
-    return ref.watch(
-      delayDataSourceProvider.select(
-        (m) => group.all
-            .map(
-              (p) => switch (m[url]?[p.name]) {
-                null || 0 => '?',
-                < 0 => '-',
-                _ => '+',
-              },
-            )
-            .join(),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.appLocalizations;
-    final scheme = context.colorScheme;
+    final c = NodeInk(context);
     final member = ref.watch(selectedProxyNameProvider(group.name));
     final exit = ref
         .watch(realSelectedProxyStateProvider(group.name))
         .proxyName;
-    final pinned =
-        group.type.isComputedSelected &&
-        (ref.watch(proxyNameProvider(group.name))?.isNotEmpty ?? false);
     final title = catalog.groupOf(group.name).text;
-    final delay = ref.watch(
-      delayProvider(proxyName: exit, testUrl: group.testUrl),
+    final node = exit.isEmpty
+        ? '—'
+        : catalog.nodeOf(exit, groupName: group.name).text;
+    final nested = member != null && member.isNotEmpty && member != exit
+        ? catalog.groupOf(member).text
+        : null;
+    final pre = upstream;
+    final failed =
+        pre != null &&
+        (ref.watch(delayProvider(proxyName: pre.name, testUrl: pre.testUrl)) ??
+                0) <
+            0;
+    final delay = failed
+        ? -1
+        : ref.watch(
+            delayProvider(proxyName: group.name, testUrl: group.testUrl),
+          );
+    final busy =
+        ref.watch(
+              delayTestPhaseProvider(
+                proxyName: group.name,
+                testUrl: group.testUrl,
+              ),
+            ) !=
+            null ||
+        pre != null &&
+            ref.watch(
+                  delayTestPhaseProvider(
+                    proxyName: pre.name,
+                    testUrl: pre.testUrl,
+                  ),
+                ) !=
+                null;
+    final small = AppTextStyle.footnote.of(context).copyWith(color: c.muted);
+    final reading = NodeDelay(
+      colors: c,
+      delay: delay,
+      busy: busy,
+      large: hero,
+      upstream: !hero && failed,
     );
-    final health = _health(ref);
-    final chain = _chain(member, exit);
-    final large = MediaQuery.textScalerOf(context).scale(16) > 20;
-    final small = AppTextStyle.caption1
-        .of(context)
-        .toJetBrainsMono
-        .copyWith(color: scheme.onSurfaceVariant);
+    final label = TweenAnimationBuilder<double>(
+      key: ValueKey((exit, member)),
+      duration: context.motionDuration(IrisMotion.feedback),
+      tween: Tween(begin: .0, end: 1),
+      curve: IrisMotion.trace,
+      builder: (_, t, child) => Transform.translate(
+        offset: Offset(0, 4 * (1 - t)),
+        child: Opacity(opacity: .65 + .35 * t, child: child),
+      ),
+      child: Text(
+        !hero && nested != null ? '$nested · $node' : node,
+        style: hero
+            ? AppTextStyle.pageTitle.of(context).copyWith(color: c.ink)
+            : small,
+      ),
+    );
     return Semantics(
       button: true,
       selected: active,
       label: '${s.enterGroup} $title',
       child: PressRegion(
         onTap: onTap,
-        child: NodeFrame(
-          active: active,
-          railOffset: railOffset,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 70),
           child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: large ? 3 : 9,
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  spacing: 7,
-                  children: [
-                    if (!large)
-                      Text(number.toString().padLeft(2, '0'), style: small),
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: AppTextStyle.subheadline
-                            .of(context, emphasized: true)
-                            .copyWith(color: scheme.onSurface),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    DecoratedBox(
-                      decoration: ShapeDecoration(
-                        shape: AppShape.xs,
-                        color: pinned
-                            ? scheme.onSurface
-                            : scheme.surfaceContainerHigh,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 3,
-                        ),
-                        child: Text(
-                          group.type.isComputedSelected
-                              ? (pinned ? s.pinnedGroup : s.auto)
-                              : s.manualGroup,
-                          style: AppTextStyle.caption1
-                              .of(context)
-                              .toTabular
-                              .copyWith(
-                                color: pinned
-                                    ? scheme.surface
-                                    : scheme.onSurface,
-                              ),
+            padding: hero
+                ? const EdgeInsets.fromLTRB(6, 18, 6, 24)
+                : const EdgeInsets.symmetric(horizontal: 6, vertical: 13),
+            child: hero
+                ? _hero(context, title, nested, delay, busy, label, reading)
+                : Row(
+                    spacing: 8,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 3,
+                          children: [
+                            Text(
+                              prefix == null ? title : '$prefix · $title',
+                              style: AppTextStyle.callout
+                                  .of(context, emphasized: active)
+                                  .copyWith(color: c.ink),
+                            ),
+                            label,
+                          ],
                         ),
                       ),
-                    ),
-                    const GlyphIcon(AppGlyphs.chevronForward, size: 14),
-                  ],
-                ),
-                Row(
-                  spacing: 8,
-                  children: [
-                    Text(
-                      '${group.type.name} · ${group.all.length}',
-                      style: small,
-                    ),
-                    Expanded(
-                      child: SizedBox(
-                        height: 9,
-                        child: CustomPaint(
-                          painter: _HealthRuler(
-                            health,
-                            scheme.irisSlate,
-                            scheme.warningIcon,
-                          ),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 104),
+                        child: reading,
+                      ),
+                      AnimatedSlide(
+                        duration: context.motionDuration(IrisMotion.feedback),
+                        offset: active ? const Offset(.2, 0) : Offset.zero,
+                        child: GlyphIcon(
+                          AppGlyphs.chevronForward,
+                          size: 14,
+                          color: active ? c.ink : c.muted,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                _exitLine(context, chain, exit, delay, small),
-              ],
-            ),
+                    ],
+                  ),
           ),
         ),
       ),
     );
   }
+
+  Widget _hero(
+    BuildContext context,
+    String title,
+    String? nested,
+    int? delay,
+    bool busy,
+    Widget label,
+    Widget reading,
+  ) {
+    final c = NodeInk(context);
+    final s = context.appLocalizations;
+    final status = busy
+        ? s.nodeTesting
+        : switch (delay) {
+            null || 0 => s.nodeUntested,
+            < 0 => s.serviceUnavailable,
+            > 120 => s.nodeSlow,
+            _ => s.nodeClear,
+          };
+    final tone = c.latency(busy ? null : delay);
+    final small = AppTextStyle.footnote.of(context).copyWith(color: c.muted);
+    return Column(
+      spacing: 10,
+      children: [
+        Row(
+          spacing: 6,
+          children: [
+            Expanded(
+              child: Text(
+                [s.tailnetCurrentExit, title, ?nested].join(' · '),
+                style: small,
+              ),
+            ),
+            StatusDot(color: tone, hollow: !busy && (delay ?? 0) < 0),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 100),
+              child: Text(status, style: small.copyWith(color: tone)),
+            ),
+          ],
+        ),
+        Row(
+          spacing: 12,
+          children: [
+            Expanded(child: label),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 132),
+              child: reading,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
-class _HealthRuler extends CustomPainter {
-  _HealthRuler(this.values, this.ink, this.error);
-  final String values;
-  final Color ink, error;
+class DotRule extends CustomPainter {
+  DotRule(this.color);
+  final Color color;
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint();
-    for (var i = 0; i < values.length; i++) {
-      paint
-        ..style = values[i] == '?' ? PaintingStyle.stroke : PaintingStyle.fill
-        ..color = values[i] == '-' ? error : ink;
-      final step = (size.width / values.length).clamp(0.0, 10.0);
-      canvas.drawCircle(
-        Offset((i + .5) * step, size.height / 2),
-        (step * .32).clamp(.2, 3),
-        paint,
-      );
+    final paint = Paint()..color = color.withValues(alpha: .26);
+    for (var x = 0.0; x < size.width; x += 6) {
+      canvas.drawCircle(Offset(x, size.height / 2), .86, paint);
     }
   }
 
   @override
-  bool shouldRepaint(_HealthRuler old) =>
-      old.values != values || old.ink != ink || old.error != error;
+  bool shouldRepaint(DotRule oldDelegate) => color != oldDelegate.color;
 }

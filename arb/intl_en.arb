@@ -1820,5 +1820,19 @@
   "irisFog": "Fog",
   "irisFull": "Full",
   "irisCompact": "Compact",
-  "irisHidden": "Hidden"
+  "irisHidden": "Hidden",
+  "nodeClear": "Good",
+  "nodeSlow": "Slow",
+  "nodeUntested": "Untested",
+  "nodePing": "Test",
+  "nodeTesting": "Testing",
+  "nodeByDelay": "By latency",
+  "nodeAvailable": "Available only",
+  "nodeKeywords": "Keywords",
+  "nodeQuickGroups": "Jump to group",
+  "nodeUpstream": "Via",
+  "nodePreTimeout": "Upstream timeout",
+  "nodeFind": "Search nodes, protocols, notes or groups",
+  "nodeResidential": "Residential",
+  "nodeSingapore": "Singapore"
 }

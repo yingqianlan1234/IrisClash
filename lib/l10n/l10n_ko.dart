@@ -5401,4 +5401,46 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get irisHidden => '숨김';
+
+  @override
+  String get nodeClear => '원활';
+
+  @override
+  String get nodeSlow => '느림';
+
+  @override
+  String get nodeUntested => '미측정';
+
+  @override
+  String get nodePing => '측정';
+
+  @override
+  String get nodeTesting => '측정 중';
+
+  @override
+  String get nodeByDelay => '지연순';
+
+  @override
+  String get nodeAvailable => '사용 가능만';
+
+  @override
+  String get nodeKeywords => '자주 쓰는 단어';
+
+  @override
+  String get nodeQuickGroups => '그룹 바로가기';
+
+  @override
+  String get nodeUpstream => '경유';
+
+  @override
+  String get nodePreTimeout => '경유 시간 초과';
+
+  @override
+  String get nodeFind => '노드, 프로토콜, 메모 또는 그룹 검색';
+
+  @override
+  String get nodeResidential => '가정용';
+
+  @override
+  String get nodeSingapore => '싱가포르';
 }

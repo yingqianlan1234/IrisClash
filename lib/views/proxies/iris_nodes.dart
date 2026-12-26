@@ -1,17 +1,18 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
-import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../dashboard/widgets/current_outbound.dart' show isBuiltinOutbound;
-import '../iris_motion.dart';
+import '../dashboard/iris_overview.dart' show resolveOverviewPrimaryGroup;
 import 'iris_node_deck.dart';
-import 'iris_node_members.dart';
+import 'iris_node_frame.dart';
+import 'iris_node_transition.dart';
+import 'iris_node_search.dart';
 import 'iris_nodes_panel.dart';
 
 class IrisNodesView extends ConsumerStatefulWidget {
@@ -29,12 +30,13 @@ class IrisNodesView extends ConsumerStatefulWidget {
 }
 
 class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
+  final _labels = Expando<IrisLabelCatalog>();
   final _path = <String>[];
   final _queries = <String, String>{};
   PageStorageBucket _bucket = PageStorageBucket();
-  double _direction = 1;
-  int _jump = 0;
-  Rect? _origin;
+  bool _global = false;
+  bool _testingAll = false;
+  double _drag = 0;
   final _history = <LocalHistoryEntry>[];
   ModalRoute<dynamic>? _route;
   bool _active = true;
@@ -60,10 +62,11 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
   void _syncHistory() {
     if (!mounted) return;
     final route = _route;
-    final depth = !_active || _current == null || route == null
+    final depth = !_active || route == null || _current == null && !_global
         ? 0
         : (_wide ? (_path.length - 1).clamp(0, _path.length) : _path.length) +
-              (_search == null ? 0 : 1);
+              (_search == null ? 0 : 1) +
+              (_global ? 1 : 0);
     _trim(depth);
     while (_history.length < depth) {
       final expected = _history.length + 1;
@@ -75,7 +78,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
             return;
           }
           _history.removeLast();
-          if (mounted && _active && _current != null) _back();
+          if (mounted && _active && (_current != null || _global)) _back();
         },
       );
       _history.add(entry);
@@ -90,6 +93,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
   }
 
   void _reset() {
+    _global = false;
     _current = _search = null;
     _trim(0);
     _path.clear();
@@ -99,6 +103,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
 
   void _browse(String name, {bool replace = false}) {
     setState(() {
+      _global = false;
       if (replace) _path.clear();
       final index = _path.indexOf(name);
       if (index < 0) {
@@ -121,10 +126,14 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
   }
 
   void _back() {
+    if (_global) {
+      setState(() => _global = false);
+      _syncHistory();
+      return;
+    }
     if (_search != null) return _toggleSearch();
     if (_path.length <= (_wide ? 1 : 0)) return;
     setState(() {
-      _direction = -1;
       _path.removeLast();
       _current = _path.lastOrNull;
       _search = (_queries[_current] ?? '').isEmpty ? null : _current;
@@ -153,6 +162,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
     });
     if (widget.isLoading || widget.isUnlisted || groups.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _syncHistory());
+      _global = false;
       _current = _search = null;
     }
     if (widget.isLoading) {
@@ -181,47 +191,25 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
     final all = ref.watch(groupsProvider);
     final source = all.isEmpty ? groups : all;
     final index = {for (final g in source) g.name};
-    final catalog = resolveIrisLabelCatalog(
+    final catalog = _labels[source] ??= resolveIrisLabelCatalog(
       groupNames: index.toList(),
       nodesByGroup: {
         for (final g in source) g.name: [for (final p in g.all) p.name],
       },
     );
-    final count = {
-      for (final g in groups)
-        for (final p in classifyNodeMembers(
-          g.all,
-          index,
-          isBuiltinOutbound,
-        ).nodes)
-          p.name,
-    }.length;
-    final style = ref.watch(proxiesStyleSettingProvider);
-    final summary = Padding(
-      padding: const EdgeInsets.only(top: 6, bottom: 16),
-      child: Wrap(
-        spacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text(
-            strings.nodesSummary(groups.length, count),
-            style: AppTextStyle.subheadline.of(context),
-          ),
-          Text(
-            '· ${strings.mode} · ${mode.label}',
-            style: AppTextStyle.subheadline.of(context),
-          ),
-          _AppliedFilters(style: style),
-        ],
-      ),
-    );
-    return IrisDotCanvas(
+    final match = mode == Mode.rule && profileId != null
+        ? ref.watch(profileMatchTargetProvider(profileId)).asData?.value
+        : null;
+    final primary =
+        resolveOverviewPrimaryGroup(mode, groups, matchTarget: match) ??
+        groups.first;
+    return ColoredBox(
+      color: NodeInk(context).paper,
       child: PageStorage(
         bucket: _bucket,
         child: LayoutBuilder(
-          builder: (context, box) {
-            return _layout(context, box, groups, visible, catalog, summary);
-          },
+          builder: (context, box) =>
+              _layout(context, box, groups, visible, catalog, primary),
         ),
       ),
     );
@@ -233,303 +221,265 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
     List<Group> groups,
     List<Group> visible,
     IrisLabelCatalog catalog,
-    Widget summary,
+    Group primary,
   ) {
     WidgetsBinding.instance.addPostFrameCallback((_) => _syncHistory());
-    final wide = box.maxWidth >= 840;
-    final current = _path.lastOrNull ?? (wide ? groups.first.name : null);
-    _wide = wide;
+    _wide = box.maxWidth >= 840;
+    final current = _path.lastOrNull ?? (_wide ? groups.first.name : null);
     _current = current;
     if (_search != current) {
       _search = (_queries[current] ?? '').isEmpty ? null : current;
     }
     final active = groups.indexWhere((g) => g.name == current);
-    final back = _path.length > (wide ? 1 : 0);
-    final bottom = context.bottomInset + 24;
-    void switchTo(int i) {
-      _jump = wide ? active - i : 0;
-      _direction = i < active ? -1 : 1;
-      _browse(groups[i].name, replace: true);
+    final back = _path.length > (_wide ? 1 : 0) || _global || _search != null;
+    void switchTo(String name) {
+      if (_global) _queries.remove(name);
+      _browse(name, replace: true);
     }
 
-    final deck = Column(
+    final deck = _deck(groups, catalog, primary, switchTo);
+    final detail = current == null
+        ? null
+        : _panel(groups[active], catalog, visible, groups, back, switchTo);
+    final content = _global
+        ? NodeSearch(
+            key: const ValueKey('global-search'),
+            groups: groups,
+            catalog: catalog,
+            onBack: _back,
+            onOpen: switchTo,
+          )
+        : _wide
+        ? Row(
+            key: const ValueKey('wide'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(width: 290, child: deck),
+              const SizedBox(width: 24),
+              Expanded(child: NodeTransition(child: detail!)),
+            ],
+          )
+        : detail ?? deck;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        MediaQuery.paddingOf(context).top + 12,
+        16,
+        0,
+      ),
+      child: CallbackShortcuts(
+        bindings: {
+          if (back) const SingleActivator(LogicalKeyboardKey.escape): _back,
+        },
+        child: Focus(
+          autofocus: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragStart: back ? (_) => _drag = 0 : null,
+            onHorizontalDragUpdate: back ? (d) => _drag += d.delta.dx : null,
+            onHorizontalDragEnd: back
+                ? (d) {
+                    if (_drag > box.maxWidth * .24 ||
+                        _drag > 24 && (d.primaryVelocity ?? 0) > 520) {
+                      _back();
+                    }
+                    _drag = 0;
+                  }
+                : null,
+            onHorizontalDragCancel: back ? () => _drag = 0 : null,
+            child: NodeTransition(key: ValueKey(_wide), child: content),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _testAll(List<Group> groups) async {
+    if (_testingAll) return;
+    setState(() => _testingAll = true);
+    try {
+      await ref.read(proxiesActionProvider.notifier).delayTestGroups(groups);
+    } finally {
+      if (mounted) setState(() => _testingAll = false);
+    }
+  }
+
+  Widget _deck(
+    List<Group> groups,
+    IrisLabelCatalog catalog,
+    Group primary,
+    ValueChanged<String> open,
+  ) {
+    final c = NodeInk(context);
+    final s = context.appLocalizations;
+    return Column(
       key: const ValueKey('deck'),
       children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Row(
-            children: [
-              Expanded(
+        Row(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 6),
                 child: Text(
-                  context.appLocalizations.nodes,
-                  style: AppTextStyle.title2.of(context, emphasized: true),
+                  s.nodes,
+                  style: AppTextStyle.custom(
+                    context,
+                    size: 26,
+                    leading: 34,
+                    weight: FontWeight.w600,
+                  ).copyWith(color: c.ink),
                 ),
               ),
-              _Filters(compact: wide || box.maxWidth < 350),
-            ],
-          ),
+            ),
+            _icon(
+              _wide ? 'global-search-button' : 'node-search',
+              s.search,
+              Glyphs.search,
+              () {
+                if (_global) return;
+                setState(() => _global = true);
+                _syncHistory();
+              },
+            ),
+            _testButton(_testingAll, () => _testAll(groups)),
+          ],
         ),
         Expanded(
           child: CustomScrollView(
             key: const PageStorageKey(('deck',)),
             slivers: [
-              SliverToBoxAdapter(child: summary),
+              SliverToBoxAdapter(
+                child: GroupSign(
+                  key: const ValueKey('primary-exit'),
+                  group: primary,
+                  upstream: upstreamGroup(primary, groups, catalog),
+                  hero: true,
+                  catalog: catalog,
+                  onTap: () => open(primary.name),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      CustomPaint(
+                        size: const Size.fromHeight(3),
+                        painter: DotRule(c.muted),
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        s.proxyGroup,
+                        style: AppTextStyle.caption1
+                            .of(context)
+                            .copyWith(color: c.muted),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               SliverPrismList(
-                itemExtent: 110,
                 itemCount: groups.length,
-                itemBuilder: (_, i) => Builder(
-                  builder: (ctx) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: GroupSign(
-                      key: ValueKey('node-group-${groups[i].name}'),
-                      group: groups[i],
-                      catalog: catalog,
-                      number: i + 1,
-                      active: i == active,
-                      railOffset: _jump * 110.0,
-                      onTap: () {
-                        if (!wide) {
-                          _rememberOrigin(ctx, context);
-                        }
-                        switchTo(i);
-                      },
-                    ),
+                estimatedItemExtent: 74,
+                itemBuilder: (_, i) => DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: i == 0
+                        ? null
+                        : Border(top: BorderSide(width: 0, color: c.line)),
+                  ),
+                  child: GroupSign(
+                    key: ValueKey('node-group-${groups[i].name}'),
+                    group: groups[i],
+                    catalog: catalog,
+                    upstream: upstreamGroup(groups[i], groups, catalog),
+                    active: groups[i].name == _current,
+                    onTap: () => open(groups[i].name),
                   ),
                 ),
               ),
-              SliverToBoxAdapter(child: SizedBox(height: bottom)),
+              SliverToBoxAdapter(
+                child: SizedBox(height: context.bottomInset + 24),
+              ),
             ],
           ),
         ),
       ],
     );
-    Widget workbench(Group g) => _bench(
-      context,
-      groups,
-      active,
-      wide,
-      back,
-      catalog,
-      switchTo,
-      _panel(g, catalog, visible, groups),
-    );
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        MediaQuery.paddingOf(context).top + 20,
-        16,
-        0,
-      ),
-      child: wide
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(width: 268, child: deck),
-                const SizedBox(width: 16),
-                Expanded(child: workbench(groups[active])),
-              ],
-            )
-          : IrisSwitcher(
-              duration: IrisMotion.arrival,
-              switchInCurve: IrisMotion.enter,
-              fill: true,
-              transitionBuilder: _morph,
-              child: current == null ? deck : workbench(groups[active]),
-            ),
-    );
   }
 
-  void _rememberOrigin(BuildContext ctx, BuildContext context) {
-    final render = ctx.findRenderObject()! as RenderBox;
-    _origin =
-        render.localToGlobal(
-          Offset.zero,
-          ancestor: context.findRenderObject(),
-        ) &
-        render.size;
-    _origin = _origin!.shift(
-      Offset(
-        -16,
-        -MediaQuery.paddingOf(context).top - 20,
+  Widget _icon(String key, String label, Glyph glyph, VoidCallback? tap) =>
+      Tooltip(
+        message: label,
+        child: PressRegion(
+          key: ValueKey(key),
+          onTap: tap,
+          child: SizedBox.square(
+            dimension: 44,
+            child: Center(
+              child: GlyphIcon(glyph, size: 19, color: NodeInk(context).ink),
+            ),
+          ),
+        ),
+      );
+
+  Widget _testButton(bool busy, VoidCallback? tap) {
+    final s = context.appLocalizations;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 88),
+      child: PressRegion(
+        onTap: busy ? null : tap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              busy ? s.nodeTesting : s.nodePing,
+              style: AppTextStyle.custom(
+                context,
+                size: 14,
+                leading: 18,
+                weight: FontWeight.w500,
+              ).copyWith(color: NodeInk(context).ink),
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  Widget _morph(Widget child, Animation<double> a) {
-    final isDeck = child.key == const ValueKey('deck');
-    return AnimatedBuilder(
-      animation: a,
-      child: child,
-      builder: (context, body) {
-        final t = a.value;
-        if (isDeck || context.disableAnimations) {
-          return Opacity(
-            opacity: t,
-            child: Transform.translate(
-              offset: Offset(0, context.disableAnimations ? 0 : 12 * (1 - t)),
-              child: body,
-            ),
-          );
-        }
-        return LayoutBuilder(
-          builder: (_, bounds) {
-            final full = Offset.zero & bounds.biggest;
-            final rect = Rect.lerp(_origin ?? full, full, t)!;
-            return ClipRect(
-              child: Stack(
-                children: [
-                  Positioned.fromRect(
-                    rect: rect,
-                    child: Opacity(
-                      opacity: t,
-                      child: ClipRect(
-                        child: OverflowBox(
-                          alignment: Alignment.topCenter,
-                          minHeight: full.height,
-                          maxHeight: full.height,
-                          child: body,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _bench(
-    BuildContext context,
-    List<Group> groups,
-    int active,
-    bool wide,
-    bool back,
-    IrisLabelCatalog catalog,
-    ValueChanged<int> switchTo,
-    Widget panel,
-  ) {
-    final strings = context.appLocalizations;
-    final g = groups[active];
-    return Column(
-      children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
+  Widget _backButton(String name, bool searching, bool wide) {
+    final s = context.appLocalizations;
+    return Tooltip(
+      message: s.back,
+      child: PressRegion(
+        key: const ValueKey('group-back'),
+        onTap: () {
+          if (_current == name && searching == (_search != null)) {
+            _back();
+          }
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              if (back)
-                Semantics(
-                  button: true,
-                  label: strings.back,
-                  child: PressRegion(
-                    key: const ValueKey('group-back'),
-                    onTap: _back,
-                    child: const SizedBox.square(
-                      dimension: 44,
-                      child: Center(child: GlyphIcon(AppGlyphs.chevronBack)),
-                    ),
+              const GlyphIcon(AppGlyphs.chevronBack, size: 18),
+              if (!wide &&
+                  MediaQuery.sizeOf(context).width >= 380 &&
+                  MediaQuery.textScalerOf(context).scale(16) < 20)
+                Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: Text(
+                    s.nodes,
+                    style: AppTextStyle.subheadline
+                        .of(context)
+                        .copyWith(color: NodeInk(context).muted),
                   ),
                 ),
-              if (!wide)
-                Expanded(
-                  child: PressRegion(
-                    key: const ValueKey('group-picker'),
-                    onTap: () async {
-                      final name = await showNestedSheet<String>(
-                        context,
-                        builder: (ctx) => SelectionSheet<String>(
-                          title: strings.proxyGroup,
-                          sections: [
-                            SelectionSection(
-                              items: [for (final group in groups) group.name],
-                            ),
-                          ],
-                          labelBuilder: (name) => catalog.groupOf(name).text,
-                          selectedOf: (_) => g.name,
-                          onSelected: Navigator.of(ctx).pop,
-                        ),
-                      );
-                      if (!mounted ||
-                          name == null ||
-                          name == g.name ||
-                          _current != g.name) {
-                        return;
-                      }
-                      final latest = ref.read(currentGroupsStateProvider).value;
-                      if (latest.any((v) => v.name == name)) {
-                        switchTo(groups.indexWhere((v) => v.name == name));
-                      }
-                    },
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 44),
-                      child: Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              catalog.groupOf(g.name).text,
-                              style: AppTextStyle.title3.of(
-                                context,
-                                emphasized: true,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const GlyphIcon(AppGlyphs.chevronDown, size: 16),
-                        ],
-                      ),
-                    ),
-                  ),
-                )
-              else
-                Expanded(
-                  child: back
-                      ? Text(catalog.groupOf(g.name).text)
-                      : const SizedBox.shrink(),
-                ),
-              Tooltip(
-                message: strings.search,
-                child: PressRegion(
-                  key: const ValueKey('node-search'),
-                  onTap: _toggleSearch,
-                  child: const SizedBox.square(
-                    dimension: 44,
-                    child: Center(child: GlyphIcon(Glyphs.search)),
-                  ),
-                ),
-              ),
-              if (!wide) const _Filters(compact: true),
             ],
           ),
         ),
-        Expanded(
-          child: IrisSwitcher(
-            fill: true,
-            transitionBuilder: _panelTransition,
-            child: KeyedSubtree(key: ValueKey(g.name), child: panel),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _panelTransition(Widget child, Animation<double> a) {
-    return FadeTransition(
-      opacity: a,
-      child: AnimatedBuilder(
-        animation: a,
-        builder: (_, body) => Transform.translate(
-          offset: Offset(
-            a.status == AnimationStatus.reverse
-                ? 0
-                : 12 * _direction * (1 - a.value),
-            0,
-          ),
-          child: body,
-        ),
-        child: child,
       ),
     );
   }
@@ -539,32 +489,161 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
     IrisLabelCatalog catalog,
     List<Group> visible,
     List<Group> groups,
-  ) => Consumer(
-    builder: (context, ref, _) {
-      final member = ref.watch(selectedProxyNameProvider(g.name));
-      final exit = ref.watch(realSelectedProxyStateProvider(g.name)).proxyName;
-      final pinned =
-          g.type.isComputedSelected &&
-          (ref.watch(proxyNameProvider(g.name))?.isNotEmpty ?? false);
-      return IrisNodesExpandedPanel(
+    bool back,
+    ValueChanged<String> switchTo,
+  ) {
+    final searching = _search == g.name;
+    final query = _queries[g.name] ?? '';
+    final s = context.appLocalizations;
+    final wide = _wide;
+    final testingAll = _testingAll;
+    return Consumer(
+      key: ValueKey(('detail', g.name, searching)),
+      builder: (context, ref, _) => IrisNodesExpandedPanel(
         group: g,
+        upstream: upstreamGroup(g, groups, catalog),
+        header: (locate, test, busy) => Column(
+          children: [
+            Row(
+              children: [
+                if (back) _backButton(g.name, searching, wide),
+                Expanded(
+                  child: wide && !back
+                      ? const SizedBox.shrink()
+                      : Text(
+                          catalog.groupOf(g.name).text,
+                          style: AppTextStyle.headline
+                              .of(context)
+                              .copyWith(color: NodeInk(context).ink),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                ),
+                _icon('node-search', s.search, Glyphs.search, () {
+                  if (searching == (_search != null)) _toggleSearch();
+                }),
+                if (!searching) ...[
+                  _icon(
+                    'node-locate',
+                    s.locateMember,
+                    AppGlyphs.locate,
+                    locate,
+                  ),
+                  if (wide) const _Filters(),
+                  _testButton(busy || testingAll, test),
+                ],
+              ],
+            ),
+            if (!wide && !searching)
+              Row(
+                children: [
+                  Expanded(
+                    child: _GroupTabs(
+                      groups: groups,
+                      catalog: catalog,
+                      selected: g.name,
+                      onSelect: switchTo,
+                    ),
+                  ),
+                  const _Filters(),
+                ],
+              ),
+          ],
+        ),
         visibleGroup: visible.where((v) => v.name == g.name).firstOrNull ?? g,
         labelCatalog: catalog,
-        searching: _search == g.name,
+        searching: searching,
         toggleSearch: _toggleSearch,
-        query: _queries[g.name] ?? '',
-        isPinned: pinned,
-        memberName: member,
-        effectiveNode: exit,
+        query: query,
+        isPinned:
+            g.type.isComputedSelected &&
+            (ref.watch(proxyNameProvider(g.name))?.isNotEmpty ?? false),
+        memberName: ref.watch(selectedProxyNameProvider(g.name)),
+        effectiveNode: ref
+            .watch(realSelectedProxyStateProvider(g.name))
+            .proxyName,
         onQueryChanged: (q) => setState(() => _queries[g.name] = q),
         targets: groups.map((g) => g.name).toSet(),
         onEnter: (name) {
           if (_path.isEmpty) _path.add(g.name);
           _browse(name);
         },
-      );
-    },
-  );
+      ),
+    );
+  }
+}
+
+class _GroupTabs extends StatefulWidget {
+  const _GroupTabs({
+    required this.groups,
+    required this.catalog,
+    required this.selected,
+    required this.onSelect,
+  });
+  final List<Group> groups;
+  final IrisLabelCatalog catalog;
+  final String selected;
+  final ValueChanged<String> onSelect;
+  @override
+  State<_GroupTabs> createState() => _GroupTabsState();
+}
+
+class _GroupTabsState extends State<_GroupTabs> {
+  final _active = GlobalKey();
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final tab = _active.currentContext;
+      if (tab != null) Scrollable.ensureVisible(tab, alignment: .5);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = NodeInk(context);
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        spacing: 18,
+        children: [
+          for (final g in widget.groups)
+            Semantics(
+              selected: g.name == widget.selected,
+              button: true,
+              child: PressRegion(
+                key: g.name == widget.selected ? _active : ValueKey(g.name),
+                onTap: () => widget.onSelect(g.name),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: g.name == widget.selected
+                        ? Border(bottom: BorderSide(color: c.ink, width: 2))
+                        : null,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      widget.catalog.groupOf(g.name).text,
+                      style:
+                          AppTextStyle.custom(
+                            context,
+                            size: 14,
+                            leading: 20,
+                            weight: g.name == widget.selected
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                          ).copyWith(
+                            color: g.name == widget.selected ? c.ink : c.muted,
+                          ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 String _sortLabel(BuildContext context, ProxiesSortType type) {
@@ -576,46 +655,8 @@ String _sortLabel(BuildContext context, ProxiesSortType type) {
   };
 }
 
-class _AppliedFilters extends ConsumerWidget {
-  const _AppliedFilters({required this.style});
-  final ProxiesStyleProps style;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(proxiesStyleSettingProvider.notifier);
-    Widget undo(String label, VoidCallback clear) => PressRegion(
-      onTap: clear,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44),
-        child: Align(widthFactor: 1, child: Text('$label ×')),
-      ),
-    );
-    return IrisSwitcher(
-      child: Wrap(
-        key: ValueKey((style.sortType, style.hideTimeoutProxies)),
-        spacing: 12,
-        children: [
-          if (style.sortType != ProxiesSortType.none)
-            undo(
-              _sortLabel(context, style.sortType),
-              () => notifier.update(
-                (s) => s.copyWith(sortType: ProxiesSortType.none),
-              ),
-            ),
-          if (style.hideTimeoutProxies)
-            undo(
-              context.appLocalizations.hideTimeoutProxies,
-              () =>
-                  notifier.update((s) => s.copyWith(hideTimeoutProxies: false)),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 class _Filters extends ConsumerWidget {
-  const _Filters({required this.compact});
-  final bool compact;
+  const _Filters();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.appLocalizations;
@@ -702,11 +743,6 @@ class _Filters extends ConsumerWidget {
             spacing: 4,
             children: [
               const GlyphIcon(AppGlyphs.filter, size: 18),
-              if (!compact && MediaQuery.textScalerOf(context).scale(16) < 20)
-                Text(
-                  s.nodeFilters,
-                  style: AppTextStyle.subheadline.of(context),
-                ),
               if (n > 0) Text('$n'),
             ],
           ),

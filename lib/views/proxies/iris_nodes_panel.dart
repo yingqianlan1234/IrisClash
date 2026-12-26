@@ -14,18 +14,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../dashboard/widgets/current_outbound.dart' show isBuiltinOutbound;
 import '../iris_motion.dart';
-import 'card.dart' show ProbePulse, selectGroupProxy;
-import 'iris_node_members.dart';
+import 'card.dart' show selectGroupProxy;
+import 'iris_node_deck.dart';
 import 'iris_node_frame.dart';
+import 'iris_node_members.dart';
 import 'iris_nodes_matrix.dart';
 
 part 'iris_nodes_actions.dart';
 
-bool _matchesGroupQuery(Proxy proxy, IrisLabelData? label, String rawQuery) {
+bool matchesGroupQuery(Proxy proxy, IrisLabelData? label, String rawQuery) {
   final needle = rawQuery.trim().toLowerCase();
   if (needle.isEmpty) return true;
   if (proxy.name.toLowerCase().contains(needle)) return true;
-  if (proxy.type.toLowerCase().contains(needle)) return true;
+  if (nodeDescription(proxy).toLowerCase().contains(needle)) return true;
   if (label != null) {
     if (label.text.toLowerCase().contains(needle)) return true;
     for (final code in label.regions) {
@@ -41,6 +42,8 @@ class IrisNodesExpandedPanel extends ConsumerStatefulWidget {
   const IrisNodesExpandedPanel({
     super.key,
     required this.group,
+    required this.header,
+    required this.upstream,
     required this.targets,
     required this.onEnter,
     required this.visibleGroup,
@@ -55,6 +58,9 @@ class IrisNodesExpandedPanel extends ConsumerStatefulWidget {
   });
 
   final Group group;
+  final Group? upstream;
+  final Widget Function(VoidCallback? locate, VoidCallback? test, bool testing)
+  header;
   final Set<String> targets;
   final ValueChanged<String> onEnter;
   final Group visibleGroup;
@@ -74,7 +80,9 @@ class IrisNodesExpandedPanel extends ConsumerStatefulWidget {
 
 class _IrisNodesExpandedPanelState
     extends ConsumerState<IrisNodesExpandedPanel> {
-  late final _scroll = sheetScrollController(context);
+  final _scroll = _NodeScroll();
+  int _pulse = 0;
+  String? _located;
   final _lists = List.generate(3, (_) => ListController());
   bool _expanded = false;
   late final TextEditingController _searchController;
@@ -88,13 +96,6 @@ class _IrisNodesExpandedPanelState
   @override
   void didUpdateWidget(covariant IrisNodesExpandedPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.searching && !oldWidget.searching) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && widget.searching && _scroll.hasClients) {
-          _scroll.jumpTo(0);
-        }
-      });
-    }
     if (widget.query != _searchController.text) {
       _searchController.value = TextEditingValue(
         text: widget.query,
@@ -147,7 +148,7 @@ class _IrisNodesExpandedPanelState
     }
     final rawMatched = [
       for (final proxy in group.all)
-        if (_matchesGroupQuery(
+        if (matchesGroupQuery(
           proxy,
           catalog.nodeOf(proxy.name, groupName: group.name),
           widget.query,
@@ -193,19 +194,8 @@ class _IrisNodesExpandedPanelState
     final isTesting = ref.watch(
       delayTestingGroupsProvider.select((state) => state.contains(group.name)),
     );
-    final isAutoGroup = group.type.isComputedSelected;
-    final showRelay =
-        widget.memberName != null &&
-        widget.memberName!.isNotEmpty &&
-        widget.effectiveNode.isNotEmpty &&
-        widget.memberName != widget.effectiveNode;
-    final canVerifyExit =
-        widget.effectiveNode.isNotEmpty &&
-        !isBuiltinOutbound(widget.effectiveNode);
     final node = widget.effectiveNode;
-    final delay = canVerifyExit
-        ? ref.watch(delayProvider(proxyName: node, testUrl: group.testUrl))
-        : null;
+    final canVerifyExit = node.isNotEmpty && !isBuiltinOutbound(node);
     final member = widget.memberName;
     final sections = [
       (strings.nodes, parts.nodes, 0),
@@ -215,150 +205,187 @@ class _IrisNodesExpandedPanelState
     final selected = sections.indexWhere(
       (section) => section.$2.any((p) => p.name == member),
     );
-    if (selected > 0) sections.insert(0, sections.removeAt(selected));
-    final current = sections.first;
+    final pre = widget.upstream;
     void locate() {
+      final current = sections[selected];
       final list = _lists[current.$3];
       if (!list.isAttached) return;
-      final columns = current.$3 == 0 ? nodeColumns(context.size!.width) : 1;
-      list.jumpToItem(
-        index: current.$2.indexWhere((p) => p.name == member) ~/ columns,
-        scrollController: _scroll,
-        alignment: .5,
-      );
+      final reduced = context.disableAnimations;
+      final index = current.$2.indexWhere((p) => p.name == member);
+      _scroll.reveal(list, index, reduced).then((_) {
+        if (!mounted || reduced || widget.memberName != member) return;
+        setState(() {
+          _located = member;
+          _pulse++;
+        });
+      });
     }
 
-    return CustomScrollView(
-      key: PageStorageKey(group.name),
-      controller: _scroll,
-      slivers: [
-        SliverToBoxAdapter(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (canVerifyExit || showRelay)
-                _exitSummary(
-                  showRelay,
-                  canVerifyExit,
-                  delay,
-                  selected >= 0 && matched.length > 6 ? locate : null,
-                ),
-              IrisDisclosure(
-                open: _expanded || !canVerifyExit && !showRelay,
-                child: _RoleContextBar(
-                  key: ValueKey(node),
-                  effectiveNode: canVerifyExit ? node : null,
-                  onOpenConnections: () => ref
-                      .read(currentPageLabelProvider.notifier)
-                      .toPage(PageLabel.requests),
+    return Column(
+      children: [
+        widget.header(
+          selected >= 0 ? locate : null,
+          isTesting || group.all.isEmpty
+              ? null
+              : () => _testTargets(group.all, false),
+          isTesting,
+        ),
+        if (widget.searching)
+          _PanelActionRow(
+            controller: _searchController,
+            matchedCount: matched.length,
+            isTesting: isTesting,
+            onQueryChanged: widget.onQueryChanged,
+            onTest: () => _testTargets(matched, true),
+          ),
+        Expanded(
+          child: CustomScrollView(
+            key: PageStorageKey((group.name, widget.searching)),
+            controller: _scroll,
+            slivers: [
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!widget.searching) ...[
+                      _meta(group),
+                      if (pre != null)
+                        GroupSign(
+                          group: pre,
+                          catalog: catalog,
+                          onTap: () => widget.onEnter(pre.name),
+                          prefix: strings.nodeUpstream,
+                        ),
+                      if (_expanded) ...[
+                        Text(
+                          [
+                            strings.tailnetCurrentExit,
+                            catalog.nodeOf(node, groupName: group.name).text,
+                            if (canVerifyExit) strings.verifyExit,
+                          ].join(' · '),
+                          style: AppTextStyle.footnote.of(context),
+                        ),
+                        _RoleContextBar(
+                          key: ValueKey(node),
+                          effectiveNode: canVerifyExit ? node : null,
+                          onOpenConnections: () => ref
+                              .read(currentPageLabelProvider.notifier)
+                              .toPage(PageLabel.requests),
+                        ),
+                      ],
+                    ],
+                    if (matched.isEmpty) _emptyMembers(hasQuery),
+                  ],
                 ),
               ),
-              _PanelActionRow(
-                opened: widget.searching,
-                controller: _searchController,
-                matchedCount: matched.length,
-                isTesting: isTesting,
-                isAutoGroup: isAutoGroup,
-                isPinned: widget.isPinned,
-                onQueryChanged: widget.onQueryChanged,
-                onTest: () => _testTargets(matched, widget.searching),
-                onRestoreAuto: _restoreAuto,
+              ..._memberSections(sections),
+              SliverToBoxAdapter(
+                child: SizedBox(height: context.bottomInset + 24),
               ),
-              if (matched.isEmpty) _emptyMembers(hasQuery),
             ],
           ),
         ),
-        ..._memberSections(sections),
-        SliverToBoxAdapter(child: SizedBox(height: context.bottomInset + 24)),
       ],
     );
   }
 
-  Widget _exitSummary(
-    bool showRelay,
-    bool canVerifyExit,
-    int? delay,
-    VoidCallback? locate,
-  ) {
-    final strings = context.appLocalizations;
-    final catalog = widget.labelCatalog;
-    final group = widget.group;
-    final member = widget.memberName;
-    final node = widget.effectiveNode;
-    return Row(
-      children: [
-        Expanded(
-          child: PressRegion(
-            key: const ValueKey('exit-summary'),
-            onTap: () => setState(() => _expanded = !_expanded),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
+  Widget _meta(Group group) {
+    final s = context.appLocalizations;
+    final style = ref.watch(proxiesStyleSettingProvider);
+    final notifier = ref.read(proxiesStyleSettingProvider.notifier);
+    final byDelay = style.sortType == ProxiesSortType.delay;
+    final hide = style.hideTimeoutProxies;
+    final auto = group.type.isComputedSelected;
+    final mode = auto
+        ? (widget.isPinned ? s.pinnedGroup : s.auto)
+        : s.manualGroup;
+    final c = NodeInk(context);
+    Widget toggle(String label, bool selected, VoidCallback tap) => Semantics(
+      button: true,
+      selected: selected,
+      child: PressRegion(
+        onTap: tap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Align(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: AnimatedDefaultTextStyle(
+              duration: context.motionDuration(IrisMotion.feedback),
+              style: AppTextStyle.footnote
+                  .of(context, emphasized: selected)
+                  .copyWith(color: selected ? c.ink : c.muted),
               child: Row(
-                spacing: 6,
+                mainAxisSize: MainAxisSize.min,
+                spacing: 4,
                 children: [
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        IrisSwitcher(
-                          duration: IrisMotion.feedback,
-                          reverseDuration: IrisMotion.feedback,
-                          switchInCurve: IrisMotion.enter,
-                          child: Text(
-                            '${strings.tailnetCurrentExit}  ${catalog.nodeOf(node, groupName: group.name).text}',
-                            key: ValueKey(node),
-                            style: AppTextStyle.subheadline.of(
-                              context,
-                              emphasized: true,
-                            ),
-                          ),
-                        ),
-                        if (showRelay)
-                          Text(
-                            strings.viaRelay(
-                              catalog.groupOf(member!).text,
-                            ),
-                            style: AppTextStyle.caption1.of(
-                              context,
-                            ),
-                          ),
-                      ],
-                    ),
+                  AnimatedOpacity(
+                    duration: context.motionDuration(IrisMotion.feedback),
+                    opacity: selected ? 1 : 0,
+                    child: StatusDot(color: c.ink, hollow: false),
                   ),
-                  if (delay != null && delay > 0)
-                    Text(
-                      '$delay ms',
-                      style: AppTextStyle.caption1
-                          .of(context)
-                          .toTabular,
-                    ),
-                  if (canVerifyExit)
-                    Text(
-                      strings.verifyExit,
-                      style: AppTextStyle.caption1.of(context),
-                    ),
-                  GlyphIcon(
-                    _expanded
-                        ? AppGlyphs.chevronDown
-                        : AppGlyphs.chevronForward,
-                    size: 14,
-                  ),
+                  Flexible(child: Text(label)),
                 ],
               ),
             ),
           ),
         ),
-        if (locate != null)
-          Tooltip(
-            message: strings.locateMember,
-            child: PressRegion(
-              onTap: locate,
-              child: const SizedBox.square(
-                dimension: 44,
-                child: Center(child: GlyphIcon(AppGlyphs.location)),
+      ),
+    );
+    return Wrap(
+      spacing: 12,
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        PressRegion(
+          key: const ValueKey('exit-summary'),
+          onTap: () => setState(() => _expanded = !_expanded),
+          child: Wrap(
+            spacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                mode,
+                style: AppTextStyle.footnote
+                    .of(context)
+                    .copyWith(color: c.muted),
+              ),
+              _Progress(group),
+              GlyphIcon(
+                _expanded ? AppGlyphs.chevronDown : AppGlyphs.chevronForward,
+                size: 12,
+                color: c.muted,
+              ),
+            ],
+          ),
+        ),
+        Wrap(
+          spacing: 14,
+          children: [
+            toggle(
+              s.nodeByDelay,
+              byDelay,
+              () => notifier.update(
+                (v) => v.copyWith(
+                  sortType: byDelay
+                      ? ProxiesSortType.none
+                      : ProxiesSortType.delay,
+                ),
               ),
             ),
+            toggle(
+              s.nodeAvailable,
+              hide,
+              () =>
+                  notifier.update((v) => v.copyWith(hideTimeoutProxies: !hide)),
+            ),
+          ],
+        ),
+        if (auto && widget.isPinned)
+          _PanelButton(
+            label: s.restoreAuto,
+            glyph: AppGlyphs.refresh,
+            onPressed: _restoreAuto,
           ),
       ],
     );
@@ -393,9 +420,7 @@ class _IrisNodesExpandedPanelState
               label: strings.showTimeouts,
               onPressed: () => ref
                   .read(proxiesStyleSettingProvider.notifier)
-                  .update(
-                    (s) => s.copyWith(hideTimeoutProxies: false),
-                  ),
+                  .update((s) => s.copyWith(hideTimeoutProxies: false)),
             ),
         ],
       ),
@@ -408,20 +433,23 @@ class _IrisNodesExpandedPanelState
     return [
       for (final section in sections)
         if (section.$2.isNotEmpty) ...[
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                '${section.$1}  ${section.$2.length}',
-                style: AppTextStyle.caption1.of(context, emphasized: true),
+          if (section.$3 != 0)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  '${section.$1}  ${section.$2.length}',
+                  style: AppTextStyle.caption1.of(context, emphasized: true),
+                ),
               ),
             ),
-          ),
           if (section.$3 == 0)
             IrisNodesHairlineMatrix(
               group: group,
               proxies: section.$2,
               controller: _lists[0],
+              selected: widget.memberName,
+              pulse: _located == widget.memberName ? _pulse : 0,
               labelCatalog: catalog,
             )
           else
@@ -430,6 +458,7 @@ class _IrisNodesExpandedPanelState
               listController: _lists[section.$3],
               itemCount: section.$2.length,
               itemBuilder: (_, i) => Consumer(
+                key: ValueKey(section.$2[i].name),
                 builder: (context, ref, _) =>
                     _targetRow(context, ref, section.$2[i], section.$3 == 1),
               ),
@@ -461,87 +490,158 @@ class _IrisNodesExpandedPanelState
       groupType: widget.group.type,
       proxyName: name,
     );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: NodeFrame(
-        key: ValueKey('target-$name'),
-        active: selected,
-        child: Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                button: true,
-                enabled: !relay || available,
-                label: '${relay ? s.enterGroup : s.useAsExit} $title',
-                child: PressRegion(
-                  onTap: !relay
-                      ? choose
-                      : available
-                      ? () => widget.onEnter(name)
-                      : null,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+    final delay = ref.watch(
+      delayProvider(proxyName: name, testUrl: widget.group.testUrl),
+    );
+    final busy =
+        ref.watch(
+          delayTestPhaseProvider(
+            proxyName: name,
+            testUrl: widget.group.testUrl,
+          ),
+        ) !=
+        null;
+    return NodeFrame(
+      key: ValueKey('target-$name'),
+      active: selected,
+      pulse: selected && name == _located ? _pulse : 0,
+      builder: (c) => Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              button: true,
+              enabled: !relay || available,
+              label: '${relay ? s.enterGroup : s.useAsExit} $title',
+              child: PressRegion(
+                onTap: !relay
+                    ? choose
+                    : available
+                    ? () => widget.onEnter(name)
+                    : null,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: AppTextStyle.callout
+                            .of(context, emphasized: selected)
+                            .copyWith(color: c.ink),
+                      ),
+                      if (relay)
                         Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyle.subheadline.of(
-                            context,
-                            emphasized: true,
-                          ),
+                          !available
+                              ? s.serviceUnavailable
+                              : '${s.proxyGroup} · ${exit == null || exit.isEmpty ? '—' : widget.labelCatalog.nodeOf(exit).text} ›',
+                          style: AppTextStyle.footnote
+                              .of(context)
+                              .copyWith(color: c.muted),
                         ),
-                        if (relay)
-                          Row(
-                            spacing: 5,
-                            children: [
-                              const GlyphIcon(AppGlyphs.split, size: 14),
-                              Expanded(
-                                child: Text(
-                                  available
-                                      ? exit == null || exit.isEmpty
-                                            ? '—'
-                                            : widget.labelCatalog
-                                                  .nodeOf(exit)
-                                                  .text
-                                      : s.serviceUnavailable,
-                                  style: AppTextStyle.footnote.of(context),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              if (available)
-                                const GlyphIcon(
-                                  AppGlyphs.chevronForward,
-                                  size: 12,
-                                ),
-                            ],
-                          ),
-                      ],
-                    ),
+                    ],
                   ),
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: Semantics(
-                label: '${s.useAsExit} $title',
-                selected: selected,
-                child: _PanelButton(
-                  label: relay
-                      ? (computed ? s.pinGroup : s.useGroup)
-                      : s.select,
-                  glyph: pinned ? AppGlyphs.pin : null,
-                  onPressed: choose,
+          ),
+          if (available)
+            Flexible(
+              child: PressRegion(
+                onTap: busy
+                    ? null
+                    : () => ref
+                          .read(proxiesActionProvider.notifier)
+                          .proxyDelayTest(proxy, widget.group.testUrl),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: NodeDelay(colors: c, delay: delay, busy: busy),
                 ),
               ),
             ),
-          ],
-        ),
+          Flexible(
+            child: Semantics(
+              label: '${s.useAsExit} $title',
+              selected: selected,
+              child: _PanelButton(
+                label: relay ? (computed ? s.pinGroup : s.useGroup) : s.select,
+                color: c.ink,
+                glyph: pinned ? AppGlyphs.pin : null,
+                onPressed: choose,
+              ),
+            ),
+          ),
+        ],
       ),
+    );
+  }
+}
+
+class _NodeScroll extends ScrollController {
+  Duration? _duration;
+  Future<void>? _motion;
+
+  Future<void> reveal(ListController list, int index, bool reduced) {
+    _duration = reduced ? null : IrisMotion.arrival;
+    _motion = null;
+    try {
+      list.jumpToItem(index: index, scrollController: this, alignment: .5);
+      return _motion ?? Future<void>.value();
+    } finally {
+      _duration = null;
+    }
+  }
+
+  @override
+  void jumpTo(double value) {
+    final duration = _duration;
+    if (duration == null) return super.jumpTo(value);
+    _motion = animateTo(
+      value.clamp(position.minScrollExtent, position.maxScrollExtent),
+      duration: duration,
+      curve: IrisMotion.shift,
+    );
+  }
+}
+
+class _Progress extends ConsumerWidget {
+  const _Progress(this.group);
+  final Group group;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = context.appLocalizations;
+    final total = group.all.length;
+    var available = 0;
+    var pending = 0;
+    final url = ref.watch(realTestUrlProvider(group.testUrl));
+    final delays = ref.watch(delayDataSourceProvider);
+    final tests = ref.watch(pendingDelayTestsProvider);
+    final groups = ref.watch(groupsProvider);
+    final map = ref.watch(selectedMapProvider);
+    for (final p in group.all) {
+      final state = groups.getGroup(p.name) == null
+          ? null
+          : computeRealSelectedProxyState(
+              p.name,
+              groups: groups,
+              selectedMap: map,
+            );
+      final target = state?.proxyName ?? p.name;
+      final effective = (state?.testUrl).takeFirstValid([url]);
+      if ((delays[effective]?[target] ?? 0) > 0) available++;
+      if (tests.isNotEmpty &&
+          tests.containsKey(delayTestKey(effective, target))) {
+        pending++;
+      }
+    }
+    return Text(
+      [
+        if (pending > 0) '${s.nodeTesting} ${total - pending}/$total',
+        '$available/$total ${s.serviceAvailable}',
+      ].join(' · '),
+      style: AppTextStyle.footnote
+          .of(context)
+          .toTabular
+          .copyWith(color: NodeInk(context).muted),
     );
   }
 }

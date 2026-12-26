@@ -1609,5 +1609,19 @@
   "irisFog": "Niebla",
   "irisFull": "Completo",
   "irisCompact": "Compacto",
-  "irisHidden": "Oculto"
+  "irisHidden": "Oculto",
+  "nodeClear": "Bien",
+  "nodeSlow": "Lento",
+  "nodeUntested": "Sin probar",
+  "nodePing": "Probar",
+  "nodeTesting": "Probando",
+  "nodeByDelay": "Por latencia",
+  "nodeAvailable": "Disponibles",
+  "nodeKeywords": "Palabras frecuentes",
+  "nodeQuickGroups": "Ir al grupo",
+  "nodeUpstream": "Vía",
+  "nodePreTimeout": "Tiempo agotado en origen",
+  "nodeFind": "Buscar nodos, protocolos, notas o grupos",
+  "nodeResidential": "Residencial",
+  "nodeSingapore": "Singapur"
 }

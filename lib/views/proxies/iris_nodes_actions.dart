@@ -2,82 +2,39 @@ part of 'iris_nodes_panel.dart';
 
 class _PanelActionRow extends StatelessWidget {
   const _PanelActionRow({
-    required this.opened,
     required this.controller,
     required this.matchedCount,
     required this.isTesting,
-    required this.isAutoGroup,
-    required this.isPinned,
     required this.onQueryChanged,
     required this.onTest,
-    required this.onRestoreAuto,
   });
 
-  final bool opened;
   final TextEditingController controller;
   final int matchedCount;
   final bool isTesting;
-  final bool isAutoGroup;
-  final bool isPinned;
   final ValueChanged<String> onQueryChanged;
   final VoidCallback onTest;
-  final VoidCallback onRestoreAuto;
 
   @override
   Widget build(BuildContext context) {
     final strings = context.appLocalizations;
-    final scheme = context.colorScheme;
-    final testLabel = opened
-        ? strings.testMatched(matchedCount)
-        : strings.testGroup;
     return Row(
       spacing: 6,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
-          child: IrisSwitcher(
-            duration: opened ? IrisMotion.expand : IrisMotion.leave,
-            switchInCurve: opened ? IrisMotion.reveal : IrisMotion.exit,
-            child: opened
-                ? SearchField(
-                    controller: controller,
-                    height: 44,
-                    autofocus: true,
-                    autocorrect: false,
-                    hintText: strings.search,
-                    fill: SurfaceLevel.card.colorOf(scheme),
-                    onChanged: onQueryChanged,
-                  )
-                : Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Wrap(
-                      spacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          isAutoGroup
-                              ? (isPinned ? strings.pinnedGroup : strings.auto)
-                              : strings.manualGroup,
-                          style: AppTextStyle.footnote.of(context),
-                        ),
-                        if (isAutoGroup && isPinned)
-                          _PanelButton(
-                            label: strings.restoreAuto,
-                            glyph: AppGlyphs.refresh,
-                            emphasized: true,
-                            onPressed: onRestoreAuto,
-                          ),
-                      ],
-                    ),
-                  ),
+          child: SearchField(
+            controller: controller,
+            height: 44,
+            autofocus: true,
+            autocorrect: false,
+            hintText: strings.search,
+            fill: NodeInk(context).paper,
+            onChanged: onQueryChanged,
           ),
         ),
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: MediaQuery.sizeOf(context).width.clamp(0.0, 400.0) * .4,
-          ),
+        Flexible(
           child: _PanelButton(
-            label: testLabel,
+            label: strings.testMatched(matchedCount),
             glyph: AppGlyphs.speed,
             loading: isTesting,
             onPressed: isTesting || matchedCount == 0 ? null : onTest,
@@ -94,69 +51,41 @@ class _PanelButton extends StatelessWidget {
     required this.onPressed,
     this.glyph,
     this.loading = false,
-    this.emphasized = false,
+    this.color,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final Glyph? glyph;
   final bool loading;
-  final bool emphasized;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    final enabled = onPressed != null;
-    final bg = emphasized && enabled
-        ? scheme.irisSelectedBg
-        : SurfaceLevel.card.colorOf(scheme);
-    final fg = emphasized && enabled
-        ? scheme.irisSelectedFg
-        : enabled
-        ? scheme.onSurface
-        : scheme.onSurfaceVariant;
-    final border = emphasized && enabled
-        ? scheme.irisSelectedBg
-        : scheme.irisHairline;
+    final fg = color ?? NodeInk(context).ink;
     return Semantics(
       button: true,
-      enabled: enabled,
+      enabled: onPressed != null,
       label: label,
       child: PressRegion(
         onTap: onPressed,
-        child: DecoratedBox(
-          decoration: ShapeDecoration(
-            color: bg,
-            shape: AppShape.xs.copyWith(
-              side: BorderSide(color: border, width: 1),
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 6,
-              children: [
-                if (loading &&
-                    glyph == AppGlyphs.speed &&
-                    !context.disableAnimations)
-                  const SizedBox(width: 20, height: 15, child: ProbePulse())
-                else if (loading && !context.disableAnimations)
-                  ActivityIndicator(size: 14, color: fg)
-                else if (glyph != null)
-                  NeonIcon(glyph!, size: 15, color: fg),
-                Flexible(
-                  child: Text(
-                    label,
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 2,
-                    style: AppTextStyle.caption1
-                        .of(context, emphasized: emphasized || enabled)
-                        .copyWith(color: fg),
-                  ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 13),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              if (loading && !context.disableAnimations)
+                ActivityIndicator(size: 14, color: fg)
+              else if (glyph != null)
+                GlyphIcon(glyph!, size: 14, color: fg),
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppTextStyle.footnote.of(context).copyWith(color: fg),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

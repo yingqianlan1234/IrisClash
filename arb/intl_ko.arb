@@ -1609,5 +1609,19 @@
   "irisFog": "안개",
   "irisFull": "전체",
   "irisCompact": "간략",
-  "irisHidden": "숨김"
+  "irisHidden": "숨김",
+  "nodeClear": "원활",
+  "nodeSlow": "느림",
+  "nodeUntested": "미측정",
+  "nodePing": "측정",
+  "nodeTesting": "측정 중",
+  "nodeByDelay": "지연순",
+  "nodeAvailable": "사용 가능만",
+  "nodeKeywords": "자주 쓰는 단어",
+  "nodeQuickGroups": "그룹 바로가기",
+  "nodeUpstream": "경유",
+  "nodePreTimeout": "경유 시간 초과",
+  "nodeFind": "노드, 프로토콜, 메모 또는 그룹 검색",
+  "nodeResidential": "가정용",
+  "nodeSingapore": "싱가포르"
 }

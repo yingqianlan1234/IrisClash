@@ -5314,4 +5314,46 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get irisHidden => '非表示';
+
+  @override
+  String get nodeClear => '良好';
+
+  @override
+  String get nodeSlow => '低速';
+
+  @override
+  String get nodeUntested => '未測定';
+
+  @override
+  String get nodePing => '測定';
+
+  @override
+  String get nodeTesting => '測定中';
+
+  @override
+  String get nodeByDelay => '遅延順';
+
+  @override
+  String get nodeAvailable => '利用可能のみ';
+
+  @override
+  String get nodeKeywords => 'よく使う語';
+
+  @override
+  String get nodeQuickGroups => 'グループへ移動';
+
+  @override
+  String get nodeUpstream => '前段';
+
+  @override
+  String get nodePreTimeout => '前段タイムアウト';
+
+  @override
+  String get nodeFind => 'ノード、プロトコル、メモ、グループを検索';
+
+  @override
+  String get nodeResidential => '住宅';
+
+  @override
+  String get nodeSingapore => 'シンガポール';
 }
