@@ -337,6 +337,7 @@ class _PrimaryControlAxis extends ConsumerWidget {
     }
 
     final limb = layout?.limb == true;
+    final titleSize = limb ? 30.0 : wide ? 46.0 : 22.0;
     final destination = GlobeArrival(
       GlobeBeat.control,
       child: anchor(
@@ -400,9 +401,12 @@ class _PrimaryControlAxis extends ConsumerWidget {
           GlobeBeat.status,
           child: Text(
             status,
-            style: AppTextStyle.title1
-                .of(context, emphasized: true)
-                .copyWith(color: scheme.onSurface),
+            style: AppTextStyle.custom(
+              context,
+              size: titleSize,
+              leading: titleSize * 1.12,
+              weight: AppTextStyle.title1.emphasizedWeight,
+            ).copyWith(color: scheme.onSurface),
           ),
         ),
         if (limb) ...[

@@ -199,13 +199,7 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
   List<IrisSlot> _defaults(Size size, bool wide) {
     final roomy = wide && size.height >= (widget.alert == null ? 686 : 722);
     return [
-      for (final slot in defaultSlots([
-        IrisModule.speed,
-        IrisModule.connections,
-        IrisModule.traffic,
-        IrisModule.groups,
-        IrisModule.subscription,
-      ]))
+      for (final slot in defaultSlots(irisDefaults))
         if (roomy && slot.module == IrisModule.groups)
           (module: slot.module, tier: IrisTier.large)
         else if (roomy && slot.module.initial == IrisTier.small)
