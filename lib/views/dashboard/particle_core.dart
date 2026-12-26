@@ -1,7 +1,11 @@
-import 'dart:ui' show lerpDouble;
 import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:fl_clash/widgets/active_polling.dart';
 import 'package:flutter/widgets.dart';
+
 import 'globe_calibration.dart';
+import 'globe_frames.dart';
 
 abstract final class CoreMotion {
   static const connect = Duration(milliseconds: 960);
@@ -37,11 +41,30 @@ class _ParticleCoreState extends State<ParticleCore>
     vsync: this,
     duration: CoreMotion.breath * 9,
   );
+  late final _halo = _bakeHalo();
+  ui.Image _bakeHalo() {
+    const rect = Rect.fromLTWH(0, 0, 68, 68);
+    final recorder = ui.PictureRecorder();
+    final paint = Paint()
+      ..shader = const RadialGradient(
+        colors: [Color(0xffffffff), Color(0x00ffffff)],
+      ).createShader(rect);
+    Canvas(recorder).drawRect(rect, paint);
+    final picture = recorder.endRecording();
+    try {
+      return picture.toImageSync(68, 68);
+    } finally {
+      picture.dispose();
+    }
+  }
+
+  late final _frames = GlobeFrames([_phase, _spin]);
   bool _still = false;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _still = MediaQuery.disableAnimationsOf(context);
+    _still =
+        MediaQuery.disableAnimationsOf(context) || !isPageActiveOf(context);
     final light = GlobeScope.of(context)?.light ?? false;
     _phase.duration = light
         ? const Duration(milliseconds: 520)
@@ -72,6 +95,8 @@ class _ParticleCoreState extends State<ParticleCore>
 
   @override
   void dispose() {
+    _halo.dispose();
+    _frames.dispose();
     _phase.dispose();
     _spin.dispose();
     super.dispose();
@@ -82,6 +107,8 @@ class _ParticleCoreState extends State<ParticleCore>
     child: CustomPaint(
       size: const Size.square(68),
       painter: _Particles(
+        _frames,
+        _halo,
         _phase,
         _spin,
         widget.ink,
@@ -93,8 +120,16 @@ class _ParticleCoreState extends State<ParticleCore>
 }
 
 class _Particles extends CustomPainter {
-  _Particles(this.phase, this.spin, this.ink, this.accent, this.emphasis)
-    : super(repaint: Listenable.merge([phase, spin]));
+  _Particles(
+    GlobeFrames frames,
+    this.halo,
+    this.phase,
+    this.spin,
+    this.ink,
+    this.accent,
+    this.emphasis,
+  ) : super(repaint: frames);
+  final ui.Image halo;
   final Animation<double> phase, spin;
   final Color ink, accent;
   final double emphasis;
@@ -107,18 +142,16 @@ class _Particles extends CustomPainter {
     final center = size.center(Offset.zero);
     final tone = Color.lerp(ink, accent, t)!;
     final paint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          tone.withValues(alpha: .14 + .3 * t + emphasis),
-          tone.withValues(alpha: 0),
-        ],
-      ).createShader(Offset.zero & size);
-    canvas.drawCircle(center, 34, paint);
-    paint.shader = null;
+      ..colorFilter = ColorFilter.mode(
+        tone.withValues(alpha: .14 + .3 * t + emphasis),
+        BlendMode.srcIn,
+      );
+    canvas.drawImage(halo, center - const Offset(34, 34), paint);
+    paint.colorFilter = null;
     for (var i = 0; i < 48; i++) {
       final ring = i % 3;
       final radius =
-          lerpDouble(15 + ring * 6.0, 5 + ring * 5.5, t)! +
+          ui.lerpDouble(15 + ring * 6.0, 5 + ring * 5.5, t)! +
           2 * math.sin(i * 7.1) +
           t * math.sin(9 * angle);
       final theta = i * _golden + angle + 1.3 * p * p * (1 + ring * .22);

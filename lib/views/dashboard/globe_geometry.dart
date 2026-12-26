@@ -115,6 +115,17 @@ class GlobeView {
       _ct = math.cos(latitude * _deg);
   final double _sl, _cl, _st, _ct;
 
+  ({double x, double y, double z})? visible(GlobeDot point) {
+    final depth = point.x * _sl + point.z * _cl;
+    final z = depth * _ct + point.y * _st;
+    if (z <= 0) return null;
+    return (
+      x: point.x * _cl - point.z * _sl,
+      y: depth * _st - point.y * _ct,
+      z: z,
+    );
+  }
+
   ({double x, double y, double z}) project(GlobeDot point) {
     final depth = point.x * _sl + point.z * _cl;
     return (

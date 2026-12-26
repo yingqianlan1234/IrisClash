@@ -3,10 +3,12 @@ import 'dart:math' as math;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/config.dart';
 import 'package:fl_clash/ui/ui.dart' show AppTextStyle;
+import 'package:fl_clash/widgets/active_polling.dart';
 import 'package:flutter/widgets.dart';
 
 import 'globe_calibration.dart';
 import 'globe_geometry.dart';
+import 'globe_frames.dart';
 import 'globe_texture.dart';
 import 'particle_core.dart';
 
@@ -30,14 +32,12 @@ abstract final class GlobeMotion {
   static const lock = Duration(milliseconds: 520);
   static const ripple = Duration(milliseconds: 540);
   static const drift = Duration(milliseconds: 5750);
-  static const frameMicros = 1000000 ~/ 30;
+  static const frameMicros = GlobeFrames.interval;
   static const grow = Duration(milliseconds: 520);
   static const retreat = Duration(milliseconds: 420);
   static const coast = Duration(milliseconds: 850);
-  static const resume = Duration(milliseconds: 2400);
   static const settle = Duration(milliseconds: 380);
   static const expand = Duration(milliseconds: 440);
-  static const threshold = .08;
   static const slowDelay = 300;
 }
 
@@ -66,10 +66,6 @@ class GlobeScene extends StatefulWidget {
 }
 
 class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
-  late final _clock = AnimationController(
-    vsync: this,
-    duration: const Duration(hours: 1),
-  )..addListener(_tick);
   late final _ripple = AnimationController(
     vsync: this,
     duration: GlobeMotion.ripple,
@@ -101,11 +97,11 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
     vsync: this,
     duration: GlobeMotion.coast,
   );
-  final _watch = Stopwatch()..start();
+  final _watch = Stopwatch();
   bool _light = false;
   bool _still = true, _drag = false;
   double _lon = 108, _lat = 16, _velocity = 0, _start = 0, _from = 0;
-  int _last = 0, _resume = 0;
+  late final _frames = GlobeFrames([_progress, _lock, _ripple, _flow]);
   ValueNotifier<GlobeKey>? _view;
   late GlobeKey _texture;
   IrisGlobeLayout? _layout;
@@ -134,7 +130,15 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
     }
     _change = scope?.change;
     _layout = next;
-    _still = MediaQuery.disableAnimationsOf(context) || _change != null;
+    _still =
+        MediaQuery.disableAnimationsOf(context) ||
+        _change != null ||
+        !isPageActiveOf(context);
+    if (isPageActiveOf(context)) {
+      _watch.start();
+    } else {
+      _watch.stop();
+    }
     _sync();
   }
 
@@ -181,11 +185,11 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
           }
         }
       }
-      _resume = _watch.elapsedMilliseconds + GlobeMotion.resume.inMilliseconds;
     }
     final show = widget.active && !_direct;
     if (_still || _light) _ripple.value = 1;
     if (!show || _still || _light) {
+      if (_turn.isAnimating || _coast.isAnimating) _refresh = true;
       _turn.stop();
       _lock.value = 1;
     }
@@ -205,8 +209,6 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
       _progress.reverse();
     }
     if (_moving) {
-      _last = _watch.elapsedMilliseconds;
-      if (!_clock.isAnimating) _clock.repeat();
       if (!_drift.isAnimating) _drift.repeat(reverse: true);
       _flow.repeat(
         period: Duration(
@@ -228,33 +230,10 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
         ),
       );
     } else {
-      _clock.stop();
       _drift.value = 0;
       _flow.value = 0;
       _breath.value = 0;
     }
-  }
-
-  void _tick() {
-    final now = _watch.elapsedMilliseconds;
-    if (_drag || _turn.isAnimating || _coast.isAnimating || now < _resume) {
-      _last = now;
-      return;
-    }
-    final step =
-        (now - _last).clamp(0, 250) *
-        (_slow
-            ? .42
-            : _global
-            ? 1.15
-            : _direct
-            ? .35
-            : .72) /
-        1000;
-    if (step < GlobeMotion.threshold) return;
-    _last = now;
-    _lon = (_lon + step + 180) % 360 - 180;
-    _publish();
   }
 
   GlobeKey _key(int pixels, int ink) => (
@@ -285,7 +264,6 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
 
   void _end(double velocity) {
     _drag = false;
-    _resume = _watch.elapsedMilliseconds + GlobeMotion.resume.inMilliseconds;
     if (_still || _light) {
       _lat = _lat.clamp(-42, 52);
       _change?.call(
@@ -326,11 +304,11 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _frames.dispose();
     _ripple.dispose();
     _turn.dispose();
     _lock.dispose();
     _drift.dispose();
-    _clock.dispose();
     _flow.dispose();
     _coast.dispose();
     _progress.dispose();
@@ -453,63 +431,27 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
   ) => Stack(
     fit: StackFit.expand,
     children: [
-      Opacity(
-        opacity:
-            ((widget.active ? .78 : .35) /
-                    _layout!.fogIntensity.clamp(.55, 1.35))
-                .clamp(0, 1),
-        child: GlobeTexture(
-          texture: _texture,
-          view: _view!,
-          breath: _breath,
-          drift: _drift,
+      RepaintBoundary(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Opacity(
+              opacity:
+                  ((widget.active ? .78 : .35) /
+                          _layout!.fogIntensity.clamp(.55, 1.35))
+                      .clamp(0, 1),
+              child: GlobeTexture(
+                texture: _texture,
+                view: _view!,
+                breath: _breath,
+                drift: _drift,
+              ),
+            ),
+            if (widget.surface case final surface?)
+              GlobeFog(surface: surface, limb: _layout!.limb),
+          ],
         ),
       ),
-      if (widget.surface case final surface?)
-        IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  surface,
-                  surface.withValues(alpha: 0),
-                  surface.withValues(alpha: 0),
-                  surface,
-                ],
-                stops: const [0, .17, .78, 1],
-              ),
-            ),
-          ),
-        ),
-      if (_layout!.limb && widget.surface != null)
-        IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(-1, 0),
-                radius: .85,
-                colors: [widget.surface!, widget.surface!.withValues(alpha: 0)],
-              ),
-            ),
-          ),
-        ),
-      if (widget.surface case final surface? when !_layout!.limb)
-        IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(0, -.24),
-                radius: .42,
-                colors: [
-                  surface.withValues(alpha: .78),
-                  surface.withValues(alpha: 0),
-                ],
-              ),
-            ),
-          ),
-        ),
       if (_change != null)
         TweenAnimationBuilder<double>(
           tween: Tween(begin: -.24, end: 0),
@@ -524,6 +466,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
         child: CustomPaint(
           key: ValueKey(widget.link),
           painter: _OrbitPainter(
+            _frames,
             _view!,
             _progress,
             _lock,

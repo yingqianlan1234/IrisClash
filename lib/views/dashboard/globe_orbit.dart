@@ -2,6 +2,7 @@ part of 'globe_scene.dart';
 
 class _OrbitPainter extends CustomPainter {
   _OrbitPainter(
+    GlobeFrames frames,
     this.view,
     this.progress,
     this.lock,
@@ -15,29 +16,44 @@ class _OrbitPainter extends CustomPainter {
     this.active,
   ) : route = globeRoute(region, global),
       signature = Orbit.forRegion(region),
-      super(repaint: Listenable.merge([view, progress, lock, ripple, flow]));
+      super(repaint: Listenable.merge([view, frames]));
   final ValueNotifier<GlobeKey> view;
   final Animation<double> progress, lock, ripple, flow;
   final List<GlobeDot> route;
   final Orbit signature;
+  static final _equator = [for (var i = 0; i <= 90; i++) globePoint(i * 4, 0)];
   final bool global, slow, active;
+  GlobeKey? _camera;
+  Offset? _origin;
+  List<Offset?> _points = const [];
+  List<Offset?> _belt = const [];
+
+  void _project(GlobeKey key) {
+    if (key == _camera) return;
+    _camera = key;
+    final camera = GlobeView(key.longitude, key.latitude);
+    Offset? point(GlobeDot dot) {
+      final p = camera.visible(dot);
+      return p == null ? null : Offset(184 * p.x, 184 * p.y);
+    }
+
+    _origin = point(localAnchor);
+    _points = route.map(point).toList(growable: false);
+    if (global) _belt = _equator.map(point).toList(growable: false);
+  }
+
   final GlobeLink link;
   final Color color;
   @override
   void paint(Canvas canvas, Size size) {
-    final camera = GlobeView(view.value.longitude, view.value.latitude);
+    _project(view.value);
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(size.width / 390);
-    Offset? point(GlobeDot dot) {
-      final p = camera.project(dot);
-      return p.z > 0 ? Offset(184 * p.x, 184 * p.y) : null;
-    }
-
     final pen = Paint()
       ..color = color
       ..strokeWidth = 1.35;
-    final origin = point(localAnchor);
+    final origin = _origin;
     if (ripple.value < 1) {
       final r = Curves.easeOut.transform(ripple.value);
       canvas.drawCircle(
@@ -53,8 +69,7 @@ class _OrbitPainter extends CustomPainter {
     final phase = flow.value;
     if (global && active) {
       Offset? prev;
-      for (var i = 0; i <= 90; i++) {
-        final p = point(globePoint(i * 4, 0));
+      for (final p in _belt) {
         if (p != null && prev != null) {
           canvas.drawLine(prev, p, pen..color = color.withValues(alpha: .2));
         }
@@ -103,20 +118,14 @@ class _OrbitPainter extends CustomPainter {
       );
     }
     if (route.isNotEmpty && progress.value > 0) {
-      _drawRoute(canvas, point, pen, phase, retry);
+      _drawRoute(canvas, pen, phase, retry);
     }
     canvas.restore();
   }
 
-  void _drawRoute(
-    Canvas canvas,
-    Offset? Function(GlobeDot) point,
-    Paint pen,
-    double phase,
-    bool retry,
-  ) {
+  void _drawRoute(Canvas canvas, Paint pen, double phase, bool retry) {
     if (route.isNotEmpty && progress.value > 0) {
-      final pts = route.map(point).toList();
+      final pts = _points;
       final n = (44 * Curves.easeOut.transform(progress.value)).round();
       for (var i = 1; i <= n; i++) {
         final p = pts[i - 1], q = pts[i];

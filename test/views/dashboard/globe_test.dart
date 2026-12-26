@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:fl_clash/models/config.dart';
 import 'package:fl_clash/views/dashboard/globe_calibration.dart';
 import 'package:fl_clash/views/dashboard/globe_geometry.dart';
+import 'package:fl_clash/views/dashboard/globe_texture.dart';
+import 'package:fl_clash/views/dashboard/globe_frames.dart';
 import 'package:fl_clash/views/dashboard/iris_modules.dart';
 import 'package:fl_clash/views/dashboard/globe_scene.dart';
 import 'package:fl_clash/views/dashboard/particle_core.dart';
@@ -11,6 +13,62 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('flow keeps the baked camera and stops offstage', (tester) async {
+    Widget scene(bool visible) => TickerMode(
+      enabled: visible,
+      child: const MediaQuery(
+        data: MediaQueryData(),
+        child: Center(
+          child: SizedBox.square(
+            dimension: 240,
+            child: GlobeScene(
+              active: true,
+              mode: Mode.rule,
+              region: 'SG',
+              delay: 40,
+              surface: Color(0xff08121a),
+              ink: Color(0xffeef5f8),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(scene(true));
+    await tester.pump(const Duration(seconds: 1));
+    final globe = tester.widget<GlobeTexture>(find.byType(GlobeTexture));
+    final key = globe.texture;
+    final drift = globe.drift.value;
+    await tester.pump(const Duration(seconds: 5));
+    expect(globe.view.value, key);
+    expect(globe.drift.value, isNot(drift));
+    await tester.pumpWidget(scene(false));
+    expect(globe.drift.isAnimating, isFalse);
+    await tester.pumpWidget(scene(true));
+    expect(globe.drift.isAnimating, isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('several high refresh ticks share one repaint signal', (
+    tester,
+  ) async {
+    final animation = AnimationController(
+      vsync: tester,
+      duration: const Duration(seconds: 1),
+    );
+    var count = 0;
+    final frames = GlobeFrames([animation])..addListener(() => count++);
+    animation.forward();
+    await tester.pump();
+    final first = count;
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 8));
+    }
+    expect(count - first, 1);
+    frames.dispose();
+    animation.dispose();
+  });
+
   testWidgets('calibration clamps latitude and releases textures on exit', (
     tester,
   ) async {
