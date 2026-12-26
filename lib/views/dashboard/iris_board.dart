@@ -36,7 +36,12 @@ class IrisGrid {
     final gap = wide ? 10.0 : 8.0;
     final unit = (size.width + gap) / columns;
     final offset = warning ? 36.0 : 0.0;
-    hero = Rect.fromLTWH(0, offset, size.width, 248 * scale);
+    hero = Rect.fromLTWH(
+      0,
+      offset,
+      size.width,
+      (wide ? 432 : size.width.clamp(330, 412) + 80) * scale,
+    );
     var y = hero.bottom + gap;
     var column = 0;
     var row = 0.0;

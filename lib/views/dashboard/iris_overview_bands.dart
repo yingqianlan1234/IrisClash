@@ -40,10 +40,15 @@ class IrisPrimaryExitCard extends StatelessWidget {
     final strings = context.appLocalizations;
     final scheme = context.colorScheme;
     return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: SurfaceLevel.card.colorOf(scheme),
-        shape: AppShape.sm.copyWith(
-          side: BorderSide(color: scheme.irisHairline, width: 1),
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          radius: 2.7,
+          colors: [
+            scheme.surface,
+            scheme.surface.withValues(alpha: .94),
+            scheme.surface.withValues(alpha: 0),
+          ],
+          stops: const [0, .6, 1],
         ),
       ),
       child: PressRegion(
@@ -98,10 +103,7 @@ class IrisPrimaryExitCard extends StatelessWidget {
                       .of(context, emphasized: scheme.isFastOrErrorDelay(delay))
                       .toJetBrainsMono
                       .toTabular
-                      .copyWith(
-                        color:
-                            scheme.delayColor(delay) ?? scheme.onSurfaceVariant,
-                      ),
+                      .copyWith(color: scheme.onSurfaceVariant),
                 ),
             ],
           ),

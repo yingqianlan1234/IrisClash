@@ -124,3 +124,47 @@ class GlobeView {
     );
   }
 }
+
+enum Orbit {
+  singapore(.1, 1),
+  tokyo(.16, 2),
+  hongKong(.045, 1),
+  taipei(.08, 2),
+  standard(.09, 1);
+
+  const Orbit(this.lift, this.lights);
+  final double lift;
+  final int lights;
+  static Orbit forRegion(String? code) => switch (code?.trim().toUpperCase()) {
+    'SG' => singapore,
+    'JP' => tokyo,
+    'HK' => hongKong,
+    'TW' => taipei,
+    _ => standard,
+  };
+}
+
+final localAnchor = globePoint(121.5, 31.2);
+
+List<GlobeDot> globeRoute(String? region, bool global) {
+  final end = irisCountries[region];
+  if (end == null) return const [];
+  final a = localAnchor;
+  final b = globePoint(end.$1, end.$2);
+  final omega = math.acos((a.x * b.x + a.y * b.y + a.z * b.z).clamp(-1, 1));
+  final sine = math.sin(omega);
+  final lift = Orbit.forRegion(region).lift * (global ? 1.38 : 1);
+  GlobeDot at(double t) {
+    final scale = (1 + lift * math.sin(math.pi * t)) / sine;
+    final u = math.sin((1 - t) * omega) * scale,
+        v = math.sin(t * omega) * scale;
+    return (
+      x: a.x * u + b.x * v,
+      y: a.y * u + b.y * v,
+      z: a.z * u + b.z * v,
+      land: false,
+    );
+  }
+
+  return [for (var i = 0; i <= 44; i++) at(i / 44)];
+}

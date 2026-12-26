@@ -1,6 +1,5 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
@@ -132,7 +131,7 @@ class IrisTray extends StatelessWidget {
           children: [
             for (final m in missing)
               LongPressDraggable<IrisModule>(
-                delay: const Duration(milliseconds: 350),
+                delay: const Duration(milliseconds: 450),
                 data: m,
                 feedback: _Badge(module: m),
                 child: PressRegion(
@@ -406,10 +405,8 @@ class _IrisFrameState extends State<IrisFrame> {
     final content = DecoratedBox(
       key: _contentKey,
       decoration: ShapeDecoration(
-        color: SurfaceLevel.card.colorOf(scheme),
-        shape: AppShape.sm.copyWith(
-          side: BorderSide(color: scheme.irisHairline),
-        ),
+        color: widget.editing ? SurfaceLevel.card.colorOf(scheme) : null,
+        shape: AppShape.sm,
       ),
       child: ClipRSuperellipse(borderRadius: AppRadius.sm, child: widget.child),
     );
@@ -430,7 +427,7 @@ class _IrisFrameState extends State<IrisFrame> {
                   LongPressGestureRecognizer
                 >(
                   () => LongPressGestureRecognizer(
-                    duration: const Duration(milliseconds: 350),
+                    duration: const Duration(milliseconds: 450),
                   ),
                   (r) => r.onLongPress = widget.onEdit,
                 ),

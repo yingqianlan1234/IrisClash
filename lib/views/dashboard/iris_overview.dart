@@ -9,7 +9,7 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../iris_motion.dart';
+import 'globe_scene.dart';
 import 'grid.dart';
 import 'layout.dart';
 import 'iris_map.dart';
@@ -132,7 +132,7 @@ class IrisOverview extends ConsumerWidget {
     final wide = MediaQuery.sizeOf(context).width >= 828;
     final issue = _issue(ref);
     Widget map(bool embedded) => _ExitMap(
-      key: ValueKey((target, mode, isDirect || hasExit)),
+      delay: delay,
       embedded: embedded,
       node: target,
       mode: mode,
@@ -148,10 +148,10 @@ class IrisOverview extends ConsumerWidget {
         fit: StackFit.expand,
         children: [
           Positioned(
-            top: 26,
-            bottom: 108,
-            left: wide ? 180 : 8,
-            right: wide ? 128 : 0,
+            top: 46,
+            bottom: 42,
+            left: 0,
+            right: 0,
             child: wide ? Center(child: map(true)) : map(true),
           ),
           Padding(
@@ -294,72 +294,41 @@ class _PrimaryControlAxis extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = context.colorScheme;
-    final titleSize = wide ? 46.0 : 38.0;
     final isDirect = mode == Mode.direct;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Padding(
-          padding: const EdgeInsets.only(right: 38),
+          padding: const EdgeInsets.symmetric(horizontal: 40),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: _StatusMetaBar(active: active, paused: paused, mode: mode),
           ),
         ),
-        const Spacer(),
-        Row(
-          spacing: 12,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: FractionallySizedBox(
-                widthFactor: wide ? 1 : .57,
-                alignment: AlignmentDirectional.centerStart,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: IrisSwitcher(
-                    transitionBuilder: (child, animation) => ClipRect(
-                      child: SlideTransition(
-                        position: Tween(
-                          begin: const Offset(0, .65),
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: FadeTransition(opacity: animation, child: child),
-                      ),
-                    ),
-                    child: Text(
-                      status,
-                      key: ValueKey(status),
-                      style: AppTextStyle.custom(
-                        context,
-                        size: titleSize,
-                        leading: titleSize * 1.12,
-                        weight: AppTextStyle.title1.emphasizedWeight,
-                      ).copyWith(
-                        letterSpacing: -titleSize * .025,
-                        color: scheme.onSurface,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            IrisPowerSwitch(running: active, suspended: paused),
-          ],
+        Text(
+          status,
+          style: AppTextStyle.title1
+              .of(context, emphasized: true)
+              .copyWith(color: scheme.onSurface),
         ),
-        const Spacer(),
-        _HairlineModeSwitcher(mode: mode),
-        const SizedBox(height: 6),
-        IrisPrimaryExitCard(
-          isDirect: isDirect,
-          groupTitle: groupTitle,
-          groupLabel: groupLabel,
-          exit: exit,
-          exitLabel: exitLabel,
-          delay: delay,
-          onTap: onOpenNodes,
+        const Spacer(flex: 3),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: wide ? 390 : 320),
+          child: IrisPrimaryExitCard(
+            isDirect: isDirect,
+            groupTitle: groupTitle,
+            groupLabel: groupLabel,
+            exit: exit,
+            exitLabel: exitLabel,
+            delay: delay,
+            onTap: onOpenNodes,
+          ),
+        ),
+        const Spacer(flex: 2),
+        IrisPowerSwitch(running: active, suspended: paused),
+        const SizedBox(height: 8),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 390),
+          child: _HairlineModeSwitcher(mode: mode),
         ),
       ],
     );
@@ -401,11 +370,9 @@ class _StatusMetaBar extends ConsumerWidget {
       ] else if (vpnEnabled)
         'VPN',
     ];
-    final dotColor = paused
-        ? scheme.warningFill
-        : active
+    final dotColor = active && !paused
         ? scheme.onSurface
-        : scheme.error;
+        : scheme.onSurfaceVariant;
     return Semantics(
       button: true,
       label: strings.liveStatus,
@@ -459,7 +426,6 @@ class _HairlineModeSwitcher extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = context.colorScheme;
     final strings = context.appLocalizations;
     final noProfile = ref.watch(
       currentProfileProvider.select((profile) => profile == null),
@@ -474,42 +440,49 @@ class _HairlineModeSwitcher extends ConsumerWidget {
     }
     return Semantics(
       label: strings.outboundMode,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: SurfaceLevel.card.colorOf(scheme),
-          shape: AppShape.sm.copyWith(
-            side: BorderSide(color: scheme.irisHairline, width: 1),
-          ),
-        ),
-        child: ClipRSuperellipse(
-          borderRadius: AppRadius.sm,
-          child: IrisRail(
-            index: Mode.values.indexOf(mode),
-            count: Mode.values.length,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Row(
-                children: [
-                  for (final (index, item) in Mode.values.indexed) ...[
-                    if (index > 0)
-                      SizedBox(
-                        width: 1,
-                        height: 36,
-                        child: ColoredBox(color: scheme.irisHairline),
-                      ),
-                    Expanded(
-                      child: _ModeSegmentButton(
-                        label: item.label,
-                        selected: item == mode,
-                        onTap: () => changeOutboundMode(ref, item),
-                      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned.fill(
+            child: AnimatedAlign(
+              duration: context.motionDuration(
+                const Duration(milliseconds: 280),
+              ),
+              curve: Curves.easeInOut,
+              alignment: AlignmentDirectional(
+                Mode.values.indexOf(mode) - 1.0,
+                0,
+              ),
+              child: FractionallySizedBox(
+                widthFactor: 1 / 3,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      radius: 1.2,
+                      colors: [
+                        context.colorScheme.onSurface.withValues(alpha: .16),
+                        context.colorScheme.onSurface.withValues(alpha: 0),
+                      ],
                     ),
-                  ],
-                ],
+                  ),
+                  child: const SizedBox.expand(),
+                ),
               ),
             ),
           ),
-        ),
+          Row(
+            children: [
+              for (final item in Mode.values)
+                Expanded(
+                  child: _ModeSegmentButton(
+                    label: item.label,
+                    selected: item == mode,
+                    onTap: () => changeOutboundMode(ref, item),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -537,14 +510,8 @@ class _ModeSegmentButtonState extends State<_ModeSegmentButton> {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final bg = widget.selected
-        ? scheme.irisSelectedBg
-        : _hovered
-        ? scheme.surfaceContainerHigh
-        : Colors.transparent;
-    final fg = widget.selected
-        ? scheme.irisSelectedFg
-        : scheme.onSurfaceVariant;
+    final bg = _hovered ? scheme.surfaceContainerHigh : Colors.transparent;
+    final fg = widget.selected ? scheme.onSurface : scheme.onSurfaceVariant;
     return Semantics(
       button: true,
       selected: widget.selected,
@@ -631,7 +598,7 @@ class _AnomalyStrip extends ConsumerWidget {
 
 class _ExitMap extends ConsumerStatefulWidget {
   const _ExitMap({
-    super.key,
+    required this.delay,
     required this.node,
     required this.embedded,
     required this.mode,
@@ -640,6 +607,7 @@ class _ExitMap extends ConsumerStatefulWidget {
     required this.available,
   });
 
+  final int? delay;
   final String? node;
   final bool embedded;
   final Mode mode;
@@ -662,6 +630,14 @@ class _ExitMapState extends ConsumerState<_ExitMap> {
   }
 
   @override
+  void didUpdateWidget(_ExitMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.node == widget.node) return;
+    if (oldWidget.node case final name?) _probe.unwatch(name);
+    if (widget.node case final name?) _probe.watch(name);
+  }
+
+  @override
   void dispose() {
     if (widget.node case final name?) _probe.unwatch(name);
     super.dispose();
@@ -678,6 +654,15 @@ class _ExitMapState extends ConsumerState<_ExitMap> {
             ),
           );
     final upperProbed = probedCode?.toUpperCase();
+    if (widget.embedded) {
+      return GlobeScene(
+        active: widget.active && !widget.paused,
+        mode: widget.mode,
+        region: upperProbed,
+        delay: widget.delay,
+        ink: context.colorScheme.onSurface,
+      );
+    }
     final hudText = switch ((widget.active, widget.paused, widget.mode)) {
       (false, _, _) => 'STANDBY',
       (true, true, _) => 'SUSPENDED',
