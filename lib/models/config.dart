@@ -294,6 +294,21 @@ abstract class Filter with _$Filter {
 }
 
 @freezed
+abstract class IrisGlobeLayout with _$IrisGlobeLayout {
+  const factory IrisGlobeLayout({
+    @Default('centered') String preset,
+    @Default(108.0) double centerLon,
+    @Default(16.0) double centerLat,
+    @Default(2) int dotDensity,
+    @Default(1.0) double fogIntensity,
+    @Default(<String, String>{}) Map<String, String> anchors,
+  }) = _IrisGlobeLayout;
+
+  factory IrisGlobeLayout.fromJson(Map<String, Object?> json) =>
+      _$IrisGlobeLayoutFromJson(json);
+}
+
+@freezed
 abstract class AppSettingProps with _$AppSettingProps {
   const factory AppSettingProps({
     String? locale,
@@ -304,6 +319,7 @@ abstract class AppSettingProps with _$AppSettingProps {
     @JsonKey(fromJson: dashboardSlotsFromJson)
     List<DashboardWidget> dashboardSlots,
     List<String>? irisOverviewModules,
+    @Default(IrisGlobeLayout()) IrisGlobeLayout irisGlobeLayout,
     @Default(StatusCardStyle.bloom) StatusCardStyle statusCardStyle,
     @Default(true) bool statusCardExitAddress,
     @Default(false) bool memoryTrend,

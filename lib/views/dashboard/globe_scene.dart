@@ -3,6 +3,8 @@ import 'dart:io' show Platform;
 import 'package:flutter/widgets.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'globe_geometry.dart';
+import 'globe_calibration.dart';
+import 'package:fl_clash/models/config.dart';
 import 'globe_texture.dart';
 
 abstract final class GlobeMotion {
@@ -24,11 +26,13 @@ class GlobeScene extends StatefulWidget {
     required this.region,
     required this.delay,
     required this.ink,
+    this.hudText,
   });
   final bool active;
   final Mode mode;
   final String? region;
   final int? delay;
+  final String? hudText;
   final Color ink;
   @override
   State<GlobeScene> createState() => _SceneState();
@@ -57,6 +61,8 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
   int _last = 0, _resume = 0;
   ValueNotifier<GlobeKey>? _view;
   late GlobeKey _texture;
+  IrisGlobeLayout? _layout;
+  ValueChanged<IrisGlobeLayout>? _change;
   bool _refresh = true;
   String? _region;
   bool get _direct => widget.mode == Mode.direct;
@@ -70,7 +76,18 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _still = MediaQuery.disableAnimationsOf(context);
+    final scope = GlobeScope.of(context);
+    final next = scope?.layout ?? const IrisGlobeLayout();
+    if (_layout?.centerLon != next.centerLon ||
+        _layout?.centerLat != next.centerLat ||
+        (_change == null) != (scope?.change == null)) {
+      _lon = next.centerLon;
+      _lat = next.centerLat.clamp(-42, 52);
+      _refresh = true;
+    }
+    _change = scope?.change;
+    _layout = next;
+    _still = MediaQuery.disableAnimationsOf(context) || _change != null;
     _sync();
   }
 
@@ -91,7 +108,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
       _progress.value = 0;
       _region = widget.region;
       final target = irisCountries[_region];
-      if (target != null && (_lon - target.$1).abs() > 65) {
+      if (_change == null && target != null && (_lon - target.$1).abs() > 65) {
         _lon = target.$1;
         _lat = target.$2.clamp(-42, 52);
       }
@@ -162,7 +179,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
     latitude: _lat,
     density: _light || _drag || _coast.isAnimating
         ? GlobeDensity.sparse
-        : GlobeDensity.standard,
+        : GlobeDensity.values[(_layout!.dotDensity - 1).clamp(0, 2)],
     pixels: pixels,
     ink: ink,
   );
@@ -175,6 +192,9 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
     _resume = _watch.elapsedMilliseconds + GlobeMotion.resume.inMilliseconds;
     if (_still) {
       _lat = _lat.clamp(-42, 52);
+      _change?.call(
+        _layout!.copyWith(centerLon: (_lon + 180) % 360 - 180, centerLat: _lat),
+      );
       setState(() {
         _refresh = true;
       });
@@ -242,6 +262,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
             (!_drag &&
                 !_coast.isAnimating &&
                 (_refresh ||
+                    key.density != _texture.density ||
                     key.ink != _texture.ink ||
                     key.pixels != _texture.pixels))) {
           _refresh = false;
@@ -249,56 +270,111 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
           _view ??= ValueNotifier(key);
           _view!.value = key;
         }
-        return Center(
-          child: SizedBox.square(
-            dimension: size,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onPanStart: (_) {
-                _coast.stop();
-                _drag = true;
-              },
-              onPanUpdate: (d) {
-                _lon -= d.delta.dx * 120 / size;
-                final dy = d.delta.dy * 120 / size;
-                _lat +=
-                    dy *
-                    ((_lat > 52 && dy > 0 || _lat < -42 && dy < 0) ? .34 : 1);
-                _publish();
-              },
-              onPanCancel: () => _end(0),
-              onPanEnd: (d) =>
-                  _end(-d.velocity.pixelsPerSecond.dx * 120 / size),
-              child: AnimatedScale(
-                scale: _global && widget.active ? 1.018 : 1,
-                duration: _still ? Duration.zero : GlobeMotion.expand,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Opacity(
-                      opacity: widget.active ? .78 : .35,
-                      child: GlobeTexture(
-                        texture: _texture,
-                        view: _view!,
-                        breath: _breath,
-                      ),
-                    ),
-                    RepaintBoundary(
-                      child: CustomPaint(
-                        painter: _OrbitPainter(
-                          _view!,
-                          _progress,
-                          _flow,
-                          _region,
-                          _global,
-                          _slow,
-                          _seeking,
-                          accent,
-                          widget.active,
+        return ClipRect(
+          child: Transform.translate(
+            offset: _layout!.limb ? Offset(size * .39, 0) : Offset.zero,
+            child: Center(
+              child: SizedBox.square(
+                dimension: size,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onPanStart: (_) {
+                    _coast.stop();
+                    _drag = true;
+                  },
+                  onPanUpdate: (d) {
+                    _lon -= d.delta.dx * 120 / size;
+                    final dy = d.delta.dy * 120 / size;
+                    _lat +=
+                        dy *
+                        ((_lat > 52 && dy > 0 || _lat < -42 && dy < 0)
+                            ? .34
+                            : 1);
+                    _publish();
+                  },
+                  onPanCancel: () => _end(0),
+                  onPanEnd: (d) =>
+                      _end(-d.velocity.pixelsPerSecond.dx * 120 / size),
+                  child: AnimatedScale(
+                    scale:
+                        (_layout!.limb ? 1.49 : 1.0) *
+                        (_global && widget.active ? 1.018 : 1),
+                    duration: _still ? Duration.zero : GlobeMotion.expand,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Opacity(
+                          opacity:
+                              ((widget.active ? .78 : .35) /
+                                      _layout!.fogIntensity.clamp(.55, 1.35))
+                                  .clamp(0, 1),
+                          child: GlobeTexture(
+                            texture: _texture,
+                            view: _view!,
+                            breath: _breath,
+                          ),
                         ),
-                      ),
+                        if (widget.hudText case final label?)
+                          Positioned(
+                            top: 16,
+                            left: 0,
+                            right: 0,
+                            child: Center(
+                              child: Text(
+                                label,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  letterSpacing: 1.2,
+                                  color: ink,
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (_change != null) CustomPaint(painter: _Ticks(ink)),
+                        if (widget.region case final region?)
+                          ValueListenableBuilder<GlobeKey>(
+                            valueListenable: _view!,
+                            builder: (context, key, child) {
+                              final country = irisCountries[region];
+                              if (country == null) {
+                                return const SizedBox.shrink();
+                              }
+                              final p = GlobeView(
+                                key.longitude,
+                                key.latitude,
+                              ).project(globePoint(country.$1, country.$2));
+                              if (p.z <= 0) return const SizedBox.shrink();
+                              return Align(
+                                alignment: Alignment(p.x * .94, p.y * .94),
+                                child: Transform.translate(
+                                  offset: const Offset(0, -19),
+                                  child: child,
+                                ),
+                              );
+                            },
+                            child: Text(
+                              region,
+                              style: TextStyle(fontSize: 11, color: ink),
+                            ),
+                          ),
+                        RepaintBoundary(
+                          child: CustomPaint(
+                            painter: _OrbitPainter(
+                              _view!,
+                              _progress,
+                              _flow,
+                              _region,
+                              _global,
+                              _slow,
+                              _seeking,
+                              accent,
+                              widget.active,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -426,4 +502,26 @@ class _OrbitPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_OrbitPainter oldDelegate) => true;
+}
+
+class _Ticks extends CustomPainter {
+  const _Ticks(this.ink);
+  final Color ink;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final pen = Paint()..color = ink.withValues(alpha: .55);
+    final radius = size.width * .49;
+    for (var i = 0; i < 72; i++) {
+      final unit = Offset.fromDirection(math.pi * i / 36);
+      canvas.drawLine(
+        center + unit * radius,
+        center + unit * (radius - (i % 6 == 0 ? 10 : 4)),
+        pen,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Ticks oldDelegate) => oldDelegate.ink != ink;
 }

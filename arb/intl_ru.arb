@@ -1599,5 +1599,13 @@
   "securityTitle": "Границы безопасности",
   "securityOff": "Все 3 выключены",
   "lanNote": "Другие устройства в локальной сети могут использовать этот прокси.",
-  "taskFrequent": "Частые настройки"
+  "taskFrequent": "Частые настройки",
+  "irisCalibrate": "Калибровка",
+  "irisCentered": "Центр",
+  "irisHorizon": "Горизонт",
+  "irisDots": "Точки",
+  "irisFog": "Дымка",
+  "irisFull": "Полный",
+  "irisCompact": "Краткий",
+  "irisHidden": "Скрытый"
 }

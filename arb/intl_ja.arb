@@ -1599,5 +1599,13 @@
   "securityTitle": "セキュリティ境界",
   "securityOff": "3 項目すべてオフ",
   "lanNote": "LAN 内の他の端末がこのプロキシを使用できます。",
-  "taskFrequent": "よく使う設定"
+  "taskFrequent": "よく使う設定",
+  "irisCalibrate": "調整",
+  "irisCentered": "中央",
+  "irisHorizon": "地平線",
+  "irisDots": "粒子",
+  "irisFog": "霧",
+  "irisFull": "詳細",
+  "irisCompact": "簡易",
+  "irisHidden": "非表示"
 }

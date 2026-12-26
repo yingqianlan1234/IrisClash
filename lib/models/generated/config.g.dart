@@ -14,6 +14,30 @@ Map<String, dynamic> _$FilterToJson(_Filter instance) => <String, dynamic>{
   'regex': instance.regex,
 };
 
+_IrisGlobeLayout _$IrisGlobeLayoutFromJson(Map<String, dynamic> json) =>
+    _IrisGlobeLayout(
+      preset: json['preset'] as String? ?? 'centered',
+      centerLon: (json['centerLon'] as num?)?.toDouble() ?? 108.0,
+      centerLat: (json['centerLat'] as num?)?.toDouble() ?? 16.0,
+      dotDensity: (json['dotDensity'] as num?)?.toInt() ?? 2,
+      fogIntensity: (json['fogIntensity'] as num?)?.toDouble() ?? 1.0,
+      anchors:
+          (json['anchors'] as Map<String, dynamic>?)?.map(
+            (k, e) => MapEntry(k, e as String),
+          ) ??
+          const <String, String>{},
+    );
+
+Map<String, dynamic> _$IrisGlobeLayoutToJson(_IrisGlobeLayout instance) =>
+    <String, dynamic>{
+      'preset': instance.preset,
+      'centerLon': instance.centerLon,
+      'centerLat': instance.centerLat,
+      'dotDensity': instance.dotDensity,
+      'fogIntensity': instance.fogIntensity,
+      'anchors': instance.anchors,
+    };
+
 _AppSettingProps _$AppSettingPropsFromJson(
   Map<String, dynamic> json,
 ) => _AppSettingProps(
@@ -27,6 +51,11 @@ _AppSettingProps _$AppSettingPropsFromJson(
   irisOverviewModules: (json['irisOverviewModules'] as List<dynamic>?)
       ?.map((e) => e as String)
       .toList(),
+  irisGlobeLayout: json['irisGlobeLayout'] == null
+      ? const IrisGlobeLayout()
+      : IrisGlobeLayout.fromJson(
+          json['irisGlobeLayout'] as Map<String, dynamic>,
+        ),
   statusCardStyle:
       $enumDecodeNullable(_$StatusCardStyleEnumMap, json['statusCardStyle']) ??
       StatusCardStyle.bloom,
@@ -122,6 +151,7 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
           .map((e) => _$DashboardWidgetEnumMap[e]!)
           .toList(),
       'irisOverviewModules': instance.irisOverviewModules,
+      'irisGlobeLayout': instance.irisGlobeLayout,
       'statusCardStyle': _$StatusCardStyleEnumMap[instance.statusCardStyle]!,
       'statusCardExitAddress': instance.statusCardExitAddress,
       'memoryTrend': instance.memoryTrend,

@@ -1599,5 +1599,13 @@
   "securityTitle": "Périmètre de sécurité",
   "securityOff": "3 sur 3 désactivés",
   "lanNote": "Les autres appareils du réseau local peuvent utiliser ce proxy.",
-  "taskFrequent": "Réglages fréquents"
+  "taskFrequent": "Réglages fréquents",
+  "irisCalibrate": "Calibrer",
+  "irisCentered": "Centré",
+  "irisHorizon": "Horizon",
+  "irisDots": "Points",
+  "irisFog": "Brume",
+  "irisFull": "Complet",
+  "irisCompact": "Compact",
+  "irisHidden": "Masqué"
 }

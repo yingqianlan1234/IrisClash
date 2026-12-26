@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'globe_scene.dart';
+import 'globe_calibration.dart';
 import 'grid.dart';
 import 'layout.dart';
 import 'iris_map.dart';
@@ -156,22 +157,27 @@ class IrisOverview extends ConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-            child: _PrimaryControlAxis(
-              wide: wide,
-              active: active,
-              paused: paused,
-              mode: mode,
-              status: status,
-              groupTitle: groupTitle,
-              groupLabel: isDirect || group == null
-                  ? null
-                  : labelCatalog.groupOf(group.name),
-              exit: exit,
-              exitLabel: isDirect || !hasExit
-                  ? null
-                  : labelCatalog.nodeOf(node, groupName: group.name),
-              delay: delay,
-              onOpenNodes: () => _openNodes(ref, group?.name),
+            child: Builder(
+              builder: (context) => IgnorePointer(
+                ignoring: GlobeScope.of(context)?.change != null,
+                child: _PrimaryControlAxis(
+                  wide: wide,
+                  active: active,
+                  paused: paused,
+                  mode: mode,
+                  status: status,
+                  groupTitle: groupTitle,
+                  groupLabel: isDirect || group == null
+                      ? null
+                      : labelCatalog.groupOf(group.name),
+                  exit: exit,
+                  exitLabel: isDirect || !hasExit
+                      ? null
+                      : labelCatalog.nodeOf(node, groupName: group.name),
+                  delay: delay,
+                  onOpenNodes: () => _openNodes(ref, group?.name),
+                ),
+              ),
             ),
           ),
         ],
@@ -295,7 +301,26 @@ class _PrimaryControlAxis extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = context.colorScheme;
     final isDirect = mode == Mode.direct;
+    final scope = GlobeScope.of(context);
+    final layout = scope?.layout;
+    Widget anchor(String key, Widget child) {
+      final level = layout?.level(key);
+      if (level == 'hidden' && scope?.change == null) {
+        return const SizedBox.shrink();
+      }
+      return Opacity(
+        opacity: level == 'hidden' ? .26 : 1,
+        child: Transform.scale(
+          scale: level == 'compact' ? .83 : 1,
+          child: child,
+        ),
+      );
+    }
+
     return Column(
+      crossAxisAlignment: layout?.limb == true
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 40),
@@ -311,16 +336,19 @@ class _PrimaryControlAxis extends ConsumerWidget {
               .copyWith(color: scheme.onSurface),
         ),
         const Spacer(flex: 3),
-        ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: wide ? 390 : 320),
-          child: IrisPrimaryExitCard(
-            isDirect: isDirect,
-            groupTitle: groupTitle,
-            groupLabel: groupLabel,
-            exit: exit,
-            exitLabel: exitLabel,
-            delay: delay,
-            onTap: onOpenNodes,
+        anchor(
+          'exit',
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: wide ? 390 : 320),
+            child: IrisPrimaryExitCard(
+              isDirect: isDirect,
+              groupTitle: groupTitle,
+              groupLabel: groupLabel,
+              exit: exit,
+              exitLabel: exitLabel,
+              delay: delay,
+              onTap: onOpenNodes,
+            ),
           ),
         ),
         const Spacer(flex: 2),
@@ -336,9 +364,12 @@ class _PrimaryControlAxis extends ConsumerWidget {
               : null,
         ),
         const SizedBox(height: 8),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 390),
-          child: _HairlineModeSwitcher(mode: mode),
+        anchor(
+          'mode',
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 390),
+            child: _HairlineModeSwitcher(mode: mode),
+          ),
         ),
       ],
     );
@@ -664,15 +695,6 @@ class _ExitMapState extends ConsumerState<_ExitMap> {
             ),
           );
     final upperProbed = probedCode?.toUpperCase();
-    if (widget.embedded) {
-      return GlobeScene(
-        active: widget.active && !widget.paused,
-        mode: widget.mode,
-        region: upperProbed,
-        delay: widget.delay,
-        ink: context.colorScheme.onSurface,
-      );
-    }
     final hudText = switch ((widget.active, widget.paused, widget.mode)) {
       (false, _, _) => 'STANDBY',
       (true, true, _) => 'SUSPENDED',
@@ -684,6 +706,16 @@ class _ExitMapState extends ConsumerState<_ExitMap> {
         'LOCAL -> ${irisDestinationLabelOf(upperProbed)}',
       _ => 'LOCAL · PROBING',
     };
+    if (widget.embedded) {
+      return GlobeScene(
+        active: widget.active && !widget.paused,
+        mode: widget.mode,
+        region: upperProbed,
+        hudText: hudText,
+        delay: widget.delay,
+        ink: context.colorScheme.onSurface,
+      );
+    }
     return IrisMap(
       embedded: widget.embedded,
       beat: name == null

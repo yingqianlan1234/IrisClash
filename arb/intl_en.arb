@@ -1810,5 +1810,13 @@
   "securityTitle": "Security boundary",
   "securityOff": "All 3 off",
   "lanNote": "Other devices on the LAN can use this proxy.",
-  "taskFrequent": "Frequent settings"
+  "taskFrequent": "Frequent settings",
+  "irisCalibrate": "Calibrate",
+  "irisCentered": "Centered",
+  "irisHorizon": "Horizon",
+  "irisDots": "Dots",
+  "irisFog": "Fog",
+  "irisFull": "Full",
+  "irisCompact": "Compact",
+  "irisHidden": "Hidden"
 }

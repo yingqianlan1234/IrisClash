@@ -9713,6 +9713,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Frequent settings'**
   String get taskFrequent;
+
+  /// No description provided for @irisCalibrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Calibrate'**
+  String get irisCalibrate;
+
+  /// No description provided for @irisCentered.
+  ///
+  /// In en, this message translates to:
+  /// **'Centered'**
+  String get irisCentered;
+
+  /// No description provided for @irisHorizon.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizon'**
+  String get irisHorizon;
+
+  /// No description provided for @irisDots.
+  ///
+  /// In en, this message translates to:
+  /// **'Dots'**
+  String get irisDots;
+
+  /// No description provided for @irisFog.
+  ///
+  /// In en, this message translates to:
+  /// **'Fog'**
+  String get irisFog;
+
+  /// No description provided for @irisFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get irisFull;
+
+  /// No description provided for @irisCompact.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact'**
+  String get irisCompact;
+
+  /// No description provided for @irisHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden'**
+  String get irisHidden;
 }
 
 class _AppLocalizationsDelegate

@@ -440,12 +440,12 @@ class _IrisFrameState extends State<IrisFrame> {
               scale: widget.controls != null
                   ? 0.50
                   : widget.editing
-                  ? 0.985
+                  ? 0.94
                   : 1,
               duration: duration,
               curve: IrisMotion.enter,
               child: IgnorePointer(
-                ignoring: widget.editing,
+                ignoring: widget.editing && widget.index != 0,
                 child: RepaintBoundary(
                   child: widget.muted
                       ? ColorFiltered(

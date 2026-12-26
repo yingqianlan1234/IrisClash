@@ -5585,4 +5585,28 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get taskFrequent => 'Ajustes frecuentes';
+
+  @override
+  String get irisCalibrate => 'Calibrar';
+
+  @override
+  String get irisCentered => 'Centrado';
+
+  @override
+  String get irisHorizon => 'Horizonte';
+
+  @override
+  String get irisDots => 'Puntos';
+
+  @override
+  String get irisFog => 'Niebla';
+
+  @override
+  String get irisFull => 'Completo';
+
+  @override
+  String get irisCompact => 'Compacto';
+
+  @override
+  String get irisHidden => 'Oculto';
 }

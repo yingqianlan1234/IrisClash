@@ -5284,4 +5284,28 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get taskFrequent => 'よく使う設定';
+
+  @override
+  String get irisCalibrate => '調整';
+
+  @override
+  String get irisCentered => '中央';
+
+  @override
+  String get irisHorizon => '地平線';
+
+  @override
+  String get irisDots => '粒子';
+
+  @override
+  String get irisFog => '霧';
+
+  @override
+  String get irisFull => '詳細';
+
+  @override
+  String get irisCompact => '簡易';
+
+  @override
+  String get irisHidden => '非表示';
 }

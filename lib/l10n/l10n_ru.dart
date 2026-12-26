@@ -5535,4 +5535,28 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get taskFrequent => 'Частые настройки';
+
+  @override
+  String get irisCalibrate => 'Калибровка';
+
+  @override
+  String get irisCentered => 'Центр';
+
+  @override
+  String get irisHorizon => 'Горизонт';
+
+  @override
+  String get irisDots => 'Точки';
+
+  @override
+  String get irisFog => 'Дымка';
+
+  @override
+  String get irisFull => 'Полный';
+
+  @override
+  String get irisCompact => 'Краткий';
+
+  @override
+  String get irisHidden => 'Скрытый';
 }

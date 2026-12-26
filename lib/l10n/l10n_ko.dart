@@ -5371,4 +5371,28 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get taskFrequent => '자주 쓰는 설정';
+
+  @override
+  String get irisCalibrate => '보정';
+
+  @override
+  String get irisCentered => '중앙';
+
+  @override
+  String get irisHorizon => '지평선';
+
+  @override
+  String get irisDots => '점';
+
+  @override
+  String get irisFog => '안개';
+
+  @override
+  String get irisFull => '전체';
+
+  @override
+  String get irisCompact => '간략';
+
+  @override
+  String get irisHidden => '숨김';
 }

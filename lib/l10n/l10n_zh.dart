@@ -5236,4 +5236,28 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get taskFrequent => '常用';
+
+  @override
+  String get irisCalibrate => '校准';
+
+  @override
+  String get irisCentered => '天穹正中';
+
+  @override
+  String get irisHorizon => '半幅地平';
+
+  @override
+  String get irisDots => '点阵';
+
+  @override
+  String get irisFog => '雾融';
+
+  @override
+  String get irisFull => '完整';
+
+  @override
+  String get irisCompact => '精简';
+
+  @override
+  String get irisHidden => '隐藏';
 }

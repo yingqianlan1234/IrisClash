@@ -1599,5 +1599,13 @@
   "securityTitle": "Límite de seguridad",
   "securityOff": "Las 3 desactivadas",
   "lanNote": "Otros dispositivos de la red local pueden usar este proxy.",
-  "taskFrequent": "Ajustes frecuentes"
+  "taskFrequent": "Ajustes frecuentes",
+  "irisCalibrate": "Calibrar",
+  "irisCentered": "Centrado",
+  "irisHorizon": "Horizonte",
+  "irisDots": "Puntos",
+  "irisFog": "Niebla",
+  "irisFull": "Completo",
+  "irisCompact": "Compacto",
+  "irisHidden": "Oculto"
 }

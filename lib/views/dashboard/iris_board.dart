@@ -10,6 +10,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../iris_motion.dart';
 import 'iris_modules.dart';
+import 'globe_calibration.dart';
+import 'package:fl_clash/models/config.dart';
 import 'iris_blueprint.dart';
 
 class _ReorderCurve extends Curve {
@@ -30,6 +32,7 @@ class IrisGrid {
     Size size, {
     required bool warning,
     required double scale,
+    bool overview = false,
   }) {
     final wide = size.width >= 780;
     final columns = wide ? 4 : 2;
@@ -40,7 +43,11 @@ class IrisGrid {
       0,
       offset,
       size.width,
-      (wide ? 432 : size.width.clamp(330, 412) + 80) * scale,
+      (overview
+              ? (size.height - offset - (size.height < 616 ? 256 : 296) * scale)
+                    .clamp(280.0, 520.0)
+              : 248) *
+          scale,
     );
     var y = hero.bottom + gap;
     var column = 0;
@@ -59,7 +66,17 @@ class IrisGrid {
         column = 0;
         row = 0;
       }
-      final h = slot.tier.height * scale;
+      final h =
+          (overview &&
+                  slot.module == IrisModule.groups &&
+                  slot.tier == IrisTier.medium
+              ? 56
+              : overview &&
+                    slot.module == IrisModule.speed &&
+                    slot.tier == IrisTier.medium
+              ? 96
+              : slot.tier.height) *
+          scale;
       final rect = Rect.fromLTWH(column * unit, y, unit * span - gap, h);
       rects[slot.module] = rect;
       if (rect.bottom > size.height) first ??= slot.module.id;
@@ -97,6 +114,8 @@ class IrisBoard extends ConsumerStatefulWidget {
 
 class _IrisBoardState extends ConsumerState<IrisBoard> {
   List<IrisSlot>? draft;
+  IrisGlobeLayout calibration = const IrisGlobeLayout();
+  void configure(IrisGlobeLayout value) => setState(() => calibration = value);
   bool reset = false;
   bool adding = false;
   bool get editing => draft != null;
@@ -133,6 +152,7 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
         .read(appSettingProvider.notifier)
         .update(
           (state) => state.copyWith(
+            irisGlobeLayout: calibration,
             irisOverviewModules: writeSlots(
               draft!,
               reset ? null : state.irisOverviewModules,
@@ -166,14 +186,18 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
     final saved = ref.watch(
       appSettingProvider.select((s) => s.irisOverviewModules),
     );
+    final layout = editing
+        ? calibration
+        : ref.watch(appSettingProvider.select((s) => s.irisGlobeLayout));
     final top = MediaQuery.paddingOf(context).top;
     final bottom = context.bottomInset;
     final scale = math.max(
       1.0,
       MediaQuery.textScalerOf(context).scale(16) / 16,
     );
-    return IrisDotCanvas(
-      spacing: editing ? 10 : 18,
+    return GlobeScope(
+      layout: layout,
+      change: editing ? configure : null,
       child: LayoutBuilder(
         builder: (context, box) {
           final margin =
@@ -189,9 +213,15 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
             box.maxHeight - insets.vertical,
           );
           final wide = size.width >= 780;
-          final slots =
+          final allSlots =
               draft ??
               (saved == null ? _defaults(size, wide) : readSlots(saved));
+          final slots = editing
+              ? allSlots
+              : [
+                  for (final slot in allSlots)
+                    if (layout.level(anchorOf(slot.module)) != 'hidden') slot,
+                ];
           final missing = [
             for (final m in IrisModule.values)
               if (m.legacy == null &&
@@ -203,13 +233,15 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
             slots,
             size,
             warning: widget.alert != null,
+            overview: true,
             scale: scale,
           );
           void edit() {
             setState(() {
+              calibration = layout;
               reset = false;
               adding = false;
-              draft = [...slots];
+              draft = [...allSlots];
             });
           }
 
@@ -226,6 +258,7 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
                     message: message,
                     onCancel: () => setState(() => draft = null),
                     onReset: () => setState(() {
+                      calibration = const IrisGlobeLayout();
                       reset = true;
                       draft = _defaults(size, wide);
                     }),
@@ -258,13 +291,19 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
                           width: size.width,
                           height: grid.height,
                           child: Stack(
-                            children: [..._frames(grid, slots, edit)],
+                            children: [..._frames(grid, slots, edit, layout)],
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
+                if (editing)
+                  CalibrationBar(
+                    layout: layout,
+                    slots: slots,
+                    change: configure,
+                  ),
                 if (editing)
                   IrisTray(missing: missing, open: adding, onAdd: add),
               ],
@@ -279,6 +318,7 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
     IrisGrid grid,
     List<IrisSlot> slots,
     VoidCallback edit,
+    IrisGlobeLayout layout,
   ) {
     final strings = context.appLocalizations;
     return [
@@ -301,7 +341,7 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
                   right: 2,
                   top: 0,
                   child: IrisTool(
-                    label: strings.edit,
+                    label: strings.irisCalibrate,
                     glyph: AppGlyphs.edit,
                     onTap: edit,
                   ),
@@ -342,7 +382,17 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
                         () => draft![i] = (module: slot.module, tier: tier),
                       ),
                     ),
-              child: widget.tile(slot),
+              child: Opacity(
+                opacity: layout.level(anchorOf(slot.module)) == 'hidden'
+                    ? .28
+                    : 1,
+                child: FractionallySizedBox(
+                  widthFactor: layout.level(anchorOf(slot.module)) == 'compact'
+                      ? .84
+                      : 1,
+                  child: widget.tile(slot),
+                ),
+              ),
             ),
           ),
         ),

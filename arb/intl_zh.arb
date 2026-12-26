@@ -1599,5 +1599,13 @@
   "securityTitle": "安全边界",
   "securityOff": "3 项均关闭",
   "lanNote": "允许局域网内其他设备使用此代理。",
-  "taskFrequent": "常用"
+  "taskFrequent": "常用",
+  "irisCalibrate": "校准",
+  "irisCentered": "天穹正中",
+  "irisHorizon": "半幅地平",
+  "irisDots": "点阵",
+  "irisFog": "雾融",
+  "irisFull": "完整",
+  "irisCompact": "精简",
+  "irisHidden": "隐藏"
 }
