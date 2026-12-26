@@ -230,7 +230,9 @@ void registerNodeMotion() {
       await tester.pump();
       expect(find.text('···'), findsOneWidget);
       expect(find.textContaining('${s.nodeTesting} 1/2'), findsOneWidget);
-      action.setDelays(const [Delay(name: hk, url: defaultTestUrl, value: -1)]);
+      container.read(proxiesActionProvider.notifier).setDelays(const [
+        Delay(name: hk, url: defaultTestUrl, value: -1),
+      ]);
       pending.finish(key);
       await tester.pumpAndSettle();
       expect(find.text(s.timeout), findsOneWidget);

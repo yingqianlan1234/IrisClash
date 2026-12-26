@@ -14,20 +14,23 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets('flow keeps the baked camera and stops offstage', (tester) async {
-    Widget scene(bool visible) => TickerMode(
-      enabled: visible,
-      child: const MediaQuery(
-        data: MediaQueryData(),
-        child: Center(
-          child: SizedBox.square(
-            dimension: 240,
-            child: GlobeScene(
-              active: true,
-              mode: Mode.rule,
-              region: 'SG',
-              delay: 40,
-              surface: Color(0xff08121a),
-              ink: Color(0xffeef5f8),
+    Widget scene(bool visible) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: TickerMode(
+        enabled: visible,
+        child: const MediaQuery(
+          data: MediaQueryData(),
+          child: Center(
+            child: SizedBox.square(
+              dimension: 240,
+              child: GlobeScene(
+                active: true,
+                mode: Mode.rule,
+                region: 'SG',
+                delay: 40,
+                surface: Color(0xff08121a),
+                ink: Color(0xffeef5f8),
+              ),
             ),
           ),
         ),

@@ -348,9 +348,12 @@ void registerNodeRoutes() {
         groups: [root, backup],
       );
       await tap(tester, find.text('日常使用'));
-      final scroll = find
-          .descendant(of: panel, matching: find.byType(Scrollable))
-          .first;
+      final scroll = find.descendant(
+        of: panel,
+        matching: find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        ),
+      );
       await tester.scrollUntilVisible(target('备用连接'), 180, scrollable: scroll);
       await tester.pumpAndSettle();
       final moved = tester.getTopLeft(target('备用连接'));
