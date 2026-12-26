@@ -103,6 +103,19 @@ class _OrbitPainter extends CustomPainter {
       );
     }
     if (route.isNotEmpty && progress.value > 0) {
+      _drawRoute(canvas, point, pen, phase, retry);
+    }
+    canvas.restore();
+  }
+
+  void _drawRoute(
+    Canvas canvas,
+    Offset? Function(GlobeDot) point,
+    Paint pen,
+    double phase,
+    bool retry,
+  ) {
+    if (route.isNotEmpty && progress.value > 0) {
       final pts = route.map(point).toList();
       final n = (44 * Curves.easeOut.transform(progress.value)).round();
       for (var i = 1; i <= n; i++) {
@@ -166,7 +179,6 @@ class _OrbitPainter extends CustomPainter {
         }
       }
     }
-    canvas.restore();
   }
 
   @override
