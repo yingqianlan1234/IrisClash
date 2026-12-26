@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../iris_motion.dart';
 import 'iris_telemetry.dart';
 import 'style.dart';
+import 'globe_calibration.dart';
 import 'widgets/profile_detail.dart';
 
 class IrisPrimaryExitCard extends StatelessWidget {
@@ -67,12 +68,14 @@ class IrisPrimaryExitCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 3,
                   children: [
-                    IrisNameText(
-                      groupTitle,
-                      resolved: groupLabel,
-                      showBadge: false,
-                      style: DashboardText.label(context),
-                    ),
+                    if (GlobeScope.of(context)?.layout.level('exit') !=
+                        'compact')
+                      IrisNameText(
+                        groupTitle,
+                        resolved: groupLabel,
+                        showBadge: false,
+                        style: DashboardText.label(context),
+                      ),
                     IrisSwitcher(
                       child: Align(
                         key: ValueKey(exit),
@@ -149,7 +152,9 @@ class _IrisSubscriptionBandState extends ConsumerState<IrisSubscriptionBand>
     final retry = retryRow(profile);
     return LayoutBuilder(
       builder: (context, box) {
-        final roomy = box.maxHeight >= 90;
+        final compact =
+            GlobeScope.of(context)?.layout.level('sub') == 'compact';
+        final roomy = !compact && box.maxHeight >= 90;
         final summary = Text(
           strings.nodesSummary(groupCount, nodeCount),
           style: DashboardText.label(context).toTabular,
@@ -192,14 +197,14 @@ class _IrisSubscriptionBandState extends ConsumerState<IrisSubscriptionBand>
                             ),
                         ],
                       ),
-                      if (profile != null && (!hasQuota || roomy))
+                      if (!compact && profile != null && (!hasQuota || roomy))
                         Flexible(
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: summary,
                           ),
                         ),
-                      if (hasQuota)
+                      if (!compact && hasQuota)
                         Flexible(
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
@@ -427,15 +432,16 @@ class _GroupQuickCell extends ConsumerWidget {
                 ),
               ],
             ),
-            IrisNameText(
-              node.isEmpty ? '—' : node,
-              resolved: node.isEmpty
-                  ? null
-                  : labelCatalog.nodeOf(node, groupName: group.name),
-              style: AppTextStyle.subheadline
-                  .of(context, emphasized: true)
-                  .copyWith(color: scheme.onSurface),
-            ),
+            if (GlobeScope.of(context)?.layout.level('groups') != 'compact')
+              IrisNameText(
+                node.isEmpty ? '—' : node,
+                resolved: node.isEmpty
+                    ? null
+                    : labelCatalog.nodeOf(node, groupName: group.name),
+                style: AppTextStyle.subheadline
+                    .of(context, emphasized: true)
+                    .copyWith(color: scheme.onSurface),
+              ),
           ],
         ),
       ),

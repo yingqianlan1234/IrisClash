@@ -52,28 +52,10 @@ class IrisGrid {
     final gap = wide ? 10.0 : 8.0;
     final unit = (size.width + gap) / columns;
     final offset = warning ? 36.0 : 0.0;
-    hero = Rect.fromLTWH(
-      0,
-      offset,
-      size.width,
-      (overview
-              ? (size.height -
-                        offset -
-                        (rowMetrics
-                                ? 216
-                                : size.height < 616
-                                ? 256
-                                : 296) *
-                            scale)
-                    .clamp(280.0, 520.0)
-              : 248) *
-          scale,
-    );
-    var y = hero.bottom + gap;
+    var y = gap;
     var column = 0;
     var row = 0.0;
-    var last = hero.bottom;
-    if (last > size.height) first = 'M01';
+    var last = 0.0;
     for (final slot in slots) {
       final span =
           rowMetrics &&
@@ -105,13 +87,23 @@ class IrisGrid {
           scale;
       final rect = Rect.fromLTWH(column * unit, y, unit * span - gap, h);
       rects[slot.module] = rect;
-      if (rect.bottom > size.height) first ??= slot.module.id;
+
       last = math.max(last, rect.bottom);
       row = math.max(row, h);
       column += span;
     }
-    height = last;
-    excess = math.max(0, (last - size.height).ceil());
+    final heroHeight = overview
+        ? (size.height - offset - last).clamp(280.0 * scale, 520.0 * scale)
+        : 248.0 * scale;
+    hero = Rect.fromLTWH(0, offset, size.width, heroHeight);
+    if (hero.bottom > size.height) first = 'M01';
+    rects.updateAll((module, rect) {
+      final placed = rect.translate(0, hero.bottom);
+      if (placed.bottom > size.height) first ??= module.id;
+      return placed;
+    });
+    height = hero.bottom + last;
+    excess = math.max(0, (height - size.height).ceil());
   }
   late final Rect hero;
   late final double height;

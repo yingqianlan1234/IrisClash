@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../iris_motion.dart';
 import '../usage/usage.dart';
 import 'style.dart';
+import 'globe_calibration.dart';
 
 class IrisSpeed extends ConsumerWidget {
   const IrisSpeed({super.key});
@@ -28,7 +29,8 @@ class IrisSpeed extends ConsumerWidget {
           Expanded(
             child: _TelemetryCell(
               label: down ? strings.download : strings.upload,
-              value: '${dashboardTraffic(down ? latest.down : latest.up)}/s',
+              value: down ? latest.down : latest.up,
+              kind: _Reading.speed,
               foot: IrisHalftoneWave(
                 values: [
                   for (final sample in samples.skip(
@@ -55,7 +57,8 @@ class IrisConnections extends ConsumerWidget {
     final count = ref.watch(requestsProvider.select((log) => log.activeCount));
     return _TelemetryCell(
       label: context.appLocalizations.connections,
-      value: '$count',
+      value: count,
+      kind: _Reading.conns,
       foot: Text(
         context.appLocalizations.captureLive,
         style: DashboardText.label(context),
@@ -75,7 +78,8 @@ class IrisTraffic extends ConsumerWidget {
     final bytes = total.up + total.down;
     return _TelemetryCell(
       label: context.appLocalizations.totalTraffic,
-      value: dashboardTraffic(bytes),
+      value: bytes,
+      kind: _Reading.traffic,
       onTap: () => showUsageSheet(context),
       compactFoot: true,
       foot: Center(
@@ -88,9 +92,22 @@ class IrisTraffic extends ConsumerWidget {
   }
 }
 
+enum _Reading {
+  speed,
+  conns,
+  traffic;
+
+  String format(num value) => switch (this) {
+    speed => '${dashboardTraffic(value)}/s',
+    conns => value.round().toString(),
+    traffic => dashboardTraffic(value),
+  };
+}
+
 class _TelemetryCell extends StatelessWidget {
   const _TelemetryCell({
     required this.label,
+    required this.kind,
     required this.value,
     required this.foot,
     this.onTap,
@@ -98,7 +115,8 @@ class _TelemetryCell extends StatelessWidget {
   });
 
   final String label;
-  final String value;
+  final num value;
+  final _Reading kind;
   final Widget foot;
   final VoidCallback? onTap;
   final bool compactFoot;
@@ -130,16 +148,45 @@ class _TelemetryCell extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
-                  child: IrisRollingDigits(
-                    value,
-                    style: DashboardText.figure(context, AppTextStyle.title2),
-                    unitStyle: DashboardText.label(context),
-                    duration: const Duration(milliseconds: 420),
-                    curve: IrisMotion.enter,
+                  child: Semantics(
+                    label: kind.format(value),
+                    excludeSemantics: true,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: value.toDouble()),
+                      duration: context.motionDuration(
+                        Duration(
+                          milliseconds: kind == _Reading.conns ? 220 : 420,
+                        ),
+                      ),
+                      curve: IrisMotion.trace,
+                      builder: (context, current, _) {
+                        final text = kind.format(current);
+                        final split = text.indexOf(' ');
+                        return Text.rich(
+                          TextSpan(
+                            text: split < 0 ? text : text.substring(0, split),
+                            children: [
+                              if (split >= 0)
+                                TextSpan(
+                                  text: text.substring(split),
+                                  style: DashboardText.label(
+                                    context,
+                                  ).toJetBrainsMono,
+                                ),
+                            ],
+                          ),
+                          style: DashboardText.figure(
+                            context,
+                            AppTextStyle.title2,
+                          ).toJetBrainsMono.toTabular,
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
-              if (!compact || compactFoot)
+              if ((!compact || compactFoot) &&
+                  GlobeScope.of(context)?.layout.level(kind.name) != 'compact')
                 SizedBox(
                   height: compact ? 5 : box.maxHeight * .28,
                   width: double.infinity,
