@@ -39,6 +39,17 @@ class Preferences {
     return _instance!;
   }
 
+  Future<String?> assistantPass() async =>
+      (await _store.value)?.getString('assistantPass');
+
+  Future<bool> saveAssistantPass(String? pass) async {
+    final store = await _store.value;
+    if (store == null) return false;
+    return pass == null
+        ? store.remove('assistantPass')
+        : store.setString('assistantPass', pass);
+  }
+
   Future<int> getVersion() async {
     final preferences = await _store.value;
     return preferences?.getInt('version') ?? 0;
