@@ -97,80 +97,79 @@ void main() {
     }
   });
 
-  testWidgets(
-    'Android saver freezes the globe and keeps configured density',
-    (tester) async {
-      const channel = EventChannel('$packageName/battery/saver');
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      late MockStreamHandlerEventSink events;
-      messenger.setMockStreamHandler(
-        channel,
-        MockStreamHandler.inline(
-          onListen: (_, sink) {
-            events = sink;
-            sink.success(true);
-          },
-          onCancel: (_) {},
-        ),
-      );
-      addTearDown(() => messenger.setMockStreamHandler(channel, null));
-      await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: MediaQuery(
-            data: const MediaQueryData(),
-            child: StreamBuilder<bool>(
-              stream: BatteryOptimization.instance.powerSaver,
-              builder: (_, snapshot) => GlobeScope(
-                light: globeLightMode(8, snapshot.data),
-                layout: const IrisGlobeLayout(),
-                change: null,
-                child: const Center(
-                  child: SizedBox.square(
-                    dimension: 240,
-                    child: GlobeScene(
-                      active: true,
-                      mode: Mode.rule,
-                      region: 'SG',
-                      delay: null,
-                      ink: Color(0xffffffff),
-                    ),
+  testWidgets('Android saver freezes the globe and keeps configured density', (
+    tester,
+  ) async {
+    const channel = EventChannel('$packageName/battery/saver');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    late MockStreamHandlerEventSink events;
+    messenger.setMockStreamHandler(
+      channel,
+      MockStreamHandler.inline(
+        onListen: (_, sink) {
+          events = sink;
+          sink.success(true);
+        },
+        onCancel: (_) {},
+      ),
+    );
+    addTearDown(() => messenger.setMockStreamHandler(channel, null));
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: const MediaQueryData(),
+          child: StreamBuilder<bool>(
+            stream: BatteryOptimization.instance.powerSaver,
+            builder: (_, snapshot) => GlobeScope(
+              light: globeLightMode(8, snapshot.data),
+              layout: const IrisGlobeLayout(),
+              change: null,
+              child: const Center(
+                child: SizedBox.square(
+                  dimension: 240,
+                  child: GlobeScene(
+                    active: true,
+                    mode: Mode.rule,
+                    region: 'SG',
+                    delay: null,
+                    ink: Color(0xffffffff),
                   ),
                 ),
               ),
             ),
           ),
         ),
-      );
-      await tester.pump();
-      GlobeTexture globe() =>
-          tester.widget<GlobeTexture>(find.byType(GlobeTexture));
-      bool light() => tester.widget<GlobeScope>(find.byType(GlobeScope)).light;
-      expect(light(), isTrue);
-      expect(globe().texture.density, GlobeDensity.standard);
-      final longitude = globe().view.value.longitude;
-      await tester.pump(const Duration(seconds: 4));
-      expect(globe().view.value.longitude, longitude);
-      events.success(false);
-      await tester.pump();
-      await tester.pump();
-      expect(light(), isFalse);
-      expect(globe().texture.density, GlobeDensity.standard);
-      var signals = 0;
-      final orbit = tester
-          .widget<CustomPaint>(find.byKey(const ValueKey(GlobeLink.normal)))
-          .painter!;
-      void count() => signals++;
-      orbit.addListener(count);
-      await tester.pump(const Duration(seconds: 4));
-      expect(signals, greaterThan(0));
-      orbit.removeListener(count);
-      expect(globeLightMode(4, false), isTrue);
-      expect(globeLightMode(8, null), isFalse);
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
+      ),
+    );
+    await tester.pump();
+    GlobeTexture globe() =>
+        tester.widget<GlobeTexture>(find.byType(GlobeTexture));
+    bool light() => tester.widget<GlobeScope>(find.byType(GlobeScope)).light;
+    expect(light(), isTrue);
+    expect(globe().texture.density, GlobeDensity.standard);
+    final longitude = globe().view.value.longitude;
+    await tester.pump(const Duration(seconds: 4));
+    expect(globe().view.value.longitude, longitude);
+    events.success(false);
+    await tester.pump();
+    await tester.pump();
+    expect(light(), isFalse);
+    expect(globe().texture.density, GlobeDensity.standard);
+    var signals = 0;
+    final orbit = tester
+        .widget<CustomPaint>(find.byKey(const ValueKey(GlobeLink.normal)))
+        .painter!;
+    void count() => signals++;
+    orbit.addListener(count);
+    await tester.pump(const Duration(seconds: 4));
+    expect(signals, greaterThan(0));
+    orbit.removeListener(count);
+    expect(globeLightMode(4, false), isTrue);
+    expect(globeLightMode(8, null), isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   test('a retry takes precedence over a stale probe', () {
     expect(

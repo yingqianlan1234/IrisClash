@@ -37,28 +37,25 @@ class _Trace extends Fake implements Canvas {
 
 const _tick = Duration(milliseconds: 8);
 
-Widget _scene(
-  String region, {
-  int delay = 30,
-  double side = 320,
-}) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: MediaQuery(
-    data: const MediaQueryData(devicePixelRatio: 4),
-    child: Center(
-      child: SizedBox.square(
-        dimension: side,
-        child: GlobeScene(
-          active: true,
-          mode: Mode.rule,
-          region: region,
-          delay: delay,
-          ink: const Color(0xffffffff),
+Widget _scene(String region, {int delay = 30, double side = 320}) =>
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: MediaQuery(
+        data: const MediaQueryData(devicePixelRatio: 4),
+        child: Center(
+          child: SizedBox.square(
+            dimension: side,
+            child: GlobeScene(
+              active: true,
+              mode: Mode.rule,
+              region: region,
+              delay: delay,
+              ink: const Color(0xffffffff),
+            ),
+          ),
         ),
       ),
-    ),
-  ),
-);
+    );
 
 void main() {
   testWidgets('settled track ignores flow and equivalent scene updates', (
