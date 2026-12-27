@@ -5301,6 +5301,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get irisHorizon => '地平線';
 
   @override
+  String get irisGlobe => '地球';
+
+  @override
+  String get irisVisibility => '表示';
+
+  @override
   String get irisDots => '粒子';
 
   @override

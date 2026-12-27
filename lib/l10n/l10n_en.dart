@@ -5547,6 +5547,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get irisHorizon => 'Horizon';
 
   @override
+  String get irisGlobe => 'Globe';
+
+  @override
+  String get irisVisibility => 'Visibility';
+
+  @override
   String get irisDots => 'Dots';
 
   @override

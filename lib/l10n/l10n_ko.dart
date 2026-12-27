@@ -5388,6 +5388,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get irisHorizon => '지평선';
 
   @override
+  String get irisGlobe => '지구';
+
+  @override
+  String get irisVisibility => '표시';
+
+  @override
   String get irisDots => '점';
 
   @override

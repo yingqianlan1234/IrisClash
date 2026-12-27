@@ -5253,6 +5253,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get irisHorizon => '半幅地平';
 
   @override
+  String get irisGlobe => '地球';
+
+  @override
+  String get irisVisibility => '显隐';
+
+  @override
   String get irisDots => '点阵';
 
   @override
@@ -5265,7 +5271,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get irisCompact => '精简';
 
   @override
-  String get irisHidden => '隐藏';
+  String get irisHidden => '已隐藏';
 
   @override
   String get nodeClear => '畅通';

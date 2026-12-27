@@ -5552,6 +5552,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get irisHorizon => 'Горизонт';
 
   @override
+  String get irisGlobe => 'Глобус';
+
+  @override
+  String get irisVisibility => 'Видимость';
+
+  @override
   String get irisDots => 'Точки';
 
   @override

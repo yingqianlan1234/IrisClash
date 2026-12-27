@@ -9744,6 +9744,18 @@ abstract class AppLocalizations {
   /// **'Horizon'**
   String get irisHorizon;
 
+  /// No description provided for @irisGlobe.
+  ///
+  /// In en, this message translates to:
+  /// **'Globe'**
+  String get irisGlobe;
+
+  /// No description provided for @irisVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Visibility'**
+  String get irisVisibility;
+
   /// No description provided for @irisDots.
   ///
   /// In en, this message translates to:
