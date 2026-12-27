@@ -8,6 +8,66 @@ void registerNodeMotion() {
   final field = find.byType(EditableText);
   const parent = '🖥️ 日常使用';
 
+  testWidgets('only one page paints between deck, groups, search and swipe', (
+    tester,
+  ) async {
+    await pumpNodes(tester, size: phone);
+    Future<void> sample(Finder oldPage, Finder newPage) async {
+      await tester.pump();
+      for (final outgoing in [true, false]) {
+        await tester.pump(const Duration(milliseconds: 50));
+        final shown = outgoing ? oldPage : newPage;
+        expect(shown, findsOneWidget);
+        expect(outgoing ? newPage : oldPage, findsNothing);
+        final fade = find
+            .ancestor(of: shown, matching: find.byType(FadeTransition))
+            .first;
+        final opacity = tester.widget<FadeTransition>(fade).opacity.value;
+        expect(opacity, inExclusiveRange(0.0, 1.0));
+        if (outgoing) {
+          await tester.pump(const Duration(milliseconds: 55));
+          expect(oldPage, findsNothing);
+          expect(newPage, findsOneWidget);
+          expect(
+            tester
+                .widget<FadeTransition>(
+                  find
+                      .ancestor(
+                        of: newPage,
+                        matching: find.byType(FadeTransition),
+                      )
+                      .first,
+                )
+                .opacity
+                .value,
+            0,
+          );
+        }
+      }
+      await tester.pumpAndSettle();
+    }
+
+    final first = find.byKey(const ValueKey(('detail', parent, false)));
+    final other = defaultGroups[1].name;
+    final second = find.byKey(ValueKey(('detail', other, false)));
+    final results = find.byKey(ValueKey(('detail', other, true)));
+    await tester.tap(hero);
+    await sample(hero, first);
+    await tester.tap(find.byKey(ValueKey(other)));
+    await sample(first, second);
+    await tester.tap(search);
+    await sample(second, results);
+    await tester.tap(find.byKey(const ValueKey('group-back')));
+    await sample(results, second);
+    await tester.dragFrom(const Offset(24, 350), const Offset(255, 0));
+    await sample(second, hero);
+    await tester.tap(search);
+    final global = find.byKey(const ValueKey('global-search'));
+    await sample(hero, global);
+    await tester.binding.handlePopRoute();
+    await sample(global, hero);
+  });
+
   testWidgets('outgoing text is inert and unmounted before the next fade', (
     tester,
   ) async {

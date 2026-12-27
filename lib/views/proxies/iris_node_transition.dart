@@ -2,6 +2,7 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
 import '../iris_motion.dart';
+import 'iris_node_frame.dart';
 
 class NodeTransition extends StatefulWidget {
   const NodeTransition({super.key, required this.child});
@@ -16,8 +17,7 @@ class _NodeTransitionState extends State<NodeTransition>
   late final _opacity = AnimationController(
     vsync: this,
     value: 1,
-    duration: IrisMotion.feedback,
-    reverseDuration: const Duration(milliseconds: 115),
+    duration: IrisMotion.feedback ~/ 2,
   )..addStatusListener(_advance);
   bool _leaving = false;
 
@@ -47,7 +47,7 @@ class _NodeTransitionState extends State<NodeTransition>
       _shown = widget.child;
       _leaving = false;
       _opacity.value = 1;
-    } else if (_shown.key == widget.child.key) {
+    } else if (Widget.canUpdate(_shown, widget.child)) {
       _shown = widget.child;
       if (_leaving) {
         _leaving = false;
@@ -74,9 +74,12 @@ class _NodeTransitionState extends State<NodeTransition>
         excluding: _leaving,
         child: TickerMode(
           enabled: !_leaving,
-          child: FadeTransition(
-            opacity: _opacity.drive(CurveTween(curve: IrisMotion.enter)),
-            child: RepaintBoundary(child: _shown),
+          child: ColoredBox(
+            color: NodeInk(context).paper,
+            child: FadeTransition(
+              opacity: _opacity.drive(CurveTween(curve: IrisMotion.enter)),
+              child: RepaintBoundary(child: _shown),
+            ),
           ),
         ),
       ),

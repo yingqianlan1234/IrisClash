@@ -88,21 +88,11 @@ class GroupSign extends ConsumerWidget {
       large: hero,
       upstream: !hero && failed,
     );
-    final label = TweenAnimationBuilder<double>(
-      key: ValueKey((exit, member)),
-      duration: context.motionDuration(IrisMotion.feedback),
-      tween: Tween(begin: .0, end: 1),
-      curve: IrisMotion.trace,
-      builder: (_, t, child) => Transform.translate(
-        offset: Offset(0, 4 * (1 - t)),
-        child: Opacity(opacity: .65 + .35 * t, child: child),
-      ),
-      child: Text(
-        !hero && nested != null ? '$nested · $node' : node,
-        style: hero
-            ? AppTextStyle.pageTitle.of(context).copyWith(color: c.ink)
-            : small,
-      ),
+    final label = Text(
+      !hero && nested != null ? '$nested · $node' : node,
+      style: hero
+          ? AppTextStyle.pageTitle.of(context).copyWith(color: c.ink)
+          : small,
     );
     return Semantics(
       button: true,

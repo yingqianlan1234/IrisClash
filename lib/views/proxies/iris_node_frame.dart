@@ -170,36 +170,29 @@ class NodeDelay extends StatelessWidget {
       leading: large ? 36 : 19,
       weight: large ? FontWeight.w400 : FontWeight.w500,
     );
-    return TweenAnimationBuilder<double>(
-      key: ValueKey(label),
-      duration: context.motionDuration(IrisMotion.feedback),
-      curve: IrisMotion.enter,
-      tween: Tween(begin: .62, end: 1),
-      builder: (_, t, child) => Opacity(opacity: t, child: child),
-      child: busy && !context.disableAnimations
-          ? _Breath(style: style.copyWith(color: color))
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 4,
-              children: [
-                if (down && !large) StatusDot(color: color, hollow: true),
-                Flexible(
-                  child: Text(
-                    label,
-                    style: (down ? style : style.toJetBrainsMono.toTabular)
-                        .copyWith(color: color),
-                  ),
+    return busy && !context.disableAnimations
+        ? _Breath(style: style.copyWith(color: color))
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              if (down && !large) StatusDot(color: color, hollow: true),
+              Flexible(
+                child: Text(
+                  label,
+                  style: (down ? style : style.toJetBrainsMono.toTabular)
+                      .copyWith(color: color),
                 ),
-                if (large && value > 0 && !busy)
-                  Text(
-                    'ms',
-                    style: AppTextStyle.footnote
-                        .of(context)
-                        .copyWith(color: colors.muted),
-                  ),
-              ],
-            ),
-    );
+              ),
+              if (large && value > 0 && !busy)
+                Text(
+                  'ms',
+                  style: AppTextStyle.footnote
+                      .of(context)
+                      .copyWith(color: colors.muted),
+                ),
+            ],
+          );
   }
 }
 
