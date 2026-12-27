@@ -2098,7 +2098,7 @@ void main() {
         for (final item in tester.widgetList<PopupMenu>(find.byType(PopupMenu)))
           for (final entry in item.items) (entry.label, entry.danger),
       ],
-      [('Close all active connections', true)],
+      [('问 AI', false), ('Close all active connections', true)],
     );
 
     await tester.tap(inMenu(find.text('Close all active connections')));
@@ -2130,7 +2130,7 @@ void main() {
     final close = tester
         .widgetList<PopupMenu>(find.byType(PopupMenu))
         .expand((menu) => menu.items)
-        .single;
+        .singleWhere((item) => item.label == 'Close all active connections');
     expect(close.label, 'Close all active connections');
     expect(close.onPressed, isNull);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);

@@ -750,7 +750,7 @@ void main() {
     final label = currentAppLocalizations.closeActiveConnections;
     expect(find.text(label), findsOneWidget);
     final menu = tester.widget<PopupMenu>(find.byType(PopupMenu));
-    expect(menu.items.single.onPressed, isNull);
+    expect(menu.items.where((e) => e.label == label).single.onPressed, isNull);
     expect(find.byGlyph(AppGlyphs.block), findsNothing);
 
     await teardownView(tester);
