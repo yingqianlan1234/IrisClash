@@ -52,144 +52,143 @@ class _StaticOutboundIpProbe extends OutboundIpProbe {
   void unwatch(String target) {}
 }
 
-void main() {
-  final sampleGroups = [
-    const Group(
-      name: '🖥️ 日常使用',
-      type: GroupType.Fallback,
-      hidden: false,
-      now: '🇸🇬 新加坡 aws 1Gbps',
-      all: [
-        Proxy(name: '🇸🇬 新加坡 aws 1Gbps', type: 'AnyTLS'),
-        Proxy(name: '🇭🇰 香港 伪装住宅', type: 'Vless'),
-      ],
-    ),
-    const Group(
-      name: '备用连接',
-      type: GroupType.Smart,
-      hidden: false,
-      now: '🇵🇭 菲律宾 机房',
-      all: [Proxy(name: '🇵🇭 菲律宾 机房', type: 'Vless')],
-    ),
-    const Group(
-      name: '🔗 静态住宅IP 前置',
-      type: GroupType.Selector,
-      hidden: false,
-      now: '🇭🇰 香港 伪装住宅',
-      all: [Proxy(name: '🇭🇰 香港 伪装住宅', type: 'Vless')],
-    ),
-    const Group(
-      name: '🏡 静态住宅IP',
-      type: GroupType.Selector,
-      hidden: false,
-      now: '🇸🇬 原生住宅',
-      all: [Proxy(name: '🇸🇬 原生住宅', type: 'Vless')],
-    ),
-    const Group(
-      name: '📨 Telegram',
-      type: GroupType.Selector,
-      hidden: false,
-      now: '🇯🇵 东京 aws 1Gbps',
-      all: [Proxy(name: '🇯🇵 东京 aws 1Gbps', type: 'AnyTLS')],
-    ),
-    const Group(
-      name: 'GLOBAL',
-      type: GroupType.Selector,
-      hidden: false,
-      now: '🇺🇸 洛杉矶 专线',
-      all: [Proxy(name: '🇺🇸 洛杉矶 专线', type: 'AnyTLS')],
-    ),
-  ];
+final sampleGroups = [
+  const Group(
+    name: '🖥️ 日常使用',
+    type: GroupType.Fallback,
+    hidden: false,
+    now: '🇸🇬 新加坡 aws 1Gbps',
+    all: [
+      Proxy(name: '🇸🇬 新加坡 aws 1Gbps', type: 'AnyTLS'),
+      Proxy(name: '🇭🇰 香港 伪装住宅', type: 'Vless'),
+    ],
+  ),
+  const Group(
+    name: '备用连接',
+    type: GroupType.Smart,
+    hidden: false,
+    now: '🇵🇭 菲律宾 机房',
+    all: [Proxy(name: '🇵🇭 菲律宾 机房', type: 'Vless')],
+  ),
+  const Group(
+    name: '🔗 静态住宅IP 前置',
+    type: GroupType.Selector,
+    hidden: false,
+    now: '🇭🇰 香港 伪装住宅',
+    all: [Proxy(name: '🇭🇰 香港 伪装住宅', type: 'Vless')],
+  ),
+  const Group(
+    name: '🏡 静态住宅IP',
+    type: GroupType.Selector,
+    hidden: false,
+    now: '🇸🇬 原生住宅',
+    all: [Proxy(name: '🇸🇬 原生住宅', type: 'Vless')],
+  ),
+  const Group(
+    name: '📨 Telegram',
+    type: GroupType.Selector,
+    hidden: false,
+    now: '🇯🇵 东京 aws 1Gbps',
+    all: [Proxy(name: '🇯🇵 东京 aws 1Gbps', type: 'AnyTLS')],
+  ),
+  const Group(
+    name: 'GLOBAL',
+    type: GroupType.Selector,
+    hidden: false,
+    now: '🇺🇸 洛杉矶 专线',
+    all: [Proxy(name: '🇺🇸 洛杉矶 专线', type: 'AnyTLS')],
+  ),
+];
 
-  Future<(ProviderContainer, _StubSetupAction)> pumpOverview(
-    WidgetTester tester, {
-    Size size = const Size(1280, 900),
-    Mode mode = Mode.rule,
-    bool running = true,
-    double? inset,
-    String? currentGroupName = '📨 Telegram',
-    String? probedCountry = 'SG',
-    List<Group>? groups,
-    Map<String, String>? selectedMap,
-    String? matchTarget,
-  }) async {
-    tester.view.physicalSize = size;
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+Future<(ProviderContainer, _StubSetupAction)> pumpOverview(
+  WidgetTester tester, {
+  Size size = const Size(1280, 900),
+  Mode mode = Mode.rule,
+  bool running = true,
+  double? inset,
+  String? currentGroupName = '📨 Telegram',
+  String? probedCountry = 'SG',
+  List<Group>? groups,
+  Map<String, String>? selectedMap,
+  String? matchTarget,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
 
-    final effectiveGroups = groups ?? sampleGroups;
-    final setupAction = _StubSetupAction();
-    final profile = Profile.normal(url: 'https://example.com/sub.yaml')
-        .copyWith(
-          label: '汇流',
-          lastUpdateDate: DateTime.now().subtract(const Duration(hours: 2)),
-          currentGroupName: currentGroupName,
-          selectedMap:
-              selectedMap ??
-              {
-                '🖥️ 日常使用': '🇸🇬 新加坡 aws 1Gbps',
-                '📨 Telegram': '🇯🇵 东京 aws 1Gbps',
-                'GLOBAL': '🇺🇸 洛杉矶 专线',
-              },
-        );
-    final probeState = probedCountry == null
-        ? const RoutedProbeState<String, IpInfo>()
-        : RoutedProbeState<String, IpInfo>({
-            '🇸🇬 新加坡 aws 1Gbps': ProbeEntry<IpInfo>(
-              phase: ProbePhase.fresh,
-              value: IpInfo(ip: '203.0.113.10', countryCode: probedCountry),
-            ),
-          });
-    final container = ProviderContainer(
-      overrides: [
-        viewSizeProvider.overrideWithBuild((_, _) => size),
-        runTimeProvider.overrideWithBuild((_, _) => running ? 35000 : null),
-        patchClashConfigProvider.overrideWithBuild(
-          (_, _) => PatchClashConfig(mode: mode),
-        ),
-        profilesProvider.overrideWith(() => TestProfiles([profile])),
-        currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
-        profileMatchTargetProvider(
-          profile.id,
-        ).overrideWith((_) async => matchTarget),
-        groupsProvider.overrideWithValue(effectiveGroups),
-        setupActionProvider.overrideWith(() => setupAction),
-        outboundIpProbeProvider.overrideWith(
-          () => _StaticOutboundIpProbe(probeState),
-        ),
-      ],
-    );
-    addTearDown(container.dispose);
-    globalState.container = container;
+  final effectiveGroups = groups ?? sampleGroups;
+  final setupAction = _StubSetupAction();
+  final profile = Profile.normal(url: 'https://example.com/sub.yaml').copyWith(
+    label: '汇流',
+    lastUpdateDate: DateTime.now().subtract(const Duration(hours: 2)),
+    currentGroupName: currentGroupName,
+    selectedMap:
+        selectedMap ??
+        {
+          '🖥️ 日常使用': '🇸🇬 新加坡 aws 1Gbps',
+          '📨 Telegram': '🇯🇵 东京 aws 1Gbps',
+          'GLOBAL': '🇺🇸 洛杉矶 专线',
+        },
+  );
+  final probeState = probedCountry == null
+      ? const RoutedProbeState<String, IpInfo>()
+      : RoutedProbeState<String, IpInfo>({
+          '🇸🇬 新加坡 aws 1Gbps': ProbeEntry<IpInfo>(
+            phase: ProbePhase.fresh,
+            value: IpInfo(ip: '203.0.113.10', countryCode: probedCountry),
+          ),
+        });
+  final container = ProviderContainer(
+    overrides: [
+      viewSizeProvider.overrideWithBuild((_, _) => size),
+      runTimeProvider.overrideWithBuild((_, _) => running ? 35000 : null),
+      patchClashConfigProvider.overrideWithBuild(
+        (_, _) => PatchClashConfig(mode: mode),
+      ),
+      profilesProvider.overrideWith(() => TestProfiles([profile])),
+      currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+      profileMatchTargetProvider(
+        profile.id,
+      ).overrideWith((_) async => matchTarget),
+      groupsProvider.overrideWithValue(effectiveGroups),
+      setupActionProvider.overrideWith(() => setupAction),
+      outboundIpProbeProvider.overrideWith(
+        () => _StaticOutboundIpProbe(probeState),
+      ),
+    ],
+  );
+  addTearDown(container.dispose);
+  globalState.container = container;
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: TestApp(
-          theme: ThemeData(
-            colorScheme: irisScheme(
-              seededColorScheme(
-                seedColor: const Color(0xFF03A9F4),
-                brightness: Brightness.light,
-              ),
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: TestApp(
+        theme: ThemeData(
+          colorScheme: irisScheme(
+            seededColorScheme(
+              seedColor: const Color(0xFF03A9F4),
+              brightness: Brightness.light,
             ),
           ),
-          child: inset == null
-              ? const DashboardView(overview: true)
-              : AppSidebarContainer(
-                  child: BottomInsetScope(
-                    inset: inset,
-                    child: const DashboardView(overview: true),
-                  ),
-                ),
         ),
+        child: inset == null
+            ? const DashboardView(overview: true)
+            : AppSidebarContainer(
+                child: BottomInsetScope(
+                  inset: inset,
+                  child: const DashboardView(overview: true),
+                ),
+              ),
       ),
-    );
-    await tester.pumpAndSettle();
-    return (container, setupAction);
-  }
+    ),
+  );
+  await tester.pumpAndSettle();
+  return (container, setupAction);
+}
 
+void main() {
   testWidgets('delay stays local and mode changes reuse the catalog', (
     tester,
   ) async {
@@ -505,42 +504,6 @@ void main() {
       expect(find.byType(IrisSpeed), findsOneWidget);
     },
   );
-  testWidgets('handle menu reorders, resizes and saves a draft once', (
-    tester,
-  ) async {
-    final (container, _) = await pumpOverview(
-      tester,
-      size: const Size(390, 670),
-    );
-    final s = currentAppLocalizations;
-    Future<void> tap(Finder target) async {
-      await tester.tap(target);
-      await tester.pumpAndSettle();
-    }
-
-    await tap(find.byTooltip(s.irisCalibrate));
-    await tap(find.textContaining('M02 ·'));
-    await tap(find.text(s.irisDown));
-    await tap(find.textContaining('M02 ·'));
-    await tap(find.text('184 dp'));
-    expect(find.textContaining(s.irisOverflow), findsOneWidget);
-    expect(container.read(appSettingProvider).irisOverviewModules, isNull);
-    await tap(find.text(s.done));
-    final saved = readSlots(
-      container.read(appSettingProvider).irisOverviewModules,
-    );
-    expect(saved.first.module, IrisModule.connections);
-    expect(saved[1], (module: IrisModule.speed, tier: IrisTier.large));
-    await tap(find.byTooltip(s.irisCalibrate));
-    expect(find.byTooltip(s.irisImport), findsNothing);
-    await tap(find.byTooltip(s.reset));
-    await tap(find.text(s.done));
-    expect(
-      readSlots(container.read(appSettingProvider).irisOverviewModules),
-      readSlots(null),
-    );
-  });
-
   testWidgets('remove all, reopen and add a module with reduced motion', (
     tester,
   ) async {

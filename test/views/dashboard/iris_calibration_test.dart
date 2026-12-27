@@ -180,10 +180,10 @@ void main() {
       final drag = await tester.startGesture(
         tester.getCenter(find.byType(GlobeScene)),
       );
-      await drag.moveBy(const Offset(30, 0));
-      await tester.pump();
-      await drag.moveBy(const Offset(30, 0));
-      await tester.pump();
+      for (var i = 0; i < 3; i++) {
+        await drag.moveBy(const Offset(20, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
       expect(find.text('108.0° / 16.0°'), findsNothing);
       expect(tester.widget(find.byType(IrisEditBar)), same(bar));
       await drag.up();

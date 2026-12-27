@@ -191,7 +191,7 @@ class IrisComposition extends StatelessWidget {
   }
 }
 
-class _GlobeControls extends StatelessWidget {
+class _GlobeControls extends StatefulWidget {
   const _GlobeControls({
     required this.layout,
     required this.change,
@@ -200,8 +200,24 @@ class _GlobeControls extends StatelessWidget {
   final IrisGlobeLayout layout;
   final ValueChanged<IrisGlobeLayout> change;
   final double rowHeight;
+
+  @override
+  State<_GlobeControls> createState() => _GlobeControlsState();
+}
+
+class _GlobeControlsState extends State<_GlobeControls> {
+  late final _controller = sheetScrollController(context);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final layout = widget.layout;
+    final change = widget.change;
     final scheme = context.colorScheme;
     final s = context.appLocalizations;
     final style = AppTextStyle.footnote.of(context, emphasized: true);
@@ -210,7 +226,7 @@ class _GlobeControls extends StatelessWidget {
     void setFog(double v) =>
         change(layout.copyWith(fogIntensity: v.clamp(.55, 1.35)));
     Widget row(String label, Widget control) => SizedBox(
-      height: rowHeight,
+      height: widget.rowHeight,
       child: Row(
         children: [
           SizedBox(
@@ -226,7 +242,7 @@ class _GlobeControls extends StatelessWidget {
       ),
     );
     return SingleChildScrollView(
-      primary: false,
+      controller: _controller,
       child: Column(
         children: [
           row(s.irisDots, _density(context, density, style)),
@@ -246,6 +262,10 @@ class _GlobeControls extends StatelessWidget {
                       return Semantics(
                         label: s.irisFog,
                         value: '${(fog * 100).round()}%',
+                        increasedValue:
+                            '${((fog + .01).clamp(.55, 1.35) * 100).round()}%',
+                        decreasedValue:
+                            '${((fog - .01).clamp(.55, 1.35) * 100).round()}%',
                         slider: true,
                         onIncrease: () => setFog(fog + .01),
                         onDecrease: () => setFog(fog - .01),
@@ -322,7 +342,9 @@ class _GlobeControls extends StatelessWidget {
                     selected: density == i + 1,
                     button: true,
                     child: PressRegion(
-                      onTap: () => change(layout.copyWith(dotDensity: i + 1)),
+                      onTap: () => widget.change(
+                        widget.layout.copyWith(dotDensity: i + 1),
+                      ),
                       child: Center(
                         child: FittedBox(
                           fit: BoxFit.scaleDown,

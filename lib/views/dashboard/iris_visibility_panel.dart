@@ -59,7 +59,7 @@ class IrisLevel extends StatelessWidget {
   }
 }
 
-class IrisVisibilityPanel extends StatelessWidget {
+class IrisVisibilityPanel extends StatefulWidget {
   const IrisVisibilityPanel({
     super.key,
     required this.layout,
@@ -73,7 +73,24 @@ class IrisVisibilityPanel extends StatelessWidget {
   final double rowHeight;
 
   @override
+  State<IrisVisibilityPanel> createState() => _IrisVisibilityPanelState();
+}
+
+class _IrisVisibilityPanelState extends State<IrisVisibilityPanel> {
+  late final _controller = sheetScrollController(context);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final layout = widget.layout;
+    final slots = widget.slots;
+    final change = widget.change;
+    final rowHeight = widget.rowHeight;
     final s = context.appLocalizations;
     Widget item(String key, String name) => IrisLevel(
       name: name,
@@ -107,7 +124,7 @@ class IrisVisibilityPanel extends StatelessWidget {
             Expanded(
               child: GridView.builder(
                 padding: EdgeInsets.zero,
-                primary: false,
+                controller: _controller,
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   mainAxisExtent: rowHeight,

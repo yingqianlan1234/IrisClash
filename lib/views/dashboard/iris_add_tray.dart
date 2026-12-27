@@ -3,23 +3,37 @@ import 'package:flutter/widgets.dart';
 
 import 'iris_modules.dart';
 
-class IrisAddTray extends StatelessWidget {
+class IrisAddTray extends StatefulWidget {
   const IrisAddTray({super.key, required this.missing, required this.onAdd});
   final List<IrisModule> missing;
   final ValueChanged<IrisModule> onAdd;
+
+  @override
+  State<IrisAddTray> createState() => _IrisAddTrayState();
+}
+
+class _IrisAddTrayState extends State<IrisAddTray> {
+  late final _controller = sheetScrollController(context);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView(
+      controller: _controller,
       scrollDirection: Axis.horizontal,
-      primary: false,
       children: [
-        for (final m in missing)
+        for (final m in widget.missing)
           LongPressDraggable<IrisModule>(
             delay: const Duration(milliseconds: 450),
             data: m,
             feedback: IrisBadge(module: m),
             child: PressRegion(
-              onTap: () => onAdd(m),
+              onTap: () => widget.onAdd(m),
               child: IrisBadge(module: m, preview: true),
             ),
           ),

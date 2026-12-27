@@ -70,7 +70,9 @@ class _ParticleCoreState extends State<_Core> with TickerProviderStateMixin {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _still =
-        MediaQuery.disableAnimationsOf(context) || !isPageActiveOf(context);
+        MediaQuery.disableAnimationsOf(context) ||
+        !isPageActiveOf(context) ||
+        GlobeScope.of(context)?.change != null;
     final light = GlobeScope.of(context)?.light ?? false;
     _phase.duration = light
         ? const Duration(milliseconds: 520)
