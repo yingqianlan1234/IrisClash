@@ -39,9 +39,15 @@ bool isUpstreamGroup(
 }
 
 class NodePolicy extends StatelessWidget {
-  const NodePolicy({super.key, required this.group, required this.upstream});
+  const NodePolicy({
+    super.key,
+    required this.group,
+    required this.upstream,
+    this.singleLine = false,
+  });
   final Group group;
   final bool upstream;
+  final bool singleLine;
 
   @override
   Widget build(BuildContext context) {
@@ -61,8 +67,19 @@ class NodePolicy extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(policy, style: style),
-        if (upstream) Text(s.nodePolicyUpstream, style: style),
+        Text(
+          policy,
+          style: style,
+          maxLines: singleLine ? 1 : null,
+          overflow: singleLine ? TextOverflow.ellipsis : null,
+        ),
+        if (upstream)
+          Text(
+            s.nodePolicyUpstream,
+            style: style,
+            maxLines: singleLine ? 1 : null,
+            overflow: singleLine ? TextOverflow.ellipsis : null,
+          ),
       ],
     );
   }
@@ -171,7 +188,11 @@ class GroupSign extends ConsumerWidget {
                                   .of(context, emphasized: active)
                                   .copyWith(color: c.ink),
                             ),
-                            NodePolicy(group: group, upstream: isUpstream),
+                            NodePolicy(
+                              group: group,
+                              upstream: isUpstream,
+                              singleLine: true,
+                            ),
                             label,
                           ],
                         ),

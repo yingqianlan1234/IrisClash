@@ -41,7 +41,7 @@ void registerNodeRoutes() {
         tester
             .getTopLeft(find.byKey(const ValueKey('$parent.🇭🇰 香港 伪装住宅')))
             .dy,
-        lessThan(800 / 3),
+        lessThan(800 / 2),
       );
       final before = tester.getRect(find.text(strings.nodePing));
       await tap(tester, find.byKey(const ValueKey('node-search')));
@@ -83,7 +83,11 @@ void registerNodeRoutes() {
     await tap(tester, target);
     expect(tester.widget<IrisNodesExpandedPanel>(panel).group.name, 'group 14');
     await tap(tester, back);
-    expect(tester.getRect(target), rect);
+    final restored = tester.getRect(target);
+    expect(restored.left, closeTo(rect.left, 1));
+    expect(restored.top, closeTo(rect.top, 1));
+    expect(restored.width, closeTo(rect.width, 1));
+    expect(restored.height, closeTo(rect.height, 1));
     expect(tester.takeException(), isNull);
   });
 

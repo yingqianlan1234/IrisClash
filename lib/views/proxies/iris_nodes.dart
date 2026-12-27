@@ -381,7 +381,8 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
               ),
               SliverPrismList(
                 itemCount: groups.length,
-                estimatedItemExtent: 94,
+                // Measured sign height at the reference text size.
+                estimatedItemExtent: MediaQuery.textScalerOf(context).scale(94.7),
                 itemBuilder: (_, i) => DecoratedBox(
                   decoration: BoxDecoration(
                     border: i == 0
