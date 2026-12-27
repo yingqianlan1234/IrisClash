@@ -102,10 +102,7 @@ List<IrisSlot> readSlots(List<String>? saved) {
     final module = _ids[parts.first];
     if (module == null || !seen.add(module)) continue;
     final tier = IrisTier.values.where((t) => t.name == parts.last).firstOrNull;
-    result.add((
-      module: module,
-      tier: module.legacy == null ? tier ?? module.initial : module.initial,
-    ));
+    result.add((module: module, tier: tier ?? module.initial));
   }
   return result;
 }

@@ -1605,6 +1605,8 @@
   "irisCalibrate": "調整",
   "irisCentered": "中央",
   "irisHorizon": "地平線",
+  "irisGlobe": "地球",
+  "irisVisibility": "表示",
   "irisDots": "粒子",
   "irisFog": "霧",
   "irisFull": "詳細",

@@ -381,13 +381,28 @@ class _PrimaryControlAxis extends ConsumerWidget {
       if (level == 'hidden' && scope?.change == null) {
         return const SizedBox.shrink();
       }
-      return Opacity(
-        opacity: level == 'hidden' ? .26 : 1,
-        child: Transform.scale(
-          scale: level == 'compact' ? .83 : 1,
-          child: child,
-        ),
-      );
+      if (level == 'hidden') {
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            Opacity(opacity: .65, child: child),
+            DecoratedBox(
+              decoration: ShapeDecoration(
+                shape: AppShape.sm,
+                color: SurfaceLevel.card.colorOf(scheme),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Text(
+                  context.appLocalizations.irisHidden,
+                  style: AppTextStyle.caption1.of(context, emphasized: true),
+                ),
+              ),
+            ),
+          ],
+        );
+      }
+      return Transform.scale(scale: level == 'compact' ? .83 : 1, child: child);
     }
 
     final limb = layout?.limb == true;

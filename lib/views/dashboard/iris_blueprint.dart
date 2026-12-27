@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 
 import '../iris_motion.dart';
 import 'iris_modules.dart';
+import 'iris_add_tray.dart';
+import 'iris_visibility_panel.dart';
 
 class IrisTool extends StatelessWidget {
   const IrisTool({
@@ -43,7 +45,7 @@ class IrisEditBar extends StatelessWidget {
   const IrisEditBar({
     super.key,
     required this.message,
-
+    required this.adding,
     required this.onCancel,
     required this.onReset,
     required this.onSave,
@@ -51,6 +53,7 @@ class IrisEditBar extends StatelessWidget {
     required this.onImport,
   });
   final String message;
+  final bool adding;
 
   final VoidCallback onCancel, onReset, onSave;
   final VoidCallback? onImport;
@@ -71,25 +74,42 @@ class IrisEditBar extends StatelessWidget {
                 onTap: action,
               ),
             if (onAdd case final toggle?)
-              IrisTool(label: s.add, glyph: AppGlyphs.add, onTap: toggle),
-            const Spacer(),
-            PressRegion(
-              onTap: onSave,
-              child: DecoratedBox(
+              DecoratedBox(
                 decoration: ShapeDecoration(
                   shape: AppShape.sm,
-                  color: context.colorScheme.onSurface,
+                  color: adding ? context.colorScheme.primaryContainer : null,
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 9,
-                  ),
-                  child: Text(
-                    s.done,
-                    style: AppTextStyle.footnote
-                        .of(context, emphasized: true)
-                        .copyWith(color: context.colorScheme.surface),
+                child: IrisTool(
+                  label: s.add,
+                  glyph: AppGlyphs.add,
+                  onTap: toggle,
+                ),
+              ),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: PressRegion(
+                    onTap: onSave,
+                    child: DecoratedBox(
+                      decoration: ShapeDecoration(
+                        shape: AppShape.sm,
+                        color: context.colorScheme.onSurface,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 9,
+                        ),
+                        child: Text(
+                          s.done,
+                          style: AppTextStyle.footnote
+                              .of(context, emphasized: true)
+                              .copyWith(color: context.colorScheme.surface),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -106,102 +126,20 @@ class IrisEditBar extends StatelessWidget {
   }
 }
 
-class IrisTray extends StatelessWidget {
-  const IrisTray({
-    super.key,
-    required this.missing,
-    required this.open,
-    required this.onAdd,
-  });
-  final List<IrisModule> missing;
-  final bool open;
-  final ValueChanged<IrisModule> onAdd;
-  @override
-  Widget build(BuildContext context) {
-    final height = (MediaQuery.sizeOf(context).height * .26).clamp(
-      104.0,
-      220.0,
+double _handleHeight(BuildContext context) =>
+    48 *
+    (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(
+      1.0,
+      double.infinity,
     );
-    return IrisDisclosure(
-      open: open && missing.isNotEmpty,
-      child: SizedBox(
-        height: height,
-        child: ListView(
-          scrollDirection: Axis.horizontal,
-          children: [
-            for (final m in missing)
-              LongPressDraggable<IrisModule>(
-                delay: const Duration(milliseconds: 450),
-                data: m,
-                feedback: _Badge(module: m),
-                child: PressRegion(
-                  onTap: () => onAdd(m),
-                  child: _Badge(module: m, preview: true),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge({required this.module, this.tier, this.preview = false});
-  final bool preview;
-  final IrisTier? tier;
-  final IrisModule module;
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.all(4),
-    padding: const EdgeInsets.all(10),
-    alignment: Alignment.center,
-    decoration: ShapeDecoration(
-      shape: AppShape.sm.copyWith(
-        side: BorderSide(width: 1.5, color: context.colorScheme.onSurface),
-      ),
-      color: context.colorScheme.surface,
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (preview)
-          Flexible(
-            child: FractionallySizedBox(
-              heightFactor: 1,
-              child: Center(
-                child: Container(
-                  width: module.columns * 62,
-                  height: module.initial.height * .55,
-                  decoration: ShapeDecoration(
-                    shape: AppShape.sm.copyWith(
-                      side: BorderSide(color: context.colorScheme.outline),
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(switch (module.initial) {
-                    IrisTier.small => 'S',
-                    IrisTier.medium => 'M',
-                    IrisTier.large => 'L',
-                  }, style: AppTextStyle.caption1.of(context)),
-                ),
-              ),
-            ),
-          ),
-        Text(
-          '${module.id}  ·  ${(tier ?? module.initial).height.toInt()} dp\n${module.label(context)}',
-          style: AppTextStyle.footnote.of(context, emphasized: true),
-        ),
-      ],
-    ),
-  );
-}
 
 class IrisHandle extends StatelessWidget {
   const IrisHandle({
     super.key,
     required this.slot,
+    required this.level,
+    required this.cycle,
+    this.summary,
     required this.index,
     required this.length,
     required this.onMove,
@@ -209,6 +147,9 @@ class IrisHandle extends StatelessWidget {
     required this.onResize,
   });
   final IrisSlot slot;
+  final String level;
+  final VoidCallback cycle;
+  final Widget? summary;
   final int index, length;
   final void Function(IrisModule, int) onMove;
   final VoidCallback onRemove;
@@ -239,12 +180,11 @@ class IrisHandle extends StatelessWidget {
                 action(s.irisUp, () => onMove(slot.module, index - 1)),
               if (index + 1 < length)
                 action(s.irisDown, () => onMove(slot.module, index + 1)),
-              if (slot.module.legacy == null)
-                for (final tier in IrisTier.values)
-                  action(
-                    '${tier.height.toInt()} dp${tier == slot.tier ? " ✓" : ""}',
-                    () => onResize(tier),
-                  ),
+              for (final tier in IrisTier.values)
+                action(
+                  '${tier.height.toInt()} dp${tier == slot.tier ? " ✓" : ""}',
+                  () => onResize(tier),
+                ),
               action(s.remove, onRemove),
             ],
           ),
@@ -273,11 +213,12 @@ class IrisHandle extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Draggable<IrisModule>(
+                    flex: 2,
+                    child: LongPressDraggable<IrisModule>(
                       data: module,
                       feedback: Transform.scale(
                         scale: 1.02,
-                        child: _Badge(module: module, tier: slot.tier),
+                        child: IrisBadge(module: module, tier: slot.tier),
                       ),
                       child: Semantics(
                         button: true,
@@ -285,29 +226,28 @@ class IrisHandle extends StatelessWidget {
                         child: PressRegion(
                           onTap: () => menu(context),
                           child: SizedBox(
-                            height: 48,
+                            height: slot.tier == IrisTier.small
+                                ? double.infinity
+                                : _handleHeight(context),
                             child: Row(
                               children: [
                                 const SizedBox(width: 8),
-                                NeonIcon(
-                                  AppGlyphs.add,
-                                  size: 16,
-                                  color: scheme.onSurface,
-                                ),
-                                const SizedBox(width: 5),
                                 Expanded(
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        '${module.id} · ${slot.tier.height.toInt()}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTextStyle.caption2
-                                            .of(context)
-                                            .toJetBrainsMono,
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          '${module.id} · ${slot.tier.height.toInt()}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTextStyle.caption2
+                                              .of(context)
+                                              .toJetBrainsMono,
+                                        ),
                                       ),
                                       Text(
                                         module.label(context),
@@ -321,11 +261,21 @@ class IrisHandle extends StatelessWidget {
                                     ],
                                   ),
                                 ),
+                                if (summary != null)
+                                  Expanded(
+                                    child: IgnorePointer(child: summary!),
+                                  ),
                               ],
                             ),
                           ),
                         ),
                       ),
+                    ),
+                  ),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: IrisLevel(level: level, onTap: cycle),
                     ),
                   ),
                   IrisTool(
@@ -410,7 +360,15 @@ class _IrisFrameState extends State<IrisFrame> {
             : null,
         shape: AppShape.sm,
       ),
-      child: ClipRSuperellipse(borderRadius: AppRadius.sm, child: widget.child),
+      child: ClipRSuperellipse(
+        borderRadius: AppRadius.sm,
+        child: Padding(
+          padding: EdgeInsets.only(
+            top: widget.controls == null ? 0 : _handleHeight(context),
+          ),
+          child: widget.child,
+        ),
+      ),
     );
     return RawGestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -429,11 +387,7 @@ class _IrisFrameState extends State<IrisFrame> {
         children: [
           AnimatedScale(
             alignment: Alignment.bottomCenter,
-            scale: widget.controls != null
-                ? 0.50
-                : widget.editing
-                ? 0.94
-                : 1,
+            scale: widget.editing && widget.index == 0 ? .94 : 1,
             duration: duration,
             curve: IrisMotion.enter,
             child: IgnorePointer(

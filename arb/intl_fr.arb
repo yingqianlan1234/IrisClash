@@ -1605,6 +1605,8 @@
   "irisCalibrate": "Calibrer",
   "irisCentered": "Centré",
   "irisHorizon": "Horizon",
+  "irisGlobe": "Globe",
+  "irisVisibility": "Visibilité",
   "irisDots": "Points",
   "irisFog": "Brume",
   "irisFull": "Complet",

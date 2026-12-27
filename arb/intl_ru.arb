@@ -1605,6 +1605,8 @@
   "irisCalibrate": "Калибровка",
   "irisCentered": "Центр",
   "irisHorizon": "Горизонт",
+  "irisGlobe": "Глобус",
+  "irisVisibility": "Видимость",
   "irisDots": "Точки",
   "irisFog": "Дымка",
   "irisFull": "Полный",

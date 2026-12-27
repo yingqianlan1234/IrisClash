@@ -1605,6 +1605,8 @@
   "irisCalibrate": "보정",
   "irisCentered": "중앙",
   "irisHorizon": "지평선",
+  "irisGlobe": "지구",
+  "irisVisibility": "표시",
   "irisDots": "점",
   "irisFog": "안개",
   "irisFull": "전체",

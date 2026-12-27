@@ -6,6 +6,7 @@ import 'package:fl_clash/ui/ui.dart' show AppTextStyle;
 import 'package:fl_clash/widgets/active_polling.dart';
 import 'package:flutter/widgets.dart';
 
+import '../iris_motion.dart';
 import 'globe_calibration.dart';
 import 'globe_geometry.dart';
 import 'globe_frames.dart';
@@ -341,6 +342,7 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
           _view!.value = key;
         }
         final calibrating = _change != null;
+        final reading = GlobeScope.of(context)?.reading;
         void start(DragStartDetails details) {
           _turn.stop();
           _coast.stop();
@@ -353,6 +355,7 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
           _lat +=
               dy * ((_lat > 52 && dy > 0 || _lat < -42 && dy < 0) ? .34 : 1);
           _publish();
+          reading?.value = ((_lon + 180) % 360 - 180, _lat);
         }
 
         void cancel() {
@@ -453,7 +456,7 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
           tween: Tween(begin: -.24, end: 0),
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
-              : GlobeMotion.settle,
+              : IrisMotion.expand,
           curve: Curves.easeOut,
           builder: (_, v, child) => Transform.rotate(angle: v, child: child),
           child: CustomPaint(painter: _Ticks(ink)),

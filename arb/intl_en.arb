@@ -1816,6 +1816,8 @@
   "irisCalibrate": "Calibrate",
   "irisCentered": "Centered",
   "irisHorizon": "Horizon",
+  "irisGlobe": "Globe",
+  "irisVisibility": "Visibility",
   "irisDots": "Dots",
   "irisFog": "Fog",
   "irisFull": "Full",

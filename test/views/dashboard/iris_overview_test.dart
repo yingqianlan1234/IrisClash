@@ -581,9 +581,11 @@ void main() {
     final s = currentAppLocalizations;
     await tester.longPressAt(tester.getCenter(find.byType(IrisSpeed)));
     await tester.pumpAndSettle();
-    final from = tester.getCenter(find.textContaining('M02 ·'));
-    final to = tester.getCenter(find.textContaining('M09 ·'));
-    await tester.dragFrom(from, to - from);
+    Offset grip(String id) => tester.getCenter(find.textContaining('$id ·'));
+    final drag = await tester.startGesture(grip('M02'));
+    await tester.pump(const Duration(milliseconds: 600));
+    await drag.moveTo(grip('M09'));
+    await drag.up();
     await tester.pumpAndSettle();
     await tester.tap(find.text(s.done));
     await tester.pumpAndSettle();

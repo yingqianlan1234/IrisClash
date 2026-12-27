@@ -1,0 +1,93 @@
+import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/widgets.dart';
+
+import 'iris_modules.dart';
+
+class IrisAddTray extends StatelessWidget {
+  const IrisAddTray({super.key, required this.missing, required this.onAdd});
+  final List<IrisModule> missing;
+  final ValueChanged<IrisModule> onAdd;
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      scrollDirection: Axis.horizontal,
+      primary: false,
+      children: [
+        for (final m in missing)
+          LongPressDraggable<IrisModule>(
+            delay: const Duration(milliseconds: 450),
+            data: m,
+            feedback: IrisBadge(module: m),
+            child: PressRegion(
+              onTap: () => onAdd(m),
+              child: IrisBadge(module: m, preview: true),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class IrisBadge extends StatelessWidget {
+  const IrisBadge({
+    super.key,
+    required this.module,
+    this.tier,
+    this.preview = false,
+  });
+  final bool preview;
+  final IrisTier? tier;
+  final IrisModule module;
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.all(4),
+    padding: const EdgeInsets.all(10),
+    alignment: Alignment.center,
+    decoration: ShapeDecoration(
+      shape: AppShape.sm.copyWith(
+        side: BorderSide(width: 1.5, color: context.colorScheme.onSurface),
+      ),
+      color: context.colorScheme.surface,
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (preview)
+          Flexible(
+            child: FractionallySizedBox(
+              heightFactor: 1,
+              child: Center(
+                child: Container(
+                  width: module.columns * 62,
+                  height: module.initial.height * .55,
+                  decoration: ShapeDecoration(
+                    shape: AppShape.sm.copyWith(
+                      side: BorderSide(color: context.colorScheme.outline),
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(switch (module.initial) {
+                    IrisTier.small => 'S',
+                    IrisTier.medium => 'M',
+                    IrisTier.large => 'L',
+                  }, style: AppTextStyle.caption1.of(context)),
+                ),
+              ),
+            ),
+          ),
+        Flexible(
+          flex: 2,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '${module.id}  ·  ${(tier ?? module.initial).height.toInt()} dp\n${module.label(context)}',
+              style: AppTextStyle.footnote.of(context, emphasized: true),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
