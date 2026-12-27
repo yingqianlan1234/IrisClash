@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 
+import '../../iris_motion.dart';
 import 'live_status.dart';
 import 'live_status_card.dart';
 
@@ -233,9 +234,12 @@ class LiveStatusListHero extends StatelessWidget {
         return Stack(
           children: [
             IgnorePointer(
-              child: Opacity(opacity: 1 - t, child: summary),
+              child: Opacity(
+                opacity: IrisMotion.phaseOpacity(t),
+                child: summary,
+              ),
             ),
-            Opacity(opacity: t, child: list),
+            Opacity(opacity: IrisMotion.phaseOpacity(1 - t), child: list),
           ],
         );
       },

@@ -4,6 +4,9 @@ import 'package:flutter/widgets.dart';
 import 'package:prism_ui/context.dart';
 
 abstract final class IrisMotion {
+  static double phaseOpacity(double distance) =>
+      (1 - 2 * distance.abs()).clamp(0.0, 1.0);
+
   static const enter = Cubic(.20, .65, .25, 1);
   static const reveal = Cubic(.24, .10, .20, 1);
   static const trace = Cubic(.22, 1, .36, 1);

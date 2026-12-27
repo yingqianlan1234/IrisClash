@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/prism_ui.dart';
 
+import '../../iris_motion.dart';
 import 'live_status.dart';
 
 const liveStatusCardHeight = 300.0;
@@ -135,7 +136,10 @@ class LiveStatusDeckCard extends ConsumerWidget {
           excluding: confirming,
           child: IgnorePointer(
             ignoring: confirming,
-            child: Opacity(opacity: 1 - asked, child: rest),
+            child: Opacity(
+              opacity: IrisMotion.phaseOpacity(asked),
+              child: rest,
+            ),
           ),
         ),
         Positioned.fill(
@@ -143,7 +147,10 @@ class LiveStatusDeckCard extends ConsumerWidget {
             excluding: !confirming,
             child: IgnorePointer(
               ignoring: !confirming,
-              child: Opacity(opacity: asked, child: question),
+              child: Opacity(
+                opacity: IrisMotion.phaseOpacity(1 - asked),
+                child: question,
+              ),
             ),
           ),
         ),
@@ -191,10 +198,7 @@ class LiveStatusDeckCard extends ConsumerWidget {
         : FilledButton(
             onPressed: action.onPressed,
             style: _buttonStyle(action.background, action.foreground),
-            child: AnimatedSwitcher(
-              duration: liveStatusLabelFade,
-              child: Text(action.label, key: ValueKey(action.label)),
-            ),
+            child: Text(action.label, key: ValueKey(action.label)),
           );
     final askButtons = ask == null
         ? null
@@ -231,7 +235,7 @@ class LiveStatusDeckCard extends ConsumerWidget {
                           Expanded(
                             child: ClipRect(
                               child: Opacity(
-                                opacity: 1 - t,
+                                opacity: IrisMotion.phaseOpacity(t),
                                 child: OverflowBox(
                                   alignment: AlignmentDirectional.topStart,
                                   maxHeight: double.infinity,

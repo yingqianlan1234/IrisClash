@@ -7,7 +7,6 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../iris_motion.dart';
 import 'globe_arrival.dart';
 import 'iris_telemetry.dart';
 import 'style.dart';
@@ -65,17 +64,14 @@ class IrisPrimaryExitCard extends StatelessWidget {
                       showBadge: false,
                       style: DashboardText.label(context),
                     ),
-                  IrisSwitcher(
-                    child: Align(
-                      key: ValueKey(exit),
-                      alignment: AlignmentDirectional.centerStart,
-                      child: IrisNameText(
-                        exit,
-                        resolved: exitLabel,
-                        style: AppTextStyle.headline
-                            .of(context, emphasized: true)
-                            .copyWith(color: scheme.onSurface),
-                      ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: IrisNameText(
+                      exit,
+                      resolved: exitLabel,
+                      style: AppTextStyle.headline
+                          .of(context, emphasized: true)
+                          .copyWith(color: scheme.onSurface),
                     ),
                   ),
                 ],

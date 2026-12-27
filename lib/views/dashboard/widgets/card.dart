@@ -626,32 +626,29 @@ class DashboardSwitchRow extends StatelessWidget {
         spacing: _gap,
         children: [
           if (showIcon)
-            AnimatedSwitcher(
-              duration: context.motionDuration(commonDuration),
-              child: value
-                  ? ShapeBadge(
-                      key: const ValueKey(true),
-                      shape: MaterialShapes.cookie6Sided,
-                      color: colorScheme.primary,
-                      size: iconSize,
-                      child: GlyphIcon(
-                        glyph,
-                        size: glyphSize,
-                        color: colorScheme.onPrimary,
-                      ),
-                    )
-                  : ShapeBadge(
-                      key: const ValueKey(false),
-                      shape: MaterialShapes.circle,
-                      color: colors.card,
-                      size: iconSize,
-                      child: GlyphIcon(
-                        glyph,
-                        size: glyphSize,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+            value
+                ? ShapeBadge(
+                    key: const ValueKey(true),
+                    shape: MaterialShapes.cookie6Sided,
+                    color: colorScheme.primary,
+                    size: iconSize,
+                    child: GlyphIcon(
+                      glyph,
+                      size: glyphSize,
+                      color: colorScheme.onPrimary,
                     ),
-            ),
+                  )
+                : ShapeBadge(
+                    key: const ValueKey(false),
+                    shape: MaterialShapes.circle,
+                    color: colors.card,
+                    size: iconSize,
+                    child: GlyphIcon(
+                      glyph,
+                      size: glyphSize,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
