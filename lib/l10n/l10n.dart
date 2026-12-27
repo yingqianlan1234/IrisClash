@@ -9911,6 +9911,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Singapore'**
   String get nodeSingapore;
+
+  /// No description provided for @aiAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'问 AI'**
+  String get aiAsk;
+
+  /// No description provided for @aiCode.
+  ///
+  /// In en, this message translates to:
+  /// **'输入激活码'**
+  String get aiCode;
+
+  /// No description provided for @aiActivate.
+  ///
+  /// In en, this message translates to:
+  /// **'开通助手'**
+  String get aiActivate;
+
+  /// No description provided for @aiQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'今日已用'**
+  String get aiQuota;
+
+  /// No description provided for @aiPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'说说哪里连不上，或想怎么走'**
+  String get aiPrompt;
+
+  /// No description provided for @aiScope.
+  ///
+  /// In en, this message translates to:
+  /// **'默认只看选中的连接。要看当前列表，请点「分析列表」。'**
+  String get aiScope;
+
+  /// No description provided for @aiList.
+  ///
+  /// In en, this message translates to:
+  /// **'分析列表'**
+  String get aiList;
+
+  /// No description provided for @aiSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'取消分析列表'**
+  String get aiSingle;
+
+  /// No description provided for @aiPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'查看发送内容'**
+  String get aiPreview;
+
+  /// No description provided for @aiRecipient.
+  ///
+  /// In en, this message translates to:
+  /// **'接收方为东京网关 + 学校 DeepSeek API'**
+  String get aiRecipient;
+
+  /// No description provided for @aiCount.
+  ///
+  /// In en, this message translates to:
+  /// **'本次连接条数（列表最多取前 10 条）'**
+  String get aiCount;
+
+  /// No description provided for @aiSend.
+  ///
+  /// In en, this message translates to:
+  /// **'发送'**
+  String get aiSend;
+
+  /// No description provided for @aiCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'取消'**
+  String get aiCancel;
+
+  /// No description provided for @aiDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'技术细节'**
+  String get aiDetails;
+
+  /// No description provided for @aiConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'确认写入'**
+  String get aiConfirm;
+
+  /// No description provided for @aiBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'原来的走法'**
+  String get aiBefore;
+
+  /// No description provided for @aiAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'改后的走法'**
+  String get aiAfter;
+
+  /// No description provided for @aiPriority.
+  ///
+  /// In en, this message translates to:
+  /// **'走法安排按从前往后依次判断，这个地址优先按下面的位置走'**
+  String get aiPriority;
+
+  /// No description provided for @aiImpact.
+  ///
+  /// In en, this message translates to:
+  /// **'只影响当前配置下访问这个完整地址的新连接，其他地址照旧。'**
+  String get aiImpact;
+
+  /// No description provided for @aiUndoAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'想恢复，到当前配置的附加规则里移除这条新安排。'**
+  String get aiUndoAdd;
+
+  /// No description provided for @aiUndoEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'想恢复，到当前配置的规则列表把这条安排改回原来的走法。'**
+  String get aiUndoEdit;
+
+  /// No description provided for @aiSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'已保存并核对顺序。请用新连接核实实际走法。可以预览并发送回执，让助手确认。'**
+  String get aiSaved;
+
+  /// No description provided for @aiReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'预览回执'**
+  String get aiReceipt;
+
+  /// No description provided for @aiMalformed.
+  ///
+  /// In en, this message translates to:
+  /// **'没能生成草案，下面是原始回复。'**
+  String get aiMalformed;
+
+  /// No description provided for @aiMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'没找到这个激活码，请检查后重试。'**
+  String get aiMissing;
+
+  /// No description provided for @aiRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'激活码已过期或被停用。'**
+  String get aiRevoked;
+
+  /// No description provided for @aiRedeemed.
+  ///
+  /// In en, this message translates to:
+  /// **'这个激活码已经用过了。'**
+  String get aiRedeemed;
+
+  /// No description provided for @aiInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'通行证已失效，请重新输入激活码。'**
+  String get aiInvalid;
+
+  /// No description provided for @aiLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'今天的额度可能已用完，北京时间次日零点重置。如果只是操作太频繁，请稍后再试。'**
+  String get aiLimited;
+
+  /// No description provided for @aiUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'助手服务还没开通（网关未配置），请稍后再试。'**
+  String get aiUnavailable;
+
+  /// No description provided for @aiUpstream.
+  ///
+  /// In en, this message translates to:
+  /// **'学校服务暂时没有正常回复，请稍后再试。'**
+  String get aiUpstream;
+
+  /// No description provided for @aiNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'连接助手失败，请检查网络或稍后再试。'**
+  String get aiNetwork;
+
+  /// No description provided for @aiSensitive.
+  ///
+  /// In en, this message translates to:
+  /// **'内容可能含有网址、账号或凭据，请删掉再发送。'**
+  String get aiSensitive;
+
+  /// No description provided for @aiStale.
+  ///
+  /// In en, this message translates to:
+  /// **'配置或走法安排有变化，请重新取样并预览。'**
+  String get aiStale;
+
+  /// No description provided for @aiDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'已经有相同的走法安排了，不需要再写。'**
+  String get aiDuplicate;
+
+  /// No description provided for @aiShadow.
+  ///
+  /// In en, this message translates to:
+  /// **'这个地址已有其他安排，或前面的安排可能先起作用。请先在规则列表里核对。'**
+  String get aiShadow;
+
+  /// No description provided for @aiUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'无法核实这条安排。请选中相关连接，仅修改当前配置里这个地址的走法。'**
+  String get aiUnsupported;
+
+  /// No description provided for @aiUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'无法核实保存结果，请手动查看走法安排，不会自动重试。'**
+  String get aiUnverified;
+
+  /// No description provided for @aiStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'无法保存通行证，请检查本机存储。'**
+  String get aiStorage;
+
+  /// No description provided for @aiExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'确认已过期，请重新预览。'**
+  String get aiExpired;
+
+  /// No description provided for @aiDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'直接连接'**
+  String get aiDirect;
+
+  /// No description provided for @aiDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'沿用原来的安排'**
+  String get aiDefault;
+
+  /// No description provided for @aiWait.
+  ///
+  /// In en, this message translates to:
+  /// **'正在处理，请稍候…'**
+  String get aiWait;
 }
 
 class _AppLocalizationsDelegate

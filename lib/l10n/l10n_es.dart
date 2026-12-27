@@ -5685,4 +5685,133 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get nodeSingapore => 'Singapur';
+
+  @override
+  String get aiAsk => '问 AI';
+
+  @override
+  String get aiCode => '输入激活码';
+
+  @override
+  String get aiActivate => '开通助手';
+
+  @override
+  String get aiQuota => '今日已用';
+
+  @override
+  String get aiPrompt => '说说哪里连不上，或想怎么走';
+
+  @override
+  String get aiScope => '默认只看选中的连接。要看当前列表，请点「分析列表」。';
+
+  @override
+  String get aiList => '分析列表';
+
+  @override
+  String get aiSingle => '取消分析列表';
+
+  @override
+  String get aiPreview => '查看发送内容';
+
+  @override
+  String get aiRecipient => '接收方为东京网关 + 学校 DeepSeek API';
+
+  @override
+  String get aiCount => '本次连接条数（列表最多取前 10 条）';
+
+  @override
+  String get aiSend => '发送';
+
+  @override
+  String get aiCancel => '取消';
+
+  @override
+  String get aiDetails => '技术细节';
+
+  @override
+  String get aiConfirm => '确认写入';
+
+  @override
+  String get aiBefore => '原来的走法';
+
+  @override
+  String get aiAfter => '改后的走法';
+
+  @override
+  String get aiPriority => '走法安排按从前往后依次判断，这个地址优先按下面的位置走';
+
+  @override
+  String get aiImpact => '只影响当前配置下访问这个完整地址的新连接，其他地址照旧。';
+
+  @override
+  String get aiUndoAdd => '想恢复，到当前配置的附加规则里移除这条新安排。';
+
+  @override
+  String get aiUndoEdit => '想恢复，到当前配置的规则列表把这条安排改回原来的走法。';
+
+  @override
+  String get aiSaved => '已保存并核对顺序。请用新连接核实实际走法。可以预览并发送回执，让助手确认。';
+
+  @override
+  String get aiReceipt => '预览回执';
+
+  @override
+  String get aiMalformed => '没能生成草案，下面是原始回复。';
+
+  @override
+  String get aiMissing => '没找到这个激活码，请检查后重试。';
+
+  @override
+  String get aiRevoked => '激活码已过期或被停用。';
+
+  @override
+  String get aiRedeemed => '这个激活码已经用过了。';
+
+  @override
+  String get aiInvalid => '通行证已失效，请重新输入激活码。';
+
+  @override
+  String get aiLimited => '今天的额度可能已用完，北京时间次日零点重置。如果只是操作太频繁，请稍后再试。';
+
+  @override
+  String get aiUnavailable => '助手服务还没开通（网关未配置），请稍后再试。';
+
+  @override
+  String get aiUpstream => '学校服务暂时没有正常回复，请稍后再试。';
+
+  @override
+  String get aiNetwork => '连接助手失败，请检查网络或稍后再试。';
+
+  @override
+  String get aiSensitive => '内容可能含有网址、账号或凭据，请删掉再发送。';
+
+  @override
+  String get aiStale => '配置或走法安排有变化，请重新取样并预览。';
+
+  @override
+  String get aiDuplicate => '已经有相同的走法安排了，不需要再写。';
+
+  @override
+  String get aiShadow => '这个地址已有其他安排，或前面的安排可能先起作用。请先在规则列表里核对。';
+
+  @override
+  String get aiUnsupported => '无法核实这条安排。请选中相关连接，仅修改当前配置里这个地址的走法。';
+
+  @override
+  String get aiUnverified => '无法核实保存结果，请手动查看走法安排，不会自动重试。';
+
+  @override
+  String get aiStorage => '无法保存通行证，请检查本机存储。';
+
+  @override
+  String get aiExpired => '确认已过期，请重新预览。';
+
+  @override
+  String get aiDirect => '直接连接';
+
+  @override
+  String get aiDefault => '沿用原来的安排';
+
+  @override
+  String get aiWait => '正在处理，请稍候…';
 }
