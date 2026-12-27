@@ -258,6 +258,12 @@ class _FocusHandOffState extends State<_FocusHandOff> {
   );
 }
 
+Widget _fillLayout(Widget? current, List<Widget> previous) => Stack(
+  alignment: Alignment.center,
+  fit: StackFit.expand,
+  children: [...previous, ?current],
+);
+
 /// The top status's glyph and one number: an update's progress, or how many
 /// statuses there are beside others; the cards say the rest. It is one button
 /// for every status, easing between their looks.
@@ -321,9 +327,13 @@ class _LiveStatusPill extends StatelessWidget {
                     children: [
                       SizedBox.square(
                         dimension: glyphSize,
-                        child: KeyedSubtree(
-                          key: ValueKey((label, glyph.runtimeType)),
-                          child: glyph,
+                        child: AnimatedSwitcher(
+                          duration: duration,
+                          layoutBuilder: _fillLayout,
+                          child: KeyedSubtree(
+                            key: ValueKey((label, glyph.runtimeType)),
+                            child: glyph,
+                          ),
                         ),
                       ),
                       if (shown != null)
@@ -337,9 +347,13 @@ class _LiveStatusPill extends StatelessWidget {
         ),
         Positioned.fill(
           child: IgnorePointer(
-            child: KeyedSubtree(
-              key: ValueKey(badge == null ? null : label),
-              child: badge ?? const SizedBox.shrink(),
+            child: AnimatedSwitcher(
+              duration: duration,
+              layoutBuilder: _fillLayout,
+              child: KeyedSubtree(
+                key: ValueKey(badge == null ? null : label),
+                child: badge ?? const SizedBox.shrink(),
+              ),
             ),
           ),
         ),
