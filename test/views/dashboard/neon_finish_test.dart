@@ -98,7 +98,7 @@ void main() {
   });
 
   testWidgets(
-    'Android saver freezes the globe and restores configured density',
+    'Android saver freezes the globe and keeps configured density',
     (tester) async {
       const channel = EventChannel('$packageName/battery/saver');
       final messenger =
@@ -146,13 +146,16 @@ void main() {
       await tester.pump();
       GlobeTexture globe() =>
           tester.widget<GlobeTexture>(find.byType(GlobeTexture));
-      expect(globe().texture.density, GlobeDensity.sparse);
+      bool light() => tester.widget<GlobeScope>(find.byType(GlobeScope)).light;
+      expect(light(), isTrue);
+      expect(globe().texture.density, GlobeDensity.standard);
       final longitude = globe().view.value.longitude;
       await tester.pump(const Duration(seconds: 4));
       expect(globe().view.value.longitude, longitude);
       events.success(false);
       await tester.pump();
       await tester.pump();
+      expect(light(), isFalse);
       expect(globe().texture.density, GlobeDensity.standard);
       var signals = 0;
       final orbit = tester

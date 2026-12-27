@@ -80,7 +80,7 @@ class GlobeTexture extends StatefulWidget {
     required this.view,
     this.opacity = 1,
   });
-  static const maxPixels = 720;
+  static const maxPixels = 4096;
   final GlobeKey texture;
   final ValueNotifier<GlobeKey> view;
   final double opacity;
@@ -167,13 +167,11 @@ class _Dots extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final frame = ready;
     final key = view.value;
-    // After a drag the previous frame is the live projection, not the pre-drag bake.
-    if (frame != null && key == texture && (!dots.live || frame.key == key)) {
-      dots.live = false;
+    if (frame != null) {
       final paint = Paint()
         ..color = const Color(0xffffffff).withValues(alpha: opacity)
         ..filterQuality = FilterQuality.low;
-      for (final image in [frame.bloom, frame.sharp]) {
+      void layer(ui.Image image) {
         canvas.drawImageRect(
           image,
           Offset.zero & Size.square(image.width.toDouble()),
@@ -181,7 +179,13 @@ class _Dots extends CustomPainter {
           paint,
         );
       }
-      return;
+
+      layer(frame.bloom);
+      if (key == texture && (!dots.live || frame.key == key)) {
+        dots.live = false;
+        layer(frame.sharp);
+        return;
+      }
     }
     canvas.save();
     canvas.scale(size.width / 390);

@@ -37,13 +37,17 @@ class _Trace extends Fake implements Canvas {
 
 const _tick = Duration(milliseconds: 8);
 
-Widget _scene(String region, {int delay = 30}) => Directionality(
+Widget _scene(
+  String region, {
+  int delay = 30,
+  double side = 320,
+}) => Directionality(
   textDirection: TextDirection.ltr,
   child: MediaQuery(
     data: const MediaQueryData(devicePixelRatio: 4),
     child: Center(
       child: SizedBox.square(
-        dimension: 320,
+        dimension: side,
         child: GlobeScene(
           active: true,
           mode: Mode.rule,
@@ -65,7 +69,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     final dots = find.byType(GlobeTexture);
-    expect(tester.widget<GlobeTexture>(dots).texture.pixels, 720);
+    expect(tester.widget<GlobeTexture>(dots).texture.pixels, 1280);
     expect(
       find.ancestor(of: dots, matching: find.byType(Opacity)),
       findsNothing,
@@ -96,6 +100,19 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('resizing updates the physical texture size', (tester) async {
+    await tester.pumpWidget(_scene('SG'));
+    GlobeTexture globe() =>
+        tester.widget<GlobeTexture>(find.byType(GlobeTexture));
+    final view = globe().view;
+    expect(view.value.pixels, 1280);
+    await tester.pumpWidget(_scene('SG', side: 350));
+    expect(globe().view, same(view));
+    expect(globe().texture.pixels, 1400);
+    expect(view.value.pixels, 1400);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('turn, drag and coast publish every changed camera', (
     tester,
   ) async {
@@ -111,6 +128,8 @@ void main() {
       for (var i = 0; i < 4; i++) {
         move?.call();
         await tester.pump(_tick);
+        expect(view.value.density, GlobeDensity.standard);
+        expect(view.value.pixels, 1280);
       }
       expect(updates, 4);
     }
@@ -209,8 +228,8 @@ void main() {
   testWidgets(
     'dots draw immediately and keep the previous pair until replacement',
     (tester) async {
-      GlobeKey key(int pixels) => (
-        longitude: 108,
+      GlobeKey key(int pixels, {double longitude = 108}) => (
+        longitude: longitude,
         latitude: 16,
         density: GlobeDensity.sparse,
         pixels: pixels,
@@ -249,8 +268,15 @@ void main() {
       expect(first.buffers, isNotEmpty);
       expect(first.alphas, everyElement(lessThanOrEqualTo(.45)));
       expect(paint().buffers, first.buffers);
-      final old = await baked(720);
-      expect(old.map((image) => image.width), [192, 720]);
+      final old = await baked(1024);
+      expect(old.map((image) => image.width), [192, 1024]);
+      view.value = key(1024, longitude: 109);
+      final moving = paint();
+      expect(moving.images, [old.first]);
+      expect(moving.alphas.first, closeTo(.5, .005));
+      expect(moving.buffers, isNotEmpty);
+      view.value = key(1024);
+      expect(paint().images, old);
       view.value = key(320);
       await tester.pumpWidget(texture());
       expect(paint().images, old);

@@ -224,9 +224,7 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
   GlobeKey _key(int pixels, int ink) => (
     longitude: _lon,
     latitude: _lat,
-    density: _light || _drag || _turn.isAnimating || _coast.isAnimating
-        ? GlobeDensity.sparse
-        : GlobeDensity.values[(_layout!.dotDensity - 1).clamp(0, 2)],
+    density: GlobeDensity.values[(_layout!.dotDensity - 1).clamp(0, 2)],
     pixels: pixels,
     ink: ink,
   );
