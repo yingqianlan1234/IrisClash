@@ -132,7 +132,7 @@ void main() {
                     child: GlobeScene(
                       active: true,
                       mode: Mode.rule,
-                      region: null,
+                      region: 'SG',
                       delay: null,
                       ink: Color(0xffffffff),
                     ),
@@ -154,8 +154,15 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(globe().texture.density, GlobeDensity.standard);
+      var signals = 0;
+      final orbit = tester
+          .widget<CustomPaint>(find.byKey(const ValueKey(GlobeLink.normal)))
+          .painter!;
+      void count() => signals++;
+      orbit.addListener(count);
       await tester.pump(const Duration(seconds: 4));
-      expect(globe().drift.value, greaterThan(0));
+      expect(signals, greaterThan(0));
+      orbit.removeListener(count);
       expect(globeLightMode(4, false), isTrue);
       expect(globeLightMode(8, null), isFalse);
       await tester.pumpWidget(const SizedBox.shrink());

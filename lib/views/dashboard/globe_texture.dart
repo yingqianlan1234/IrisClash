@@ -3,7 +3,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 
 import 'globe_geometry.dart';
-import 'globe_frames.dart';
 
 void paintGlobe(Canvas canvas, GlobeKey key) {
   final view = GlobeView(key.longitude, key.latitude);
@@ -56,29 +55,19 @@ ui.Image _finish(ui.PictureRecorder recorder, int pixels) {
 }
 
 class GlobeTexture extends StatefulWidget {
-  const GlobeTexture({
-    super.key,
-    required this.texture,
-    required this.view,
-    required this.breath,
-    required this.drift,
-  });
+  const GlobeTexture({super.key, required this.texture, required this.view});
   final GlobeKey texture;
   final ValueNotifier<GlobeKey> view;
-  final Animation<double> breath, drift;
-
   @override
   State<GlobeTexture> createState() => _GlobeTextureState();
 }
 
 class _GlobeTextureState extends State<GlobeTexture> {
   late ui.Image _sharp, _bloom;
-  late GlobeFrames _frames;
 
   @override
   void initState() {
     super.initState();
-    _frames = GlobeFrames([widget.drift, widget.breath]);
     _create();
   }
 
@@ -95,10 +84,6 @@ class _GlobeTextureState extends State<GlobeTexture> {
   @override
   void didUpdateWidget(GlobeTexture oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.drift != widget.drift || oldWidget.breath != widget.breath) {
-      _frames.dispose();
-      _frames = GlobeFrames([widget.drift, widget.breath]);
-    }
     if (oldWidget.texture != widget.texture) {
       _release();
       _create();
@@ -107,36 +92,30 @@ class _GlobeTextureState extends State<GlobeTexture> {
 
   @override
   void dispose() {
-    _frames.dispose();
     _release();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      RepaintBoundary(
-        child: CustomPaint(
-          painter: _Bloom(_frames, _bloom, widget.breath, widget.drift),
-        ),
-      ),
-      RepaintBoundary(
-        child: CustomPaint(painter: _Dots(widget.texture, widget.view, _sharp)),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _Dots(widget.texture, widget.view, _sharp, _bloom));
 }
 
 class _Dots extends CustomPainter {
-  _Dots(this.texture, this.view, this.image) : super(repaint: view);
+  _Dots(this.texture, this.view, this.image, this.bloom) : super(repaint: view);
   final GlobeKey texture;
   final ValueNotifier<GlobeKey> view;
-  final ui.Image image;
+  final ui.Image image, bloom;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (view.value == texture) {
+      canvas.drawImageRect(
+        bloom,
+        Offset.zero & Size.square(bloom.width.toDouble()),
+        Offset.zero & size,
+        Paint()..filterQuality = FilterQuality.low,
+      );
       canvas.drawImageRect(
         image,
         Offset.zero & Size.square(image.width.toDouble()),
@@ -154,34 +133,6 @@ class _Dots extends CustomPainter {
   @override
   bool shouldRepaint(_Dots oldDelegate) =>
       oldDelegate.image != image || oldDelegate.view != view;
-}
-
-class _Bloom extends CustomPainter {
-  _Bloom(GlobeFrames frames, this.image, this.breath, this.drift)
-    : super(repaint: frames);
-  final ui.Image image;
-  final Animation<double> breath, drift;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final scale = 1 + .045 * breath.value;
-    final center =
-        size.center(Offset.zero) +
-        Offset(.018, -.012) * (size.width * drift.value);
-    canvas.drawImageRect(
-      image,
-      Offset.zero & Size.square(image.width.toDouble()),
-      Rect.fromCenter(
-        center: center,
-        width: size.width * scale,
-        height: size.height * scale,
-      ),
-      Paint()..filterQuality = FilterQuality.low,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_Bloom old) =>
-      old.image != image || old.breath != breath || old.drift != drift;
 }
 
 class GlobeFog extends StatefulWidget {

@@ -40,16 +40,121 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     final globe = tester.widget<GlobeTexture>(find.byType(GlobeTexture));
     final key = globe.texture;
-    final drift = globe.drift.value;
+    var signals = 0;
+    final orbit = tester
+        .widget<CustomPaint>(find.byKey(const ValueKey(GlobeLink.normal)))
+        .painter!;
+    void count() => signals++;
+    orbit.addListener(count);
     await tester.pump(const Duration(seconds: 5));
     expect(globe.view.value, key);
-    expect(globe.drift.value, isNot(drift));
+    expect(signals, greaterThan(0));
     await tester.pumpWidget(scene(false));
-    expect(globe.drift.isAnimating, isFalse);
+    signals = 0;
+    await tester.pump(const Duration(seconds: 1));
+    expect(signals, 0);
     await tester.pumpWidget(scene(true));
-    expect(globe.drift.isAnimating, isTrue);
+    await tester.pump();
+    signals = 0;
+    await tester.pump(const Duration(seconds: 1));
+    expect(signals, greaterThan(0));
+    orbit.removeListener(count);
     await tester.pumpWidget(const SizedBox.shrink());
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a vertical drag carries both layers and suspends orbit paints', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: MediaQueryData(),
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                SizedBox.square(
+                  dimension: 320,
+                  child: GlobeScene(
+                    active: true,
+                    mode: Mode.rule,
+                    region: 'SG',
+                    delay: 40,
+                    ink: Color(0xffffffff),
+                  ),
+                ),
+                SizedBox(height: 900),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    final dots = find.byType(GlobeTexture);
+    final layer = find.byKey(const ValueKey(GlobeLink.normal));
+    final before = tester.getTopLeft(dots);
+    final camera = tester.widget<GlobeTexture>(dots).view;
+    final key = camera.value;
+    final drag = await tester.startGesture(tester.getCenter(dots));
+    await drag.moveBy(const Offset(0, -50));
+    await tester.pump();
+    await drag.moveBy(const Offset(0, -60));
+    await tester.pump();
+    expect(tester.getTopLeft(dots).dy, lessThan(before.dy));
+    expect(tester.getRect(layer), tester.getRect(dots));
+    expect(camera.value, key);
+    var signals = 0;
+    final orbit = tester
+        .widget<CustomPaint>(find.byKey(const ValueKey(GlobeLink.normal)))
+        .painter!;
+    void count() => signals++;
+    orbit.addListener(count);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(signals, 0);
+    orbit.removeListener(count);
+    await drag.up();
+    await tester.pump();
+    expect(TickerMode.valuesOf(tester.element(dots)).enabled, isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('no idle orbit repaint without a destination', (tester) async {
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: MediaQueryData(),
+          child: Center(
+            child: SizedBox.square(
+              dimension: 240,
+              child: GlobeScene(
+                active: true,
+                mode: Mode.rule,
+                region: null,
+                delay: null,
+                ink: Color(0xffffffff),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final globe = tester.widget<GlobeTexture>(find.byType(GlobeTexture));
+    final orbit = tester
+        .widget<CustomPaint>(find.byKey(const ValueKey(GlobeLink.normal)))
+        .painter!;
+    var signals = 0;
+    void count() => signals++;
+    orbit.addListener(count);
+    await tester.pump(const Duration(seconds: 4));
+    expect(signals, 0);
+    expect(globe.view.value, globe.texture);
+    orbit.removeListener(count);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('several high refresh ticks share one repaint signal', (

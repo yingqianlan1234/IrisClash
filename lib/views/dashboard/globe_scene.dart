@@ -31,7 +31,6 @@ abstract final class GlobeMotion {
   static const turn = Duration(milliseconds: 320);
   static const lock = Duration(milliseconds: 520);
   static const ripple = Duration(milliseconds: 540);
-  static const drift = Duration(milliseconds: 5750);
   static const frameMicros = GlobeFrames.interval;
   static const grow = Duration(milliseconds: 520);
   static const retreat = Duration(milliseconds: 420);
@@ -41,7 +40,7 @@ abstract final class GlobeMotion {
   static const slowDelay = 300;
 }
 
-class GlobeScene extends StatefulWidget {
+class GlobeScene extends StatelessWidget {
   const GlobeScene({
     super.key,
     required this.active,
@@ -62,10 +61,27 @@ class GlobeScene extends StatefulWidget {
   final Color? surface;
   final Color ink;
   @override
-  State<GlobeScene> createState() => _SceneState();
+  Widget build(BuildContext context) {
+    final scroll = Scrollable.maybeOf(context, axis: Axis.vertical);
+    final scene = RepaintBoundary(child: _Scene(this));
+    if (scroll == null) return scene;
+    return ValueListenableBuilder<bool>(
+      valueListenable: scroll.position.isScrollingNotifier,
+      builder: (_, scrolling, child) =>
+          TickerMode(enabled: !scrolling, child: child!),
+      child: scene,
+    );
+  }
 }
 
-class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
+class _Scene extends StatefulWidget {
+  const _Scene(this.data);
+  final GlobeScene data;
+  @override
+  State<_Scene> createState() => _SceneState();
+}
+
+class _SceneState extends State<_Scene> with TickerProviderStateMixin {
   late final _ripple = AnimationController(
     vsync: this,
     duration: GlobeMotion.ripple,
@@ -80,10 +96,6 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
     duration: GlobeMotion.lock,
     value: 1,
   );
-  late final _drift = AnimationController(
-    vsync: this,
-    duration: GlobeMotion.drift,
-  );
   double _turnLon = 0, _turnLat = 0, _deltaLon = 0, _deltaLat = 0;
   int _sampleTime = 0;
   late final _flow = AnimationController(vsync: this);
@@ -92,7 +104,6 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
     duration: GlobeMotion.grow,
     reverseDuration: GlobeMotion.retreat,
   );
-  late final _breath = AnimationController(vsync: this);
   late final _coast = AnimationController(
     vsync: this,
     duration: GlobeMotion.coast,
@@ -101,18 +112,25 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
   bool _light = false;
   bool _still = true, _drag = false;
   double _lon = 108, _lat = 16, _velocity = 0, _start = 0, _from = 0;
-  late final _frames = GlobeFrames([_progress, _lock, _ripple, _flow]);
+  late final _frames = GlobeFrames([
+    _progress,
+    _lock,
+    _ripple,
+    _flow,
+  ], intervalMicros: 1000000 ~/ 20);
   ValueNotifier<GlobeKey>? _view;
   late GlobeKey _texture;
   IrisGlobeLayout? _layout;
   ValueChanged<IrisGlobeLayout>? _change;
   bool _refresh = true;
   String? _region;
-  bool get _direct => widget.mode == Mode.direct;
-  bool get _global => widget.mode == Mode.global;
-  bool get _slow => !_direct && (widget.delay ?? 0) >= GlobeMotion.slowDelay;
-  bool get _seeking => widget.active && widget.link != GlobeLink.normal;
-  bool get _moving => widget.active && !_still && !_light;
+  bool get _direct => widget.data.mode == Mode.direct;
+  bool get _global => widget.data.mode == Mode.global;
+  bool get _slow =>
+      !_direct && (widget.data.delay ?? 0) >= GlobeMotion.slowDelay;
+  bool get _seeking =>
+      widget.data.active && widget.data.link != GlobeLink.normal;
+  bool get _moving => widget.data.active && !_still && !_light;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -143,29 +161,29 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
   }
 
   @override
-  void didUpdateWidget(GlobeScene oldWidget) {
+  void didUpdateWidget(_Scene oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.active != oldWidget.active && !_still && !_light) {
+    if (widget.data.active != oldWidget.data.active && !_still && !_light) {
       _ripple.forward(from: 0);
       _progress.reverseDuration = CoreMotion.disconnect;
     }
-    if (widget.link != oldWidget.link ||
-        widget.active != oldWidget.active ||
-        widget.region != oldWidget.region ||
-        widget.mode != oldWidget.mode ||
-        widget.delay != oldWidget.delay) {
+    if (widget.data.link != oldWidget.data.link ||
+        widget.data.active != oldWidget.data.active ||
+        widget.data.region != oldWidget.data.region ||
+        widget.data.mode != oldWidget.data.mode ||
+        widget.data.delay != oldWidget.data.delay) {
       _sync();
     }
   }
 
   void _sync() {
-    if (widget.active &&
+    if (widget.data.active &&
         !_direct &&
-        widget.region != _region &&
-        !(_seeking && widget.region == null)) {
+        widget.data.region != _region &&
+        !(_seeking && widget.data.region == null)) {
       _refresh = true;
       _progress.value = 0;
-      _region = widget.region;
+      _region = widget.data.region;
       _turn.stop();
       if (_change == null && !_drag && irisCountries.containsKey(_region)) {
         final (lon, lat) = orbitFocus(_region!);
@@ -186,7 +204,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
         }
       }
     }
-    final show = widget.active && !_direct;
+    final show = widget.data.active && !_direct;
     if (_still || _light) _ripple.value = 1;
     if (!show || _still || _light) {
       if (_turn.isAnimating || _coast.isAnimating) _refresh = true;
@@ -208,8 +226,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
     } else {
       _progress.reverse();
     }
-    if (_moving) {
-      if (!_drift.isAnimating) _drift.repeat(reverse: true);
+    if (_moving && (_seeking || (show && irisCountries.containsKey(_region)))) {
       _flow.repeat(
         period: Duration(
           milliseconds: _slow
@@ -219,20 +236,8 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
               : 2560,
         ),
       );
-      _breath.repeat(
-        reverse: true,
-        period: Duration(
-          milliseconds: _slow
-              ? 6750
-              : _global
-              ? 3700
-              : 4800,
-        ),
-      );
     } else {
-      _drift.value = 0;
-      _flow.value = 0;
-      _breath.value = 0;
+      _flow.stop();
     }
   }
 
@@ -308,20 +313,18 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
     _ripple.dispose();
     _turn.dispose();
     _lock.dispose();
-    _drift.dispose();
     _flow.dispose();
     _coast.dispose();
     _progress.dispose();
-    _breath.dispose();
     _view?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final dark = widget.ink.computeLuminance() > .5;
-    final ink = widget.ink;
-    final accent = _direct || !widget.active
+    final dark = widget.data.ink.computeLuminance() > .5;
+    final ink = widget.data.ink;
+    final accent = _direct || !widget.data.active
         ? ink
         : Color.lerp(
             ink,
@@ -332,7 +335,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
       builder: (context, box) {
         final size = box.biggest.shortestSide;
         final horizon = HorizonGeometry(box.biggest);
-        final route = globeRoute(widget.region, _global);
+        final route = globeRoute(widget.data.region, _global);
         if (size <= 0) return const SizedBox.shrink();
         final key = _key(
           (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
@@ -351,6 +354,27 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
           _view ??= ValueNotifier(key);
           _view!.value = key;
         }
+        final calibrating = _change != null;
+        void start(DragStartDetails details) {
+          _turn.stop();
+          _coast.stop();
+          _drag = true;
+        }
+
+        void rotate(DragUpdateDetails details) {
+          _lon -= details.delta.dx * 120 / size;
+          final dy = details.delta.dy * 120 / size;
+          _lat +=
+              dy * ((_lat > 52 && dy > 0 || _lat < -42 && dy < 0) ? .34 : 1);
+          _publish();
+        }
+
+        void cancel() {
+          if (_drag) _end(0);
+        }
+
+        void end(DragEndDetails details) =>
+            _end(-details.velocity.pixelsPerSecond.dx * 120 / size);
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -366,28 +390,18 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
                     dimension: size,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onPanStart: (_) {
-                        _turn.stop();
-                        _coast.stop();
-                        _drag = true;
-                      },
-                      onPanUpdate: (d) {
-                        _lon -= d.delta.dx * 120 / size;
-                        final dy = d.delta.dy * 120 / size;
-                        _lat +=
-                            dy *
-                            ((_lat > 52 && dy > 0 || _lat < -42 && dy < 0)
-                                ? .34
-                                : 1);
-                        _publish();
-                      },
-                      onPanCancel: () => _end(0),
-                      onPanEnd: (d) =>
-                          _end(-d.velocity.pixelsPerSecond.dx * 120 / size),
+                      onPanStart: calibrating ? start : null,
+                      onPanUpdate: calibrating ? rotate : null,
+                      onPanCancel: calibrating ? cancel : null,
+                      onPanEnd: calibrating ? end : null,
+                      onHorizontalDragStart: calibrating ? null : start,
+                      onHorizontalDragUpdate: calibrating ? null : rotate,
+                      onHorizontalDragCancel: calibrating ? null : cancel,
+                      onHorizontalDragEnd: calibrating ? null : end,
                       child: AnimatedScale(
                         scale:
                             (_layout!.limb ? horizon.scale : 1.0) *
-                            (_global && widget.active ? 1.018 : 1),
+                            (_global && widget.data.active ? 1.018 : 1),
                         duration: _still ? Duration.zero : GlobeMotion.expand,
                         child: _layers(context, ink, accent, route, size),
                       ),
@@ -396,7 +410,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
                 ),
               ),
             ),
-            if (widget.hudText case final label?)
+            if (widget.data.hudText case final label?)
               Positioned(
                 top: 12,
                 left: 0,
@@ -437,17 +451,12 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
           children: [
             Opacity(
               opacity:
-                  ((widget.active ? .78 : .35) /
+                  ((widget.data.active ? .78 : .35) /
                           _layout!.fogIntensity.clamp(.55, 1.35))
                       .clamp(0, 1),
-              child: GlobeTexture(
-                texture: _texture,
-                view: _view!,
-                breath: _breath,
-                drift: _drift,
-              ),
+              child: GlobeTexture(texture: _texture, view: _view!),
             ),
-            if (widget.surface case final surface?)
+            if (widget.data.surface case final surface?)
               GlobeFog(surface: surface, limb: _layout!.limb),
           ],
         ),
@@ -464,7 +473,7 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
         ),
       RepaintBoundary(
         child: CustomPaint(
-          key: ValueKey(widget.link),
+          key: ValueKey(widget.data.link),
           painter: _OrbitPainter(
             _frames,
             _view!,
@@ -475,13 +484,13 @@ class _SceneState extends State<GlobeScene> with TickerProviderStateMixin {
             _region,
             _global,
             _slow,
-            widget.link,
+            widget.data.link,
             accent,
-            widget.active,
+            widget.data.active,
           ),
         ),
       ),
-      if (widget.region case final region?)
+      if (widget.data.region case final region?)
         _regionLabel(context, region, ink, route, size),
     ],
   );
