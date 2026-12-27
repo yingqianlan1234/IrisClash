@@ -157,7 +157,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('several high refresh ticks share one repaint signal', (
+  testWidgets('every high refresh tick publishes a repaint signal', (
     tester,
   ) async {
     final animation = AnimationController(
@@ -172,7 +172,7 @@ void main() {
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 8));
     }
-    expect(count - first, 1);
+    expect(count - first, 8);
     frames.dispose();
     animation.dispose();
   });

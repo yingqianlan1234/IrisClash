@@ -9,6 +9,7 @@ import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
 import 'package:fl_clash/views/dashboard/iris_blueprint.dart';
+import 'package:fl_clash/views/dashboard/iris_board.dart';
 import 'package:fl_clash/views/dashboard/iris_modules.dart';
 import 'package:fl_clash/views/dashboard/iris_overview_bands.dart';
 import 'package:fl_clash/views/dashboard/globe_scene.dart';
@@ -188,6 +189,27 @@ void main() {
     await tester.pumpAndSettle();
     return (container, setupAction);
   }
+
+  testWidgets('delay stays local and mode changes reuse the catalog', (
+    tester,
+  ) async {
+    final (container, _) = await pumpOverview(tester, probedCountry: null);
+    IrisGroupQuickStrip strip() =>
+        tester.widget(find.byType(IrisGroupQuickStrip));
+    final catalog = strip().labelCatalog;
+    expect(catalog, isNotNull);
+    final board = tester.widget<IrisBoard>(find.byType(IrisBoard));
+    final url = container.read(realTestUrlProvider());
+    container
+        .read(delayDataSourceProvider.notifier)
+        .setDelay(Delay(url: url, name: sampleGroups.first.now!, value: 42));
+    await tester.pump();
+    expect(tester.widget<GlobeScene>(find.byType(GlobeScene)).delay, 42);
+    expect(tester.widget(find.byType(IrisBoard)), same(board));
+    await tester.tap(find.text(currentAppLocalizations.global));
+    await tester.pumpAndSettle();
+    expect(strip().labelCatalog, same(catalog));
+  });
 
   testWidgets('removes OutboundModeBar and LiveStatusButton, binds rule exit '
       'to primary rule group rather than last browsed group', (tester) async {

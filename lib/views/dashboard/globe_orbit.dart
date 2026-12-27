@@ -1,28 +1,14 @@
 part of 'globe_scene.dart';
 
-class _OrbitPainter extends CustomPainter {
-  _OrbitPainter(
-    GlobeFrames frames,
-    this.view,
-    this.progress,
-    this.lock,
-    this.ripple,
-    this.flow,
-    String? region,
-    this.global,
-    this.slow,
-    this.link,
-    this.color,
-    this.active,
-  ) : route = globeRoute(region, global),
-      signature = Orbit.forRegion(region),
-      super(repaint: Listenable.merge([view, frames]));
-  final ValueNotifier<GlobeKey> view;
-  final Animation<double> progress, lock, ripple, flow;
+class _OrbitGeometry {
+  _OrbitGeometry(this.region, this.global)
+    : route = globeRoute(region, global),
+      signature = Orbit.forRegion(region);
+  final String? region;
   final List<GlobeDot> route;
   final Orbit signature;
   static final _equator = [for (var i = 0; i <= 90; i++) globePoint(i * 4, 0)];
-  final bool global, slow, active;
+  final bool global;
   GlobeKey? _camera;
   Offset? _origin;
   List<Offset?> _points = const [];
@@ -42,18 +28,106 @@ class _OrbitPainter extends CustomPainter {
     if (global) _belt = _equator.map(point).toList(growable: false);
   }
 
-  final GlobeLink link;
+  int length(double progress) =>
+      (44 * Curves.easeOut.transform(progress)).round();
+}
+
+class _OrbitTrack extends CustomPainter {
+  _OrbitTrack(
+    this.geometry,
+    this.view,
+    this.progress,
+    this.active,
+    this.retry,
+    this.color,
+  ) : super(repaint: Listenable.merge([view, progress]));
+  final _OrbitGeometry geometry;
+  final ValueNotifier<GlobeKey> view;
+  final Animation<double> progress;
+  final bool active, retry;
   final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
-    _project(view.value);
+    geometry._project(view.value);
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(size.width / 390);
     final pen = Paint()
       ..color = color
       ..strokeWidth = 1.35;
-    final origin = _origin;
+    final origin = geometry._origin;
+    final global = geometry.global;
+    if (active && origin != null) canvas.drawCircle(origin, 3, pen);
+
+    if (global && active) {
+      Offset? prev;
+      for (final p in geometry._belt) {
+        if (p != null && prev != null) {
+          canvas.drawLine(prev, p, pen..color = color.withValues(alpha: .2));
+        }
+        prev = p;
+      }
+      pen.color = color;
+    }
+
+    if (geometry.route.isNotEmpty && progress.value > 0) {
+      final pts = geometry._points;
+      final n = geometry.length(progress.value);
+      final signature = geometry.signature;
+      for (var i = 1; i <= n; i++) {
+        final p = pts[i - 1], q = pts[i];
+        if (p == null || q == null || retry && i % 4 < 2) continue;
+        canvas.drawLine(p, q, pen);
+        if (signature == Orbit.taipei) {
+          canvas.drawLine(p.translate(3, 0), q.translate(3, 0), pen);
+        }
+      }
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_OrbitTrack old) =>
+      old.geometry != geometry ||
+      old.view != view ||
+      old.progress != progress ||
+      old.active != active ||
+      old.retry != retry ||
+      old.color != color;
+}
+
+class _OrbitPainter extends CustomPainter {
+  _OrbitPainter(
+    this.frames,
+    this.view,
+    this.progress,
+    this.lock,
+    this.ripple,
+    this.flow,
+    this.geometry,
+    this.slow,
+    this.link,
+    this.color,
+    this.active,
+  ) : super(repaint: Listenable.merge([view, frames]));
+  final GlobeFrames frames;
+  final ValueNotifier<GlobeKey> view;
+  final Animation<double> progress, lock, ripple, flow;
+  final _OrbitGeometry geometry;
+  final bool slow, active;
+  final GlobeLink link;
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    geometry._project(view.value);
+    canvas.save();
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.scale(size.width / 390);
+    final pen = Paint()
+      ..color = color
+      ..strokeWidth = 1.35;
+    final origin = geometry._origin;
     if (ripple.value < 1) {
       final r = Curves.easeOut.transform(ripple.value);
       canvas.drawCircle(
@@ -65,18 +139,8 @@ class _OrbitPainter extends CustomPainter {
           ..strokeWidth = 1,
       );
     }
-    if (active && origin != null) canvas.drawCircle(origin, 3, pen);
+
     final phase = flow.value;
-    if (global && active) {
-      Offset? prev;
-      for (final p in _belt) {
-        if (p != null && prev != null) {
-          canvas.drawLine(prev, p, pen..color = color.withValues(alpha: .2));
-        }
-        prev = p;
-      }
-      pen.color = color;
-    }
     final retry = active && link == GlobeLink.reconnecting;
     if (active && link == GlobeLink.probing) {
       canvas.drawArc(
@@ -95,7 +159,7 @@ class _OrbitPainter extends CustomPainter {
         false,
         pen..style = PaintingStyle.stroke,
       );
-      if (route.isEmpty || progress.value == 0) {
+      if (geometry.route.isEmpty || progress.value == 0) {
         final start = origin ?? Offset.zero;
         for (var i = 0; i < 12; i += 2) {
           canvas.drawLine(
@@ -117,81 +181,81 @@ class _OrbitPainter extends CustomPainter {
         pen..style = PaintingStyle.stroke,
       );
     }
-    if (route.isNotEmpty && progress.value > 0) {
-      _drawRoute(canvas, pen, phase, retry);
+
+    if (!retry && geometry.route.isNotEmpty && progress.value > 0) {
+      _drawLights(canvas, pen, phase);
     }
     canvas.restore();
   }
 
-  void _drawRoute(Canvas canvas, Paint pen, double phase, bool retry) {
-    if (route.isNotEmpty && progress.value > 0) {
-      final pts = _points;
-      final n = (44 * Curves.easeOut.transform(progress.value)).round();
-      for (var i = 1; i <= n; i++) {
-        final p = pts[i - 1], q = pts[i];
-        if (p == null || q == null || retry && i % 4 < 2) continue;
-        canvas.drawLine(p, q, pen);
-        if (signature == Orbit.taipei) {
-          canvas.drawLine(p.translate(3, 0), q.translate(3, 0), pen);
-        }
+  void _drawLights(Canvas canvas, Paint pen, double phase) {
+    final pts = geometry._points;
+    final n = geometry.length(progress.value);
+    final signature = geometry.signature;
+    final global = geometry.global;
+    final count = global ? 2 : signature.lights;
+    for (var i = 0; i < count; i++) {
+      final t =
+          ((slow ? phase + .024 * math.sin(phase * 12 * math.pi) : phase) +
+              i / count) %
+          1;
+      final p = pts[(n * t).round()];
+      if (p != null) {
+        canvas.drawCircle(p, 2.5, pen..style = PaintingStyle.fill);
       }
-      final count = retry
-          ? 0
-          : global
-          ? 2
-          : signature.lights;
-      for (var i = 0; i < count; i++) {
-        final t =
-            ((slow ? phase + .024 * math.sin(phase * 12 * math.pi) : phase) +
-                i / count) %
-            1;
-        final p = pts[(n * t).round()];
-        if (p != null) {
-          canvas.drawCircle(p, 2.5, pen..style = PaintingStyle.fill);
-        }
+    }
+    final end = pts.last;
+    if (end != null && n == 44) {
+      canvas.drawCircle(end, 3, pen..style = PaintingStyle.fill);
+      pen.style = PaintingStyle.stroke;
+      if (lock.value < 1) {
+        final t = Curves.easeOut.transform(lock.value);
+        canvas.drawCircle(
+          end,
+          26 - 22 * t,
+          pen..color = color.withValues(alpha: 1 - t),
+        );
+        pen.color = color;
       }
-      final end = pts.last;
-      if (!retry && end != null && n == 44) {
-        canvas.drawCircle(end, 3, pen..style = PaintingStyle.fill);
-        pen.style = PaintingStyle.stroke;
-        if (lock.value < 1) {
-          final t = Curves.easeOut.transform(lock.value);
-          canvas.drawCircle(
-            end,
-            26 - 22 * t,
-            pen..color = color.withValues(alpha: 1 - t),
-          );
-          pen.color = color;
-        }
-        if (signature == Orbit.tokyo) {
-          canvas.drawLine(end.translate(-10, 0), end.translate(10, 0), pen);
-          canvas.drawLine(end.translate(0, -10), end.translate(0, 10), pen);
-        }
-        for (
-          var i = 0;
-          i <
-              (signature == Orbit.singapore || signature == Orbit.hongKong
-                  ? 2
-                  : 1);
-          i++
-        ) {
-          final t = signature == Orbit.hongKong ? i * .5 : (phase + i * .5) % 1;
-          pen.color = color.withValues(alpha: 1 - t);
-          final rect = Rect.fromCircle(center: end, radius: 6 + 10 * t);
-          if (slow) {
-            for (var j = 0; j < 8; j++) {
-              canvas.drawArc(rect, j * math.pi / 4, .48, false, pen);
-            }
-          } else {
-            canvas.drawOval(rect, pen);
+      if (signature == Orbit.tokyo) {
+        canvas.drawLine(end.translate(-10, 0), end.translate(10, 0), pen);
+        canvas.drawLine(end.translate(0, -10), end.translate(0, 10), pen);
+      }
+      for (
+        var i = 0;
+        i <
+            (signature == Orbit.singapore || signature == Orbit.hongKong
+                ? 2
+                : 1);
+        i++
+      ) {
+        final t = signature == Orbit.hongKong ? i * .5 : (phase + i * .5) % 1;
+        pen.color = color.withValues(alpha: 1 - t);
+        final rect = Rect.fromCircle(center: end, radius: 6 + 10 * t);
+        if (slow) {
+          for (var j = 0; j < 8; j++) {
+            canvas.drawArc(rect, j * math.pi / 4, .48, false, pen);
           }
+        } else {
+          canvas.drawOval(rect, pen);
         }
       }
     }
   }
 
   @override
-  bool shouldRepaint(_OrbitPainter oldDelegate) => true;
+  bool shouldRepaint(_OrbitPainter old) =>
+      old.frames != frames ||
+      old.view != view ||
+      old.progress != progress ||
+      old.lock != lock ||
+      old.ripple != ripple ||
+      old.flow != flow ||
+      old.geometry != geometry ||
+      old.slow != slow ||
+      old.link != link ||
+      old.color != color ||
+      old.active != active;
 }
 
 class _Ticks extends CustomPainter {

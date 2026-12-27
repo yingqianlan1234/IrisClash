@@ -31,7 +31,6 @@ abstract final class GlobeMotion {
   static const turn = Duration(milliseconds: 320);
   static const lock = Duration(milliseconds: 520);
   static const ripple = Duration(milliseconds: 540);
-  static const frameMicros = GlobeFrames.interval;
   static const grow = Duration(milliseconds: 520);
   static const retreat = Duration(milliseconds: 420);
   static const coast = Duration(milliseconds: 850);
@@ -61,17 +60,8 @@ class GlobeScene extends StatelessWidget {
   final Color? surface;
   final Color ink;
   @override
-  Widget build(BuildContext context) {
-    final scroll = Scrollable.maybeOf(context, axis: Axis.vertical);
-    final scene = RepaintBoundary(child: _Scene(this));
-    if (scroll == null) return scene;
-    return ValueListenableBuilder<bool>(
-      valueListenable: scroll.position.isScrollingNotifier,
-      builder: (_, scrolling, child) =>
-          TickerMode(enabled: !scrolling, child: child!),
-      child: scene,
-    );
-  }
+  Widget build(BuildContext context) =>
+      GlobeScrollGate(child: RepaintBoundary(child: _Scene(this)));
 }
 
 class _Scene extends StatefulWidget {
@@ -97,7 +87,6 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
     value: 1,
   );
   double _turnLon = 0, _turnLat = 0, _deltaLon = 0, _deltaLat = 0;
-  int _sampleTime = 0;
   late final _flow = AnimationController(vsync: this);
   late final _progress = AnimationController(
     vsync: this,
@@ -108,22 +97,17 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
     vsync: this,
     duration: GlobeMotion.coast,
   );
-  final _watch = Stopwatch();
   bool _light = false;
   bool _still = true, _drag = false;
   double _lon = 108, _lat = 16, _velocity = 0, _start = 0, _from = 0;
-  late final _frames = GlobeFrames([
-    _progress,
-    _lock,
-    _ripple,
-    _flow,
-  ], intervalMicros: 1000000 ~/ 20);
+  late final _frames = GlobeFrames([_progress, _lock, _ripple, _flow]);
   ValueNotifier<GlobeKey>? _view;
   late GlobeKey _texture;
   IrisGlobeLayout? _layout;
   ValueChanged<IrisGlobeLayout>? _change;
   bool _refresh = true;
   String? _region;
+  late _OrbitGeometry _geometry = _OrbitGeometry(_region, _global);
   bool get _direct => widget.data.mode == Mode.direct;
   bool get _global => widget.data.mode == Mode.global;
   bool get _slow =>
@@ -152,11 +136,6 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
         MediaQuery.disableAnimationsOf(context) ||
         _change != null ||
         !isPageActiveOf(context);
-    if (isPageActiveOf(context)) {
-      _watch.start();
-    } else {
-      _watch.stop();
-    }
     _sync();
   }
 
@@ -259,11 +238,6 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
   }
 
   void _publish() {
-    if (_drag || _coast.isAnimating || _turn.isAnimating) {
-      final now = _watch.elapsedMicroseconds;
-      if (now - _sampleTime < GlobeMotion.frameMicros) return;
-      _sampleTime = now;
-    }
     _view!.value = _key(_texture.pixels, _texture.ink);
   }
 
@@ -320,25 +294,37 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final dark = widget.data.ink.computeLuminance() > .5;
-    final ink = widget.data.ink;
-    final accent = _direct || !widget.data.active
+  Color _accent(Color ink) {
+    final dark = ink.computeLuminance() > .5;
+    return _direct || !widget.data.active
         ? ink
         : Color.lerp(
             ink,
             _slow ? const Color(0xffb9c0c8) : const Color(0xff7fa6ae),
             dark ? .8 : .58,
           )!;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = widget.data.ink;
+    final accent = _accent(ink);
     return LayoutBuilder(
       builder: (context, box) {
         final size = box.biggest.shortestSide;
         final horizon = HorizonGeometry(box.biggest);
-        final route = globeRoute(widget.data.region, _global);
+        if (_geometry.region != _region || _geometry.global != _global) {
+          _geometry = _OrbitGeometry(_region, _global);
+        }
+        final route = widget.data.region == _region
+            ? _geometry.route
+            : globeRoute(widget.data.region, _global);
         if (size <= 0) return const SizedBox.shrink();
         final key = _key(
-          (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
+          (size * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(
+            1,
+            GlobeTexture.maxPixels,
+          ),
           Color.lerp(ink, accent, _global ? .65 : .23)!.toARGB32(),
         );
         if (_view == null ||
@@ -449,12 +435,13 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Opacity(
+            GlobeTexture(
+              texture: _texture,
+              view: _view!,
               opacity:
                   ((widget.data.active ? .78 : .35) /
                           _layout!.fogIntensity.clamp(.55, 1.35))
                       .clamp(0, 1),
-              child: GlobeTexture(texture: _texture, view: _view!),
             ),
             if (widget.data.surface case final surface?)
               GlobeFog(surface: surface, limb: _layout!.limb),
@@ -473,6 +460,19 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
         ),
       RepaintBoundary(
         child: CustomPaint(
+          key: const ValueKey('globe-track'),
+          painter: _OrbitTrack(
+            _geometry,
+            _view!,
+            _progress,
+            widget.data.active,
+            widget.data.active && widget.data.link == GlobeLink.reconnecting,
+            accent,
+          ),
+        ),
+      ),
+      RepaintBoundary(
+        child: CustomPaint(
           key: ValueKey(widget.data.link),
           painter: _OrbitPainter(
             _frames,
@@ -481,8 +481,7 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
             _lock,
             _ripple,
             _flow,
-            _region,
-            _global,
+            _geometry,
             _slow,
             widget.data.link,
             accent,

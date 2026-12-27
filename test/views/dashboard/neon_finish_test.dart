@@ -219,6 +219,10 @@ void main() {
       );
       final layer = tester.widget<CustomPaint>(find.byKey(ValueKey(link)));
       final trace = _Trace();
+      final track = tester.widget<CustomPaint>(
+        find.byKey(const ValueKey('globe-track')),
+      );
+      track.painter!.paint(trace, const Size.square(390));
       layer.painter!.paint(trace, const Size.square(390));
       return trace;
     }

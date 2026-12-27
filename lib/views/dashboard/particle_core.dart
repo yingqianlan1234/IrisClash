@@ -14,7 +14,7 @@ abstract final class CoreMotion {
   static const breath = Duration(milliseconds: 6400);
 }
 
-class ParticleCore extends StatefulWidget {
+class ParticleCore extends StatelessWidget {
   const ParticleCore({
     super.key,
     required this.running,
@@ -26,14 +26,20 @@ class ParticleCore extends StatefulWidget {
   final Color ink, accent;
   final double emphasis;
   @override
-  State<ParticleCore> createState() => _ParticleCoreState();
+  Widget build(BuildContext context) => GlobeScrollGate(child: _Core(this));
 }
 
-class _ParticleCoreState extends State<ParticleCore>
-    with TickerProviderStateMixin {
+class _Core extends StatefulWidget {
+  const _Core(this.data);
+  final ParticleCore data;
+  @override
+  State<_Core> createState() => _ParticleCoreState();
+}
+
+class _ParticleCoreState extends State<_Core> with TickerProviderStateMixin {
   late final _phase = AnimationController(
     vsync: this,
-    value: widget.running ? 1 : 0,
+    value: widget.data.running ? 1 : 0,
     duration: CoreMotion.connect,
     reverseDuration: CoreMotion.disconnect,
   );
@@ -73,20 +79,24 @@ class _ParticleCoreState extends State<ParticleCore>
         ? const Duration(milliseconds: 240)
         : CoreMotion.disconnect;
     if (_still || light) {
-      _spin.value = 0;
-      _phase.value = widget.running ? 1 : 0;
+      if (light || MediaQuery.disableAnimationsOf(context)) {
+        _spin.value = 0;
+      } else {
+        _spin.stop();
+      }
+      _phase.value = widget.data.running ? 1 : 0;
     } else if (!_spin.isAnimating) {
       _spin.repeat();
     }
   }
 
   @override
-  void didUpdateWidget(ParticleCore oldWidget) {
+  void didUpdateWidget(_Core oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.running == widget.running) return;
+    if (oldWidget.data.running == widget.data.running) return;
     if (_still) {
-      _phase.value = widget.running ? 1 : 0;
-    } else if (widget.running) {
+      _phase.value = widget.data.running ? 1 : 0;
+    } else if (widget.data.running) {
       _phase.forward();
     } else {
       _phase.reverse();
@@ -111,9 +121,9 @@ class _ParticleCoreState extends State<ParticleCore>
         _halo,
         _phase,
         _spin,
-        widget.ink,
-        widget.accent,
-        widget.emphasis,
+        widget.data.ink,
+        widget.data.accent,
+        widget.data.emphasis,
       ),
     ),
   );

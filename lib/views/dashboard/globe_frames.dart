@@ -1,31 +1,36 @@
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 class GlobeFrames extends ChangeNotifier {
-  GlobeFrames(this.sources, {this.intervalMicros = interval}) {
+  GlobeFrames(this.sources) {
     for (final source in sources) {
-      source.addListener(_tick);
+      source.addListener(notifyListeners);
     }
   }
-  static const interval = 1000000 ~/ 30;
+
   final List<Animation<double>> sources;
-  final int intervalMicros;
-  int? _next;
-  void _tick() {
-    final now = SchedulerBinding.instance.currentFrameTimeStamp.inMicroseconds;
-    final next = _next;
-    if (next != null && now < next && sources.any((a) => a.isAnimating)) return;
-    _next = next == null || now - next >= intervalMicros
-        ? now + intervalMicros
-        : next + intervalMicros;
-    notifyListeners();
-  }
 
   @override
   void dispose() {
     for (final source in sources) {
-      source.removeListener(_tick);
+      source.removeListener(notifyListeners);
     }
     super.dispose();
+  }
+}
+
+class GlobeScrollGate extends StatelessWidget {
+  const GlobeScrollGate({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scroll = Scrollable.maybeOf(context, axis: Axis.vertical);
+    if (scroll == null) return child;
+    return ValueListenableBuilder<bool>(
+      valueListenable: scroll.position.isScrollingNotifier,
+      builder: (_, scrolling, child) =>
+          TickerMode(enabled: !scrolling, child: child!),
+      child: child,
+    );
   }
 }

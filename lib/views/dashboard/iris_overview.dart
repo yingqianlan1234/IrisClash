@@ -1,6 +1,7 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -32,6 +33,8 @@ import 'widgets/service_faults_status.dart';
 
 export 'iris_overview_bands.dart' show IrisPrimaryExitCard;
 
+part 'iris_overview_groups.dart';
+
 bool _isBuiltinOnlyGroup(Group group) =>
     group.all.isNotEmpty &&
     group.all.every((proxy) => isBuiltinOutbound(proxy.name));
@@ -62,49 +65,82 @@ Group? resolveOverviewPrimaryGroup(
       ruleGroups.first;
 }
 
-IrisLabelCatalog _overviewLabelCatalog(List<Group> groups) =>
-    resolveIrisLabelCatalog(
-      groupNames: [for (final item in groups) item.name],
-      nodesByGroup: {
-        for (final item in groups)
-          item.name: [for (final proxy in item.all) proxy.name],
-      },
-    );
-
-class IrisOverview extends ConsumerWidget {
+class IrisOverview extends ConsumerStatefulWidget {
   const IrisOverview({super.key, required this.controller});
   final ScrollController controller;
+  @override
+  ConsumerState<IrisOverview> createState() => _IrisOverviewState();
+}
+
+class _IrisOverviewState extends ConsumerState<IrisOverview> {
+  final _groups = _OverviewGroups();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final active = ref.watch(isStartProvider);
     final paused = active && ref.watch(servicePausedProvider);
-    final mode = ref.watch(
-      patchClashConfigProvider.select((state) => state.mode),
+    final hasIssue =
+        ref.watch(
+          heldCoreStatusProvider.select((s) => s == CoreStatus.disconnected),
+        ) ||
+        ref.watch(serviceFaultsProvider.select((s) => s.isNotEmpty)) ||
+        ref.watch(mitmModulesToAgreeProvider.select((s) => s.isNotEmpty)) ||
+        ref.watch(liveConfigWarningGroupsProvider.select((s) => s.isNotEmpty));
+    final wide = MediaQuery.sizeOf(context).width >= 828;
+    return IrisBoard(
+      controller: widget.controller,
+      active: active && !paused,
+      alert: hasIssue ? const _AnomalyStrip() : null,
+      hero: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned(
+            top: 46,
+            bottom: 12,
+            left: 0,
+            right: 0,
+            child: GlobeArrival(GlobeBeat.globe, child: _map(true, wide)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+            child: Consumer(
+              builder: (context, ref, _) => _controls(context, ref, wide),
+            ),
+          ),
+        ],
+      ),
+      tile: (slot) => Consumer(
+        builder: (context, ref, _) => _tile(context, ref, slot, wide),
+      ),
     );
-    final allGroups = ref.watch(groupsProvider);
-    final groups = ref.watch(currentGroupsStateProvider).value;
-    final displayGroups = mode == Mode.rule
-        ? [
-            for (final item in groups)
-              if (item.name != GroupName.GLOBAL.name) item,
-          ]
-        : groups;
-    final labelCatalog = _overviewLabelCatalog(
-      allGroups.isNotEmpty ? allGroups : groups,
-    );
-    final group = _primaryGroup(ref, mode, groups);
+  }
+
+  ({
+    bool active,
+    bool paused,
+    Mode mode,
+    Group? group,
+    String? node,
+    String? target,
+    int? delay,
+    GlobeLink link,
+    String status,
+  })
+  _exit(BuildContext context, WidgetRef ref, {required bool needsDelay}) {
+    final active = ref.watch(isStartProvider);
+    final paused = active && ref.watch(servicePausedProvider);
+    final mode = _groups.modeOf(ref);
+    final group = _groups.primary(ref);
     final node = group == null
         ? null
         : ref.watch(realSelectedProxyStateProvider(group.name)).proxyName;
-    final strings = context.appLocalizations;
     final isDirect = mode == Mode.direct;
     final hasExit = group != null && node != null && node.isNotEmpty;
     final target =
         active && !paused && !isDirect && hasExit && !isBuiltinOutbound(node)
         ? node
         : null;
-    final delay = isDirect || !hasExit
+    final delay = !needsDelay || isDirect || !hasExit
         ? null
         : ref.watch(delayProvider(proxyName: node, testUrl: group.testUrl));
     final (link, status) = _connection(
@@ -115,6 +151,56 @@ class IrisOverview extends ConsumerWidget {
       target,
       group,
     );
+
+    return (
+      active: active,
+      paused: paused,
+      mode: mode,
+      group: group,
+      node: node,
+      target: target,
+      delay: delay,
+      link: link,
+      status: status,
+    );
+  }
+
+  Widget _map(bool embedded, bool wide) => Consumer(
+    builder: (context, ref, _) {
+      final data = _exit(context, ref, needsDelay: embedded);
+      final map = _ExitMap(
+        link: data.link,
+        delay: data.delay,
+        embedded: embedded,
+        node: data.target,
+        mode: data.mode,
+        active: data.active,
+        paused: data.paused,
+        available:
+            data.mode == Mode.direct ||
+            data.group != null && (data.node?.isNotEmpty ?? false),
+      );
+      return wide ? Center(child: map) : map;
+    },
+  );
+
+  Widget _controls(BuildContext context, WidgetRef ref, bool wide) {
+    final data = _exit(context, ref, needsDelay: true);
+    final (
+      :active,
+      :paused,
+      :mode,
+      :group,
+      :node,
+      :delay,
+      :status,
+      target: _,
+      link: _,
+    ) = data;
+    final strings = context.appLocalizations;
+    final isDirect = mode == Mode.direct;
+    final hasExit = group != null && node != null && node.isNotEmpty;
+    late final labels = _groups.labels(ref);
     final exit = isDirect
         ? strings.direct
         : hasExit
@@ -126,81 +212,26 @@ class IrisOverview extends ConsumerWidget {
               (mode == Mode.global
                   ? GroupName.GLOBAL.name
                   : strings.outboundExit);
-    final wide = MediaQuery.sizeOf(context).width >= 828;
-    final issue = _issue(ref);
-    Widget map(bool embedded) => _ExitMap(
-      link: link,
-      delay: delay,
-      embedded: embedded,
-      node: target,
-      mode: mode,
-      active: active,
-      paused: paused,
-      available: isDirect || hasExit,
-    );
-    return IrisBoard(
-      controller: controller,
-      active: active && !paused,
-      alert: issue == null ? null : _AnomalyStrip(issue),
-      hero: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned(
-            top: 46,
-            bottom: 12,
-            left: 0,
-            right: 0,
-            child: GlobeArrival(
-              GlobeBeat.globe,
-              child: wide ? Center(child: map(true)) : map(true),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-            child: Builder(
-              builder: (context) => IgnorePointer(
-                ignoring: GlobeScope.of(context)?.change != null,
-                child: _PrimaryControlAxis(
-                  wide: wide,
-                  active: active,
-                  paused: paused,
-                  mode: mode,
-                  status: status,
-                  groupTitle: groupTitle,
-                  groupLabel: isDirect || group == null
-                      ? null
-                      : labelCatalog.groupOf(group.name),
-                  exit: exit,
-                  exitLabel: isDirect || !hasExit
-                      ? null
-                      : labelCatalog.nodeOf(node, groupName: group.name),
-                  delay: delay,
-                  onOpenNodes: () => _openNodes(ref, group?.name),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-      tile: (slot) => _tile(
-        context,
-        ref,
-        slot,
-        displayGroups,
-        labelCatalog,
-        wide,
-        group,
-        map,
+    return IgnorePointer(
+      ignoring: GlobeScope.of(context)?.change != null,
+      child: _PrimaryControlAxis(
+        wide: wide,
+        active: active,
+        paused: paused,
+        mode: mode,
+        status: status,
+        groupTitle: groupTitle,
+        groupLabel: isDirect || group == null
+            ? null
+            : labels.groupOf(group.name),
+        exit: exit,
+        exitLabel: isDirect || !hasExit
+            ? null
+            : labels.nodeOf(node, groupName: group.name),
+        delay: delay,
+        onOpenNodes: () => _openNodes(ref, group?.name),
       ),
     );
-  }
-
-  Group? _primaryGroup(WidgetRef ref, Mode mode, List<Group> groups) {
-    final profileId = ref.watch(currentProfileIdProvider);
-    final matchTarget = mode == Mode.rule && profileId != null
-        ? ref.watch(profileMatchTargetProvider(profileId)).asData?.value
-        : null;
-    return resolveOverviewPrimaryGroup(mode, groups, matchTarget: matchTarget);
   }
 
   (GlobeLink, String) _connection(
@@ -257,29 +288,9 @@ class IrisOverview extends ConsumerWidget {
     return (link, status);
   }
 
-  LiveStatus? _issue(WidgetRef ref) {
-    return watchLiveStatuses(ref)
-        .where(
-          (item) =>
-              item is CoreLiveStatus && item.phase == CoreStatus.disconnected ||
-              item is ServiceFaultsStatus ||
-              item is WarningsStatus ||
-              item is MitmConsentStatus,
-        )
-        .firstOrNull;
-  }
-
-  Widget _tile(
-    BuildContext context,
-    WidgetRef ref,
-    IrisSlot slot,
-    List<Group> displayGroups,
-    IrisLabelCatalog labelCatalog,
-    bool wide,
-    Group? group,
-    Widget Function(bool) map,
-  ) {
+  Widget _tile(BuildContext context, WidgetRef ref, IrisSlot slot, bool wide) {
     final strings = context.appLocalizations;
+    late final displayGroups = _groups.display(ref);
     return switch (slot.module) {
       IrisModule.speed => const IrisSpeed(),
       IrisModule.traffic => const IrisTraffic(),
@@ -295,7 +306,7 @@ class IrisOverview extends ConsumerWidget {
               )
             : IrisGroupQuickStrip(
                 groups: displayGroups,
-                labelCatalog: labelCatalog,
+                labelCatalog: _groups.labels(ref),
                 wide: wide,
                 limit: wide
                     ? 5
@@ -307,9 +318,9 @@ class IrisOverview extends ConsumerWidget {
                 onAll: () => _openNodes(ref, null),
                 onOpenGroup: (name) => _openNodes(ref, name),
               ),
-      IrisModule.map => Center(child: map(false)),
+      IrisModule.map => _map(false, true),
       IrisModule.rules => const IrisRuleHits(),
-      IrisModule.delays => IrisDelays(group: group),
+      IrisModule.delays => IrisDelays(group: _groups.primary(ref)),
       IrisModule.system => const IrisSystem(),
       IrisModule.alerts => const SizedBox.shrink(),
       IrisModule.takeover ||
@@ -591,10 +602,23 @@ class _ModeSegmentButtonState extends State<_ModeSegmentButton> {
 }
 
 class _AnomalyStrip extends ConsumerWidget {
-  const _AnomalyStrip(this.issue);
-  final LiveStatus issue;
+  const _AnomalyStrip();
+  LiveStatus? _issue(WidgetRef ref) {
+    return watchLiveStatuses(ref)
+        .where(
+          (item) =>
+              item is CoreLiveStatus && item.phase == CoreStatus.disconnected ||
+              item is ServiceFaultsStatus ||
+              item is WarningsStatus ||
+              item is MitmConsentStatus,
+        )
+        .firstOrNull;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final issue = _issue(ref);
+    if (issue == null) return const SizedBox.shrink();
     final scheme = context.colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
