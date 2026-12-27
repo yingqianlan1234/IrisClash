@@ -6,11 +6,18 @@ import 'package:fl_clash/models/models.dart';
 import 'gateway.dart';
 
 final _sensitive = RegExp(
-  r'://|www\.|[/\\@?#=&%]|token|bearer|secret|password|passcode|auth|cookie|api[-_ ]?key|private[-_ ]?key|sk-|ic-[\da-z]{4}-|[a-z0-9_-]{28,}|密码|密钥|激活码|通行证|订阅链接|账号|\d{11,}|[\x00-\x1f\u200b-\u200f\u202a-\u202e\u2066-\u2069]',
+  r'://|(?:user(?:name)?|account|key|pass|pwd)\s*[:：]|[/\\@?#=&%]|token|bearer|secret|password|passcode|auth|cookie|api[-_ ]?key|private[-_ ]?key|sk-|ic-[\da-z]{4}-|[a-z0-9_-]{28,}|密码|密钥|激活码|通行证|订阅链接|账号|\d{11,}|[\x00-\x1f\u200b-\u200f\u202a-\u202e\u2066-\u2069]',
   caseSensitive: false,
 );
 
 bool sensitive(String value) => _sensitive.hasMatch(value);
+
+bool unsafeMessage(String value) =>
+    sensitive(value) ||
+    RegExp(
+      r'www\.|(?:^|\s)(?:DOMAIN|DOMAIN-SUFFIX|RULE-SET|MATCH),',
+      caseSensitive: false,
+    ).hasMatch(value);
 
 String? alias(String? value) =>
     value == null ||
@@ -72,6 +79,7 @@ class Sample {
     final groups = <String, String>{};
     final ids = <String, String>{};
     for (final group in lines) {
+      if (connections.isEmpty) break;
       final name = alias(group.name);
       if (name == null ||
           name == 'GLOBAL' ||
@@ -127,7 +135,8 @@ class Sample {
     final positions = <String, int>{};
     final fragments = <Object>[];
     for (final (i, r) in rules.indexed) {
-      if (i != 0 && !routes.keys.any((h) => matchesDomain(r, h))) continue;
+      final relevant = routes.keys.any((h) => matchesDomain(r, h));
+      if (routes.isEmpty || i != 0 && !relevant) continue;
       final id = 'R${i + 1}';
       positions[id] = i;
       fragments.add({
@@ -135,9 +144,10 @@ class Sample {
         'type': r.ruleAction.value,
         'policy': policy(r.ruleTarget),
         'editable': r.profileId == profile?.id && profile != null,
-        if (r.ruleAction == RuleAction.DOMAIN ||
-            r.ruleAction == RuleAction.DOMAIN_SUFFIX ||
-            r.ruleAction == RuleAction.DOMAIN_KEYWORD)
+        if (relevant &&
+            (r.ruleAction == RuleAction.DOMAIN ||
+                r.ruleAction == RuleAction.DOMAIN_SUFFIX ||
+                r.ruleAction == RuleAction.DOMAIN_KEYWORD))
           'match': alias(r.content),
       });
     }
@@ -175,8 +185,9 @@ class Sample {
             ],
       },
       'rules': fragments,
-      'ruleCount': rules.length,
-      'version': profile?.lastUpdateDate?.toUtc().toIso8601String(),
+      if (routes.isNotEmpty) 'ruleCount': rules.length,
+      if (routes.isNotEmpty)
+        'version': profile?.lastUpdateDate?.toUtc().toIso8601String(),
     };
     return Sample._(
       profile,
@@ -189,7 +200,9 @@ class Sample {
   }
 
   String payload(String question, List<Message> history, String? receipt) {
-    if (sensitive(question) || history.any((m) => sensitive(m['content']!)))
+    if (unsafeMessage(question) ||
+        history.any((m) => unsafeMessage(m['content']!)) ||
+        receipt != null && sensitive(receipt))
       throw AssistantError.sensitive;
     return const JsonEncoder.withIndent('  ').convert({
       'question': question,

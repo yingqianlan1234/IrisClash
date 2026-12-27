@@ -12,6 +12,7 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'assistant.dart';
 import 'connection_poller.dart';
 import 'requests_memory.dart';
 
@@ -31,6 +32,7 @@ class ConnectionsSegmentController {
   final filters = connectionFilters();
   final selected = ValueNotifier<int?>(null);
   late final menuActions = TrackerMenuActions(
+    ask: ask,
     close: closeConnection,
     onlyApp: _onlyApp,
     hideHost: _hideHost,
@@ -75,6 +77,25 @@ class ConnectionsSegmentController {
 
   bool get isSearching =>
       SearchQuery(_query).isNotEmpty || filters.narrowsPastStatus;
+
+  void ask(BuildContext context, [TrackerInfo? selected]) {
+    BaseNavigator.pushOverSheet(
+      context,
+      ConnectionAssistant(selected: selected, visible: _visible),
+    );
+  }
+
+  List<TrackerInfo> _visible() {
+    if (!_isMounted()) return [];
+    rows.catchUp(_ref.read(requestsProvider));
+    final result = <TrackerInfo>[];
+    for (var i = rows.length - 1; i >= 0 && result.length < 10; i--) {
+      if (rows.rowAt(i) case MinuteRecord<int>(:final item)) {
+        result.add(rows.infoOf(item));
+      }
+    }
+    return result;
+  }
 
   void poll() => pollConnections(_ref);
 

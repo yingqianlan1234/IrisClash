@@ -11,11 +11,12 @@ import 'tracker_texts.dart';
 
 /// What a page lets a connection's menu do to its list.
 class TrackerMenuActions {
+  final void Function(BuildContext, TrackerInfo)? ask;
   final ValueChanged<TrackerInfo>? close;
   final ValueChanged<TrackerInfo>? onlyApp;
   final ValueChanged<TrackerInfo>? hideHost;
 
-  const TrackerMenuActions({this.close, this.onlyApp, this.hideHost});
+  const TrackerMenuActions({this.ask, this.close, this.onlyApp, this.hideHost});
 }
 
 class TrackerMenuScope extends InheritedWidget {
@@ -52,6 +53,11 @@ List<PopupMenuItem> trackerDetailMenuItems(
     ref.read(patchClashConfigProvider).mitm,
   );
   return [
+    if (TrackerMenuScope.of(context)?.ask case final ask?)
+      PopupMenuItem(
+        label: appLocalizations.aiAsk,
+        onPressed: () => ask(context, trackerInfo),
+      ),
     if (metadata.host.isNotEmpty)
       copyMenuItem(appLocalizations.copyHost, metadata.host),
     if (destination.isNotEmpty)

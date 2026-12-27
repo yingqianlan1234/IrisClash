@@ -298,6 +298,10 @@ class _RequestsViewState extends ConsumerState<RequestsView>
         ),
       ...switch (_segment) {
         RequestsSegment.connections => [
+          PopupMenuItem(
+            label: appLocalizations.aiAsk,
+            onPressed: () => _connections.ask(context),
+          ),
           if (widget.entry != RequestsEntry.activeConnections)
             PopupMenuItem(
               label: appLocalizations.closeActiveConnections,

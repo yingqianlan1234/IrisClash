@@ -56,13 +56,28 @@ class AssistantGateway {
         ),
       );
       if (res.statusCode != 200) {
+        Object? error;
+        try {
+          final body = res.data is String
+              ? jsonDecode(res.data as String)
+              : res.data;
+          if (body is Map) {
+            final nested = body['error'];
+            error = nested is Map ? nested['code'] : nested ?? body['code'];
+          }
+        } on FormatException {}
         throw switch (res.statusCode) {
           401 => AssistantError.invalid,
           403 => pass == null ? AssistantError.revoked : AssistantError.invalid,
           404 when pass == null => AssistantError.missing,
           409 when pass == null => AssistantError.redeemed,
           429 => AssistantError.limited,
-          503 => AssistantError.unavailable,
+          503
+              when error == null ||
+                  error == 'UPSTREAM_UNCONFIGURED' ||
+                  error is! String =>
+            AssistantError.unavailable,
+          503 => AssistantError.upstream,
           502 => AssistantError.upstream,
           _ => AssistantError.network,
         };
