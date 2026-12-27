@@ -151,37 +151,20 @@ class Sample {
           'match': alias(r.content),
       });
     }
-    Map<String, Object?> status(String name) {
-      final tests = <Object>[];
-      for (final e in delays.entries) {
-        final ms = e.value[name];
-        final host = hostOnly(e.key);
-        if (ms == null || host == null || ms == 0) continue;
-        tests.add({
-          'target': host,
-          'at': null,
-          'ms': ms > 0 ? ms : null,
-          'timeout': ms < 0,
-        });
-        if (tests.length == 3) break;
-      }
-      return {'name': alias(name), 'tests': tests, 'tested': tests.isNotEmpty};
-    }
-
     final data = <String, Object?>{
       'sampledAt': now.toUtc().toIso8601String(),
       'connections': records,
       'groups': groups,
       'lines': [
         for (final name in used)
-          if (alias(name) != null) status(name),
+          if (alias(name) != null) _lineStatus(delays, name),
       ],
       'candidates': {
         for (final g in lines)
           if (used.contains(g.name) && ids.containsKey(g.name))
             ids[g.name]!: [
               for (final p in g.all.take(10))
-                if (alias(p.name) != null) status(p.name),
+                if (alias(p.name) != null) _lineStatus(delays, p.name),
             ],
       },
       'rules': fragments,
@@ -197,6 +180,23 @@ class Sample {
       positions,
       data,
     );
+  }
+
+  static Map<String, Object?> _lineStatus(DelayMap delays, String name) {
+    final tests = <Object>[];
+    for (final e in delays.entries) {
+      final ms = e.value[name];
+      final host = hostOnly(e.key);
+      if (ms == null || host == null || ms == 0) continue;
+      tests.add({
+        'target': host,
+        'at': null,
+        'ms': ms > 0 ? ms : null,
+        'timeout': ms < 0,
+      });
+      if (tests.length == 3) break;
+    }
+    return {'name': alias(name), 'tests': tests, 'tested': tests.isNotEmpty};
   }
 
   String payload(String question, List<Message> history, String? receipt) {

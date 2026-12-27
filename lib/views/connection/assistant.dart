@@ -331,7 +331,6 @@ class _AssistantState extends ConsumerState<ConnectionAssistant> {
                           controller: _input,
                           obscureText: !active,
                           autocorrect: false,
-                          enableSuggestions: false,
                           enableIMEPersonalizedLearning: false,
                           maxLines: active ? 4 : 1,
                           decoration: InputDecoration(
