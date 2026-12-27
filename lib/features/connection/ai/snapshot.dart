@@ -15,7 +15,7 @@ bool sensitive(String value) => _sensitive.hasMatch(value);
 bool unsafeMessage(String value) =>
     sensitive(value) ||
     RegExp(
-      r'www\.|(?:^|\s)(?:DOMAIN|DOMAIN-SUFFIX|RULE-SET|MATCH),',
+      r'(?:DOMAIN|DOMAIN-SUFFIX|DOMAIN-KEYWORD|RULE-SET|MATCH),',
       caseSensitive: false,
     ).hasMatch(value);
 

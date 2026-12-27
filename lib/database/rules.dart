@@ -101,8 +101,11 @@ class RulesDao extends DatabaseAccessor<Database> with _$RulesDaoMixin {
       ]);
   }
 
-  Future<int> putRule(Rule rule, {int? profileId}) {
-    return rules.insertOnConflictUpdate(rule.toCompanion(profileId));
+  Future<int> putRule(Rule rule, {int? profileId, bool insertOnly = false}) {
+    final row = rule.toCompanion(profileId);
+    return insertOnly
+        ? into(rules).insert(row)
+        : rules.insertOnConflictUpdate(row);
   }
 
   Future<int> order({required int ruleId, required String order}) {

@@ -18,7 +18,7 @@ Future<List<Rule>> readAssistantRules(Profile? profile) async {
 abstract interface class RuleStore {
   Future<void> transaction(Future<void> Function() work);
   Future<List<Rule>> read(Profile profile);
-  Future<void> put(Rule rule);
+  Future<void> put(Rule rule, {required bool insertOnly});
 }
 
 class ProfileRuleStore implements RuleStore {
@@ -37,8 +37,8 @@ class ProfileRuleStore implements RuleStore {
   }
 
   @override
-  Future<void> put(Rule rule) =>
-      database.rulesDao.putRule(rule, profileId: rule.profileId);
+  Future<void> put(Rule rule, {required bool insertOnly}) => database.rulesDao
+      .putRule(rule, profileId: rule.profileId, insertOnly: insertOnly);
 }
 
 class ProposedChange {
@@ -69,9 +69,7 @@ class ProposedChange {
         target == null)
       throw AssistantError.unsupported;
     final rules = sample.rules;
-    final index = add && rules.isEmpty && draft[key] == null
-        ? 0
-        : sample.positions[draft[key]];
+    final index = sample.positions[draft[key]];
     if (index == null) throw AssistantError.unsupported;
     final old = add ? null : rules[index];
     if (old != null &&
@@ -117,6 +115,7 @@ class ProposedChange {
             next?.profileId == profile.id ? next?.order : null,
           ),
         );
+    if (add && rule.order == null) throw AssistantError.unsupported;
     return ProposedChange._(sample, index, rule, old);
   }
 
@@ -137,7 +136,7 @@ class ProposedChange {
           throw AssistantError.stale;
         if (_age.elapsed >= const Duration(minutes: 2))
           throw AssistantError.expired;
-        await store.put(rule);
+        await store.put(rule, insertOnly: original == null);
         if (!listEquals(await store.read(profile), expected))
           throw AssistantError.unverified;
       });

@@ -82,7 +82,8 @@ class _Memory implements RuleStore {
   @override
   Future<List<Rule>> read(Profile profile) async => List.of(rows);
   @override
-  Future<void> put(Rule rule) async {
+  Future<void> put(Rule rule, {required bool insertOnly}) async {
+    expect(insertOnly, !rows.any((row) => row.id == rule.id));
     puts++;
     rows = [
       for (final r in rows)
@@ -167,6 +168,10 @@ void main() {
 
   test('unsupported, duplicate and shadowed drafts cannot write', () {
     final sample = _sample([_first, _second]);
+    expect(
+      () => ProposedChange.check(_sample([]), {..._add, 'before': null}),
+      throwsA(AssistantError.unsupported),
+    );
     for (final draft in [
       {..._edit, 'id': 'R1'},
       {..._edit, 'id': 'R3'},

@@ -50,6 +50,7 @@ class AssistantGateway {
         options: Options(
           method: body == null ? 'GET' : 'POST',
           followRedirects: false,
+          receiveTimeout: path == 'quota' ? const Duration(seconds: 4) : null,
           responseType: ResponseType.plain,
           validateStatus: (_) => true,
           headers: {if (pass != null) 'Authorization': 'Bearer $pass'},

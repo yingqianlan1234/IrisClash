@@ -110,7 +110,9 @@ class _AssistantState extends ConsumerState<ConnectionAssistant> {
     final question = _input.text.trim();
     if (question.isEmpty && _receipt == null) return;
     final profile = ref.read(currentProfileProvider);
-    final rules = await readAssistantRules(profile);
+    final rules = widget.selected == null && !_list
+        ? const <Rule>[]
+        : await readAssistantRules(profile);
     if (!mounted) return;
     if (profile != ref.read(currentProfileProvider)) throw AssistantError.stale;
     final selected = widget.selected;
@@ -148,6 +150,7 @@ class _AssistantState extends ConsumerState<ConnectionAssistant> {
   Future<void> _send() async {
     final preview = _preview!;
     _preview = null;
+    _list = false;
     _details = false;
     final raw = await _gateway.chat(_pass!, preview.messages);
     if (!mounted) return;
@@ -328,6 +331,7 @@ class _AssistantState extends ConsumerState<ConnectionAssistant> {
                           controller: _input,
                           obscureText: !active,
                           autocorrect: false,
+                          enableSuggestions: false,
                           enableIMEPersonalizedLearning: false,
                           maxLines: active ? 4 : 1,
                           decoration: InputDecoration(
