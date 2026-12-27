@@ -381,7 +381,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
               ),
               SliverPrismList(
                 itemCount: groups.length,
-                estimatedItemExtent: 74,
+                estimatedItemExtent: 94,
                 itemBuilder: (_, i) => DecoratedBox(
                   decoration: BoxDecoration(
                     border: i == 0
@@ -391,6 +391,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
                   child: GroupSign(
                     key: ValueKey('node-group-${groups[i].name}'),
                     group: groups[i],
+                    isUpstream: isUpstreamGroup(groups[i], groups, catalog),
                     catalog: catalog,
                     upstream: upstreamGroup(groups[i], groups, catalog),
                     active: groups[i].name == _current,
@@ -533,6 +534,13 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
                   _testButton(busy || testingAll, test),
                 ],
               ],
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: NodePolicy(
+                group: g,
+                upstream: isUpstreamGroup(g, groups, catalog),
+              ),
             ),
             if (!wide && !searching)
               Row(

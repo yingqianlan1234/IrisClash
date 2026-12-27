@@ -208,12 +208,20 @@ void registerNodeMotion() {
         defaultTestUrl: {'🇸🇬 新加坡 aws 1Gbps': -1},
       },
     );
+    expect(
+      find.text(currentAppLocalizations.nodePolicyUpstream),
+      findsOneWidget,
+    );
     expect(find.text(currentAppLocalizations.nodePreTimeout), findsOneWidget);
     await tester.tap(hero);
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining(currentAppLocalizations.nodeUpstream));
     await tester.pumpAndSettle();
     expect(tester.widget<IrisNodesExpandedPanel>(panel).group.name, pre.name);
+    expect(
+      find.text(currentAppLocalizations.nodePolicyUpstream),
+      findsOneWidget,
+    );
     expect(action.proxyChanges, isEmpty);
   });
 

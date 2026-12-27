@@ -5295,6 +5295,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get nodeQuickGroups => '快速进组';
 
   @override
+  String get nodePolicyManual => '手动选择 · 自己指定节点';
+
+  @override
+  String get nodePolicyFailover => '故障转移 · 按顺序使用首个可用节点，失效自动切换';
+
+  @override
+  String get nodePolicySmart => '自动优选 · 根据连接表现选节点';
+
+  @override
+  String get nodePolicyTest => '自动测速选优 · 选延迟低的节点';
+
+  @override
+  String get nodePolicyBalance => '负载均衡 · 分散连接到多个节点';
+
+  @override
+  String get nodePolicyRelay => '链式中转 · 依次经过多个节点';
+
+  @override
+  String get nodePolicyUpstream => '前置 · 先经此组再进主组';
+
+  @override
   String get nodeUpstream => '经由前置';
 
   @override

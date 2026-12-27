@@ -5430,6 +5430,27 @@ class AppLocalizationsKo extends AppLocalizations {
   String get nodeQuickGroups => '그룹 바로가기';
 
   @override
+  String get nodePolicyManual => '수동 선택 · 직접 노드 지정';
+
+  @override
+  String get nodePolicyFailover => '장애 조치 · 순서대로 첫 가용 노드를 사용하고 장애 시 자동 전환';
+
+  @override
+  String get nodePolicySmart => '자동 선택 · 연결 품질에 따라 선택';
+
+  @override
+  String get nodePolicyTest => 'URL 테스트 · 지연이 낮은 노드 우선';
+
+  @override
+  String get nodePolicyBalance => '부하 분산 · 여러 노드로 연결 분산';
+
+  @override
+  String get nodePolicyRelay => '릴레이 · 여러 노드를 순차 경유';
+
+  @override
+  String get nodePolicyUpstream => '선행 그룹 · 기본 그룹 전에 경유';
+
+  @override
   String get nodeUpstream => '경유';
 
   @override

@@ -5644,6 +5644,28 @@ class AppLocalizationsEs extends AppLocalizations {
   String get nodeQuickGroups => 'Ir al grupo';
 
   @override
+  String get nodePolicyManual => 'Manual · Elige un nodo';
+
+  @override
+  String get nodePolicyFailover =>
+      'Respaldo · Usa el primero disponible en orden y cambia si falla';
+
+  @override
+  String get nodePolicySmart => 'Inteligente · Elige por calidad de conexión';
+
+  @override
+  String get nodePolicyTest => 'Prueba de URL · Prefiere menor latencia';
+
+  @override
+  String get nodePolicyBalance => 'Balanceo · Reparte conexiones entre nodos';
+
+  @override
+  String get nodePolicyRelay => 'Cadena · Pasa por los nodos en orden';
+
+  @override
+  String get nodePolicyUpstream => 'Grupo previo · Antes del grupo principal';
+
+  @override
   String get nodeUpstream => 'Vía';
 
   @override

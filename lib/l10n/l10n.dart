@@ -9828,6 +9828,48 @@ abstract class AppLocalizations {
   /// **'Jump to group'**
   String get nodeQuickGroups;
 
+  /// No description provided for @nodePolicyManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual · Pick a node yourself'**
+  String get nodePolicyManual;
+
+  /// No description provided for @nodePolicyFailover.
+  ///
+  /// In en, this message translates to:
+  /// **'Failover · Use the first available node in order and switch on failure'**
+  String get nodePolicyFailover;
+
+  /// No description provided for @nodePolicySmart.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart · Choose by connection quality'**
+  String get nodePolicySmart;
+
+  /// No description provided for @nodePolicyTest.
+  ///
+  /// In en, this message translates to:
+  /// **'URL test · Prefer low latency'**
+  String get nodePolicyTest;
+
+  /// No description provided for @nodePolicyBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Load balance · Spread connections across nodes'**
+  String get nodePolicyBalance;
+
+  /// No description provided for @nodePolicyRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay · Route through nodes in sequence'**
+  String get nodePolicyRelay;
+
+  /// No description provided for @nodePolicyUpstream.
+  ///
+  /// In en, this message translates to:
+  /// **'Upstream · Route here before the main group'**
+  String get nodePolicyUpstream;
+
   /// No description provided for @nodeUpstream.
   ///
   /// In en, this message translates to:

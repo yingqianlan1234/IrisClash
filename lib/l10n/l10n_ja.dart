@@ -5343,6 +5343,27 @@ class AppLocalizationsJa extends AppLocalizations {
   String get nodeQuickGroups => 'グループへ移動';
 
   @override
+  String get nodePolicyManual => '手動選択 · 自分でノードを指定';
+
+  @override
+  String get nodePolicyFailover => 'フェイルオーバー · 順番に最初の有効なノードを使い、障害時に自動切替';
+
+  @override
+  String get nodePolicySmart => '自動選択 · 接続品質で選択';
+
+  @override
+  String get nodePolicyTest => 'URL テスト · 低遅延のノードを優先';
+
+  @override
+  String get nodePolicyBalance => '負荷分散 · 複数のノードに接続を分散';
+
+  @override
+  String get nodePolicyRelay => 'リレー · 複数のノードを順に経由';
+
+  @override
+  String get nodePolicyUpstream => '前段 · メイングループの前に経由';
+
+  @override
   String get nodeUpstream => '前段';
 
   @override

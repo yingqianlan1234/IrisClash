@@ -5648,6 +5648,31 @@ class AppLocalizationsFr extends AppLocalizations {
   String get nodeQuickGroups => 'Accès aux groupes';
 
   @override
+  String get nodePolicyManual => 'Manuel · Choisissez un nœud';
+
+  @override
+  String get nodePolicyFailover =>
+      'Secours · Utilise le premier disponible dans l’ordre et bascule en cas de panne';
+
+  @override
+  String get nodePolicySmart =>
+      'Intelligent · Choix selon la qualité de connexion';
+
+  @override
+  String get nodePolicyTest => 'Test URL · Privilégie une faible latence';
+
+  @override
+  String get nodePolicyBalance =>
+      'Répartition · Distribue les connexions entre les nœuds';
+
+  @override
+  String get nodePolicyRelay => 'Relais · Traverse les nœuds dans l’ordre';
+
+  @override
+  String get nodePolicyUpstream =>
+      'En amont · Passage avant le groupe principal';
+
+  @override
   String get nodeUpstream => 'Via';
 
   @override

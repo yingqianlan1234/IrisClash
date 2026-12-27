@@ -1,4 +1,5 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -9,15 +10,62 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../iris_motion.dart';
 import 'iris_node_frame.dart';
 
+const _upstreamSuffix = '前置';
+
 Group? upstreamGroup(
   Group group,
   List<Group> groups,
   IrisLabelCatalog catalog,
 ) {
-  final expected = '${catalog.groupOf(group.name).text}前置';
+  final expected = '${catalog.groupOf(group.name).text}$_upstreamSuffix';
   return groups
       .where((g) => catalog.groupOf(g.name).text == expected)
       .firstOrNull;
+}
+
+bool isUpstreamGroup(
+  Group group,
+  List<Group> groups,
+  IrisLabelCatalog catalog,
+) {
+  final name = catalog.groupOf(group.name).text;
+  if (!name.endsWith(_upstreamSuffix)) return false;
+  final main = name.substring(0, name.length - _upstreamSuffix.length);
+  return groups.any(
+    (g) =>
+        catalog.groupOf(g.name).text == main &&
+        upstreamGroup(g, groups, catalog)?.name == group.name,
+  );
+}
+
+class NodePolicy extends StatelessWidget {
+  const NodePolicy({super.key, required this.group, required this.upstream});
+  final Group group;
+  final bool upstream;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.appLocalizations;
+    final policy = switch (group.type) {
+      GroupType.Selector => s.nodePolicyManual,
+      GroupType.Fallback => s.nodePolicyFailover,
+      GroupType.Smart => s.nodePolicySmart,
+      GroupType.URLTest => s.nodePolicyTest,
+      GroupType.LoadBalance => s.nodePolicyBalance,
+      GroupType.Relay => s.nodePolicyRelay,
+    };
+    final style = AppTextStyle.caption1
+        .of(context)
+        .copyWith(color: NodeInk(context).muted);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(policy, style: style),
+        if (upstream) Text(s.nodePolicyUpstream, style: style),
+      ],
+    );
+  }
 }
 
 class GroupSign extends ConsumerWidget {
@@ -28,6 +76,7 @@ class GroupSign extends ConsumerWidget {
     required this.onTap,
     this.upstream,
     this.prefix,
+    this.isUpstream = false,
     this.hero = false,
     this.active = false,
   });
@@ -35,7 +84,7 @@ class GroupSign extends ConsumerWidget {
   final Group? upstream;
   final String? prefix;
   final IrisLabelCatalog catalog;
-  final bool hero, active;
+  final bool hero, active, isUpstream;
   final VoidCallback onTap;
 
   @override
@@ -122,6 +171,7 @@ class GroupSign extends ConsumerWidget {
                                   .of(context, emphasized: active)
                                   .copyWith(color: c.ink),
                             ),
+                            NodePolicy(group: group, upstream: isUpstream),
                             label,
                           ],
                         ),

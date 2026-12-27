@@ -252,6 +252,7 @@ class _IrisNodesExpandedPanelState
                       if (pre != null)
                         GroupSign(
                           group: pre,
+                          isUpstream: true,
                           catalog: catalog,
                           onTap: () => widget.onEnter(pre.name),
                           prefix: strings.nodeUpstream,

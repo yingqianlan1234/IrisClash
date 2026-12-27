@@ -41,6 +41,10 @@ void main() {
       'and browsing groups preserves selection', (tester) async {
     final (container, action, _) = await pumpNodes(tester);
 
+    expect(
+      find.text(currentAppLocalizations.nodePolicyFailover),
+      findsNWidgets(2),
+    );
     expect(find.text('日常使用'), findsOneWidget);
     expect(find.text('静态住宅IP'), findsOneWidget);
     expect(find.text('Telegram'), findsOneWidget);
@@ -51,6 +55,13 @@ void main() {
     await tester.tap(find.text('静态住宅IP'));
     await tester.pumpAndSettle();
 
+    expect(
+      find.descendant(
+        of: find.byType(IrisNodesExpandedPanel),
+        matching: find.text(currentAppLocalizations.nodePolicyManual),
+      ),
+      findsOneWidget,
+    );
     expect(container.read(unfoldSetProvider), {'🖥️ 日常使用'});
     expect(
       container.read(currentProfileProvider)?.currentGroupName,

@@ -139,6 +139,7 @@ class _SearchState extends ConsumerState<NodeSearch> {
           for (final g in widget.groups.take(3))
             GroupSign(
               group: g,
+              isUpstream: isUpstreamGroup(g, widget.groups, widget.catalog),
               catalog: widget.catalog,
               upstream: upstreamGroup(g, widget.groups, widget.catalog),
               onTap: () => widget.onOpen(g.name),

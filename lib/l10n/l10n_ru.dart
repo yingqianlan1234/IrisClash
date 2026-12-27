@@ -5594,6 +5594,29 @@ class AppLocalizationsRu extends AppLocalizations {
   String get nodeQuickGroups => 'К группе';
 
   @override
+  String get nodePolicyManual => 'Вручную · Выберите узел';
+
+  @override
+  String get nodePolicyFailover =>
+      'Резерв · Первый доступный по порядку, при сбое — следующий';
+
+  @override
+  String get nodePolicySmart => 'Умный выбор · По качеству связи';
+
+  @override
+  String get nodePolicyTest => 'Тест URL · Приоритет низкой задержки';
+
+  @override
+  String get nodePolicyBalance =>
+      'Балансировка · Распределение соединений между узлами';
+
+  @override
+  String get nodePolicyRelay => 'Цепочка · Через несколько узлов по порядку';
+
+  @override
+  String get nodePolicyUpstream => 'Входная группа · Перед основной группой';
+
+  @override
   String get nodeUpstream => 'Через';
 
   @override
