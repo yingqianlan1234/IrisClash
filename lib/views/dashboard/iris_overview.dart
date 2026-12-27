@@ -298,7 +298,10 @@ class _IrisOverviewState extends ConsumerState<IrisOverview> {
       IrisModule.subscription => IrisSubscriptionBand(groups: displayGroups),
       IrisModule.groups =>
         displayGroups.isEmpty
-            ? Center(
+            ? Align(
+                alignment: GlobeScope.of(context)?.change != null
+                    ? Alignment.centerLeft
+                    : Alignment.center,
                 child: Text(
                   strings.proxyGroupsAfterStart,
                   style: DashboardText.label(context),

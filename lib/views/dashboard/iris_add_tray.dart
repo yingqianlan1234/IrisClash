@@ -62,6 +62,15 @@ class IrisBadge extends StatelessWidget {
         side: BorderSide(width: 1.5, color: context.colorScheme.onSurface),
       ),
       color: context.colorScheme.surface,
+      shadows: preview
+          ? null
+          : const [
+              BoxShadow(
+                color: Color(0x20163935),
+                offset: Offset(0, 6),
+                blurRadius: 16,
+              ),
+            ],
     ),
     child: Column(
       mainAxisSize: MainAxisSize.min,
@@ -95,7 +104,7 @@ class IrisBadge extends StatelessWidget {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              '${module.id}  ·  ${(tier ?? module.initial).height.toInt()} dp\n${module.label(context)}',
+              '${(tier ?? module.initial).height.toInt()} dp\n${module.label(context)}',
               style: AppTextStyle.footnote.of(context, emphasized: true),
             ),
           ),

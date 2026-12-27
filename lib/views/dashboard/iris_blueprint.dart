@@ -137,6 +137,9 @@ class IrisHandle extends StatelessWidget {
   const IrisHandle({
     super.key,
     required this.slot,
+    required this.selected,
+    required this.select,
+    required this.inline,
     required this.level,
     required this.cycle,
     this.summary,
@@ -146,7 +149,10 @@ class IrisHandle extends StatelessWidget {
     required this.onRemove,
     required this.onResize,
   });
+  static const settle = Cubic(.22, .8, .23, 1);
   final IrisSlot slot;
+  final bool selected, inline;
+  final VoidCallback select;
   final String level;
   final VoidCallback cycle;
   final Widget? summary;
@@ -156,6 +162,7 @@ class IrisHandle extends StatelessWidget {
   final ValueChanged<IrisTier> onResize;
 
   void menu(BuildContext context) {
+    select();
     final s = context.appLocalizations;
     showSheet<void>(
       context: context,
@@ -197,94 +204,100 @@ class IrisHandle extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final module = slot.module;
+    final full = inline || slot.tier == IrisTier.small;
     return DragTarget<IrisModule>(
       onWillAcceptWithDetails: (d) => d.data != module,
       onAcceptWithDetails: (d) => onMove(d.data, index),
       builder: (context, candidates, _) => CustomPaint(
-        foregroundPainter: _Blueprint(scheme.onSurface, candidates.isNotEmpty),
-        child: ColoredBox(
-          color: scheme.surface.withValues(
-            alpha: slot.tier == IrisTier.small ? 1 : .18,
-          ),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ColoredBox(
-              color: scheme.surface,
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: LongPressDraggable<IrisModule>(
-                      data: module,
-                      feedback: Transform.scale(
-                        scale: 1.02,
-                        child: IrisBadge(module: module, tier: slot.tier),
-                      ),
-                      child: Semantics(
-                        button: true,
-                        label: module.label(context),
-                        child: PressRegion(
-                          onTap: () => menu(context),
-                          child: SizedBox(
-                            height: slot.tier == IrisTier.small
-                                ? double.infinity
-                                : _handleHeight(context),
-                            child: Row(
-                              children: [
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          '${module.id} · ${slot.tier.height.toInt()}',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: AppTextStyle.caption2
-                                              .of(context)
-                                              .toJetBrainsMono,
-                                        ),
-                                      ),
-                                      Text(
+        painter: _RowMark(scheme.onSurface, selected || candidates.isNotEmpty),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            height: full ? double.infinity : _handleHeight(context),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: inline ? 5 : 3,
+                  child: _RowDrag(
+                    slot: slot,
+                    select: select,
+                    child: Semantics(
+                      selected: selected,
+                      button: true,
+                      label: module.label(context),
+                      child: PressRegion(
+                        onTap: () => menu(context),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 60,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
                                         module.label(context),
                                         maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
                                         style: AppTextStyle.footnote.of(
                                           context,
-                                          emphasized: true,
                                         ),
                                       ),
-                                    ],
+                                    ),
                                   ),
-                                ),
-                                if (summary != null)
-                                  Expanded(
-                                    child: IgnorePointer(child: summary!),
+                                  SizedBox(
+                                    height: 22,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Row(
+                                        children: [
+                                          CustomPaint(
+                                            size: const Size(18, 22),
+                                            painter: _Grip(
+                                              scheme.onSurfaceVariant,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${slot.tier.height.toInt()}',
+                                            style: AppTextStyle.caption2
+                                                .of(context)
+                                                .toJetBrainsMono
+                                                .toTabular,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
+                            if (summary != null)
+                              Expanded(child: IgnorePointer(child: summary!)),
+                          ],
                         ),
                       ),
                     ),
                   ),
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: IrisLevel(level: level, onTap: cycle),
+                ),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: IrisLevel(
+                      level: level,
+                      onTap: () {
+                        select();
+                        cycle();
+                      },
                     ),
                   ),
-                  IrisTool(
-                    label: context.appLocalizations.remove,
-                    glyph: AppGlyphs.remove,
-                    onTap: onRemove,
-                  ),
-                ],
-              ),
+                ),
+                IrisTool(
+                  label: context.appLocalizations.remove,
+                  glyph: AppGlyphs.remove,
+                  onTap: onRemove,
+                ),
+              ],
             ),
           ),
         ),
@@ -293,38 +306,108 @@ class IrisHandle extends StatelessWidget {
   }
 }
 
-class _Blueprint extends CustomPainter {
-  const _Blueprint(this.ink, this.target);
+class _RowDrag extends StatefulWidget {
+  const _RowDrag({
+    required this.slot,
+    required this.select,
+    required this.child,
+  });
+  final IrisSlot slot;
+  final VoidCallback select;
+  final Widget child;
+
+  @override
+  State<_RowDrag> createState() => _RowDragState();
+}
+
+class _RowDragState extends State<_RowDrag>
+    with SingleTickerProviderStateMixin {
+  late final _return = AnimationController(
+    vsync: this,
+    value: 1,
+    duration: IrisMotion.leave,
+  );
+  Offset _delta = Offset.zero;
+
+  @override
+  void dispose() {
+    _return.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (context.disableAnimations) _return.value = 1;
+  }
+
+  void _release(DraggableDetails details) {
+    if (context.disableAnimations) return;
+    final box = context.findRenderObject() as RenderBox;
+    _delta = box.globalToLocal(details.offset);
+    _return.forward(from: 0);
+  }
+
+  @override
+  Widget build(BuildContext context) => LongPressDraggable<IrisModule>(
+    data: widget.slot.module,
+    onDragStarted: widget.select,
+    onDragEnd: _release,
+    feedback: IrisBadge(module: widget.slot.module, tier: widget.slot.tier),
+    child: AnimatedBuilder(
+      animation: _return,
+      builder: (_, child) => Transform.translate(
+        offset: _delta * (1 - IrisHandle.settle.transform(_return.value)),
+        child: child,
+      ),
+      child: widget.child,
+    ),
+  );
+}
+
+class _Grip extends CustomPainter {
+  const _Grip(this.ink);
   final Color ink;
-  final bool target;
   @override
   void paint(Canvas canvas, Size size) {
-    final path = AppShape.sm.getOuterPath((Offset.zero & size).deflate(1));
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..color = ink;
-    for (final metric in path.computeMetrics()) {
-      for (double x = 0; x < metric.length; x += 9) {
-        canvas.drawPath(metric.extractPath(x, x + 5), paint);
+    final paint = Paint()..color = ink;
+    for (final x in [-3.5, 3.5]) {
+      for (final y in [-7.0, 0.0, 7.0]) {
+        canvas.drawCircle(size.center(Offset(x, y)), 1.5, paint);
       }
-    }
-    if (target) {
-      canvas.save();
-      canvas.clipPath(path);
-      paint.color = ink.withValues(alpha: .35);
-      for (double x = -size.height; x < size.width; x += 5) {
-        canvas.drawLine(
-          Offset(x, size.height),
-          Offset(x + size.height, 0),
-          paint,
-        );
-      }
-      canvas.restore();
     }
   }
 
   @override
-  bool shouldRepaint(_Blueprint old) => old.ink != ink || old.target != target;
+  bool shouldRepaint(_Grip old) => old.ink != ink;
+}
+
+class _RowMark extends CustomPainter {
+  const _RowMark(this.ink, this.selected);
+  final Color ink;
+  final bool selected;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = ink.withValues(alpha: .17);
+    canvas.drawLine(Offset.zero, Offset(size.width, 0), paint);
+    if (!selected) return;
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [ink.withValues(alpha: .085), ink.withValues(alpha: 0)],
+        ).createShader(rect),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, size.height * .23, 2, size.height * .54),
+      paint..color = ink,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RowMark old) =>
+      old.ink != ink || old.selected != selected;
 }
 
 class IrisFrame extends StatefulWidget {

@@ -111,6 +111,11 @@ class _IrisSubscriptionBandState extends ConsumerState<IrisSubscriptionBand>
     with
         ConfigCountsWatch<IrisSubscriptionBand>,
         ProfileSyncFeedback<IrisSubscriptionBand> {
+  int _nodeCount() => {
+    for (final g in widget.groups)
+      for (final p in g.all) p.name,
+  }.length;
+
   @override
   Widget build(BuildContext context) {
     watchConfigCounts();
@@ -125,26 +130,23 @@ class _IrisSubscriptionBandState extends ConsumerState<IrisSubscriptionBand>
       null => null,
     };
     final groupCount = stats?.groups ?? widget.groups.length;
-    final nodeCount =
-        stats?.proxies ??
-        {
-          for (final g in widget.groups)
-            for (final p in g.all) p.name,
-        }.length;
+    final nodeCount = stats?.proxies ?? _nodeCount();
     final isSyncing =
         profile != null && ref.watch(isUpdatingProvider(profile.updatingKey));
     final retry = retryRow(profile);
     return LayoutBuilder(
       builder: (context, box) {
-        final compact =
-            GlobeScope.of(context)?.layout.level('sub') == 'compact';
+        final scope = GlobeScope.of(context);
+        final compact = scope?.layout.level('sub') == 'compact';
         final roomy = !compact && box.maxHeight >= 90;
         final summary = Text(
           strings.nodesSummary(groupCount, nodeCount),
           style: DashboardText.label(context).toTabular,
         );
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: EdgeInsets.symmetric(
+            horizontal: scope?.change == null ? 12 : 0,
+          ),
           child: Row(
             spacing: 8,
             children: [
@@ -331,21 +333,24 @@ class _IrisGroupQuickStripState extends State<IrisGroupQuickStrip> {
               item.name: [for (final proxy in item.all) proxy.name],
           },
         );
+    final editing = GlobeScope.of(context)?.change != null;
     return ShaderMask(
       blendMode: BlendMode.dstIn,
-      shaderCallback: (bounds) => const LinearGradient(
+      shaderCallback: (bounds) => LinearGradient(
         colors: [
-          Color(0x00000000),
-          Color(0xffffffff),
-          Color(0xffffffff),
-          Color(0x00000000),
+          editing ? const Color(0xffffffff) : const Color(0x00000000),
+          const Color(0xffffffff),
+          const Color(0xffffffff),
+          const Color(0x00000000),
         ],
-        stops: [0, .07, .88, 1],
+        stops: const [0, .07, .88, 1],
       ).createShader(bounds),
       child: PrismListView(
         controller: _controller,
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 18),
+        padding: editing
+            ? EdgeInsets.zero
+            : const EdgeInsets.symmetric(horizontal: 18),
         itemExtent: widget.wide ? 208 : 174,
         itemCount: groups.length,
         itemBuilder: (context, index) {
@@ -390,7 +395,9 @@ class _GroupQuickCell extends ConsumerWidget {
     return PressRegion(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        padding: GlobeScope.of(context)?.change != null
+            ? EdgeInsets.zero
+            : const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,

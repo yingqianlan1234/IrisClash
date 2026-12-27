@@ -78,8 +78,8 @@ class IrisCalibrationPanel extends StatelessWidget {
         ],
       ),
       child: AnimatedContainer(
-        duration: context.motionDuration(IrisMotion.expand),
-        curve: IrisMotion.enter,
+        duration: context.motionDuration(const Duration(milliseconds: 360)),
+        curve: const Cubic(.22, .8, .23, 1),
         height: height,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         child: Column(
@@ -149,9 +149,8 @@ class IrisComposition extends StatelessWidget {
     final s = context.appLocalizations;
     final style = AppTextStyle.footnote.of(context, emphasized: true);
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Flexible(
+        Expanded(
           child: ValueListenableBuilder(
             valueListenable: preview,
             builder: (_, layout, _) => PressRegion(
@@ -173,19 +172,43 @@ class IrisComposition extends StatelessWidget {
             ),
           ),
         ),
-        Flexible(
+        Expanded(
           flex: 2,
           child: ValueListenableBuilder(
             valueListenable: reading,
             builder: (_, point, _) => FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(
-                '${point.$1.toStringAsFixed(1)}° / ${point.$2.toStringAsFixed(1)}°',
-                style: style.toJetBrainsMono,
+              child: DefaultTextStyle(
+                style: style.toJetBrainsMono.toTabular,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  textDirection: TextDirection.ltr,
+                  spacing: 8,
+                  children: [
+                    SizedBox(
+                      width: 59,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text('${point.$1.toStringAsFixed(1)}°'),
+                      ),
+                    ),
+                    const Text('/'),
+                    SizedBox(
+                      width: 59,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text('${point.$2.toStringAsFixed(1)}°'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
+        const Spacer(),
       ],
     );
   }
@@ -256,8 +279,11 @@ class _GlobeControlsState extends State<_GlobeControls> {
                       void update(Offset point) => setFog(
                         .55 +
                             .8 *
-                                (point.dx - 10) /
-                                math.max(1, box.maxWidth - 20),
+                                (point.dx - _FogTrack.radius) /
+                                math.max(
+                                  1,
+                                  box.maxWidth - 2 * _FogTrack.radius,
+                                ),
                       );
                       return Semantics(
                         label: s.irisFog,
@@ -295,7 +321,7 @@ class _GlobeControlsState extends State<_GlobeControls> {
                     alignment: Alignment.centerRight,
                     child: Text(
                       '${(fog * 100).round()}%',
-                      style: style.toJetBrainsMono,
+                      style: style.toJetBrainsMono.toTabular,
                     ),
                   ),
                 ),
@@ -320,8 +346,8 @@ class _GlobeControlsState extends State<_GlobeControls> {
         fit: StackFit.expand,
         children: [
           AnimatedAlign(
-            duration: context.motionDuration(IrisMotion.feedback),
-            curve: IrisMotion.enter,
+            duration: context.motionDuration(const Duration(milliseconds: 310)),
+            curve: const Cubic(.22, .8, .23, 1),
             alignment: Alignment(density - 2.0, 0),
             child: FractionallySizedBox(
               widthFactor: 1 / 3,
@@ -329,7 +355,18 @@ class _GlobeControlsState extends State<_GlobeControls> {
               child: DecoratedBox(
                 decoration: ShapeDecoration(
                   shape: AppShape.sm,
-                  color: SurfaceLevel.card.colorOf(scheme),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xff39605c), Color(0xff264945)],
+                  ),
+                  shadows: const [
+                    BoxShadow(
+                      color: Color(0x26183b36),
+                      offset: Offset(0, 2),
+                      blurRadius: 4,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -348,7 +385,14 @@ class _GlobeControlsState extends State<_GlobeControls> {
                       child: Center(
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text('${densityOption.count}', style: style),
+                          child: Text(
+                            '${densityOption.count}',
+                            style: style.toJetBrainsMono.toTabular.copyWith(
+                              color: density == i + 1
+                                  ? const Color(0xffffffff)
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -364,31 +408,33 @@ class _GlobeControlsState extends State<_GlobeControls> {
 
 class _FogTrack extends CustomPainter {
   const _FogTrack(this.progress, this.ink, this.paper);
+  static const radius = 9.0;
   final double progress;
   final Color ink, paper;
   @override
   void paint(Canvas canvas, Size size) {
-    final y = size.height / 2;
-    final width = math.max(0.0, size.width - 20);
-    final paint = Paint()
-      ..color = ink.withValues(alpha: .35)
-      ..strokeWidth = 1;
-    canvas.drawLine(Offset(10, y), Offset(10 + width, y), paint);
-    for (var i = 0; i <= 16; i++) {
-      final x = 10 + width * i / 16;
-      final h = i.isEven ? 4.0 : 2.0;
-      canvas.drawLine(Offset(x, y - h), Offset(x, y + h), paint);
+    final y = size.height / 2 + 4;
+    final width = math.max(0.0, size.width - 2 * radius);
+    final thumb = Offset(radius + width * progress, y);
+    final paint = Paint()..strokeWidth = 1;
+    for (var i = 0; i <= 20; i++) {
+      final x = radius + width * i / 20;
+      final major = i % 5 == 0;
+      paint.color = ink.withValues(alpha: major ? .55 : .32);
+      canvas.drawLine(
+        Offset(x, y - (major ? 16 : 11)),
+        Offset(x, y - 6),
+        paint,
+      );
     }
-    final thumb = Offset(10 + width * progress, y);
-    canvas.drawCircle(thumb, 8, paint..color = paper);
-    canvas.drawCircle(
-      thumb,
-      8,
-      paint
-        ..color = ink
-        ..strokeWidth = 2
-        ..style = PaintingStyle.stroke,
-    );
+    paint
+      ..strokeWidth = 2
+      ..color = ink.withValues(alpha: .28);
+    canvas.drawLine(Offset(radius, y), Offset(radius + width, y), paint);
+    canvas.drawLine(Offset(radius, y), thumb, paint..color = ink);
+    canvas.drawCircle(thumb, radius + 2, paint..color = paper);
+    canvas.drawCircle(thumb, radius, paint..color = const Color(0xff315852));
+    canvas.drawCircle(thumb, 2, paint..color = const Color(0xffffffff));
   }
 
   @override

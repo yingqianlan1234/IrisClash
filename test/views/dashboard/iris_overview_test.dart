@@ -493,7 +493,8 @@ void main() {
       expect(find.byKey(const ValueKey('iris-muted')), findsNWidgets(6));
       await tester.tap(find.byTooltip(s.irisCalibrate));
       await tester.pumpAndSettle();
-      expect(find.text('M01'), findsOneWidget);
+      expect(find.text('M01'), findsNothing);
+      expect(find.byKey(const ValueKey('M01')), findsOneWidget);
       expect(find.byType(IrisHandle), findsNWidgets(5));
       await tester.tap(find.byTooltip(s.remove).first);
       await tester.pumpAndSettle();
@@ -529,7 +530,7 @@ void main() {
     expect(find.byType(IrisPrimaryExitCard), findsOneWidget);
     await tap(find.byTooltip(s.irisCalibrate));
     await tap(find.byTooltip(s.add));
-    await tap(find.textContaining('M02  ·'));
+    await tap(find.text('112 dp\n${s.networkSpeed}'));
     await tap(find.text(s.done));
     expect(container.read(appSettingProvider).irisOverviewModules, [
       'M02:medium',
@@ -544,10 +545,14 @@ void main() {
     final s = currentAppLocalizations;
     await tester.longPressAt(tester.getCenter(find.byType(IrisSpeed)));
     await tester.pumpAndSettle();
-    Offset grip(String id) => tester.getCenter(find.textContaining('$id ·'));
-    final drag = await tester.startGesture(grip('M02'));
+    Offset grip(String label) => tester.getCenter(
+      find
+          .descendant(of: find.byType(IrisHandle), matching: find.text(label))
+          .first,
+    );
+    final drag = await tester.startGesture(grip(s.networkSpeed));
     await tester.pump(const Duration(milliseconds: 600));
-    await drag.moveTo(grip('M09'));
+    await drag.moveTo(grip(s.connections));
     await drag.up();
     await tester.pumpAndSettle();
     await tester.tap(find.text(s.done));

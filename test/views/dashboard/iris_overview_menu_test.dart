@@ -21,16 +21,16 @@ void main() {
     }
 
     await tap(find.byTooltip(s.irisCalibrate));
-    await tap(find.textContaining('M02 ·'));
+    await tap(find.text(s.networkSpeed));
     await tap(find.text(s.irisDown));
     final reveal = Scrollable.ensureVisible(
-      tester.element(find.textContaining('M02 ·')),
+      tester.element(find.text(s.networkSpeed)),
       alignment: 0.0,
       duration: const Duration(milliseconds: 300),
     );
     await tester.pumpAndSettle();
     await reveal;
-    await tap(find.textContaining('M02 ·'));
+    await tap(find.text(s.networkSpeed));
     await tap(find.text('184 dp'));
     expect(find.textContaining(s.irisOverflow), findsOneWidget);
     expect(container.read(appSettingProvider).irisOverviewModules, isNull);

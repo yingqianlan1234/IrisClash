@@ -31,6 +31,7 @@ class IrisSpeed extends ConsumerWidget {
               label: down ? strings.download : strings.upload,
               value: down ? latest.down : latest.up,
               kind: _Reading.speed,
+              direction: down ? '↓ ' : '↑ ',
               foot: IrisHalftoneWave(
                 values: [
                   for (final sample in samples.skip(
@@ -111,10 +112,12 @@ class _TelemetryCell extends StatelessWidget {
     required this.value,
     required this.foot,
     this.onTap,
+    this.direction,
     this.compactFoot = false,
   });
 
   final String label;
+  final String? direction;
   final num value;
   final _Reading kind;
   final Widget foot;
@@ -123,33 +126,42 @@ class _TelemetryCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final calibration =
+        kind == _Reading.speed && GlobeScope.of(context)?.change != null;
     final content = LayoutBuilder(
       builder: (context, box) {
         final compact =
             box.maxHeight < 90 && (box.maxWidth >= 110 || box.maxHeight < 76);
         return Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: box.maxWidth < 110 ? 3 : 12,
+            horizontal: calibration
+                ? 0
+                : box.maxWidth < 110
+                ? 3
+                : 12,
             vertical: compact || box.maxWidth < 110 ? 3 : 12,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  style: DashboardText.cardTitle(context),
+              if (!calibration)
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: DashboardText.cardTitle(context),
+                  ),
                 ),
-              ),
               Expanded(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
                   child: Semantics(
-                    label: kind.format(value),
+                    label: calibration
+                        ? '$label ${kind.format(value)}'
+                        : kind.format(value),
                     excludeSemantics: true,
                     child: TweenAnimationBuilder<double>(
                       tween: Tween(end: value.toDouble()),
@@ -164,8 +176,17 @@ class _TelemetryCell extends StatelessWidget {
                         final split = text.indexOf(' ');
                         return Text.rich(
                           TextSpan(
-                            text: split < 0 ? text : text.substring(0, split),
                             children: [
+                              if (calibration)
+                                TextSpan(
+                                  text: direction,
+                                  style: AppTextStyle.callout.of(context),
+                                ),
+                              TextSpan(
+                                text: split < 0
+                                    ? text
+                                    : text.substring(0, split),
+                              ),
                               if (split >= 0)
                                 TextSpan(
                                   text: text.substring(split),
@@ -217,6 +238,7 @@ class IrisHalftoneWave extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final calibration = GlobeScope.of(context)?.change != null;
     return RepaintBoundary(
       child: TweenAnimationBuilder<List<double>>(
         tween: _Samples(values),
@@ -225,6 +247,7 @@ class IrisHalftoneWave extends StatelessWidget {
         builder: (context, samples, _) => CustomPaint(
           painter: _HalftoneWavePainter(
             values: samples,
+            calibration: calibration,
             stroke: stroke,
             dotInk: dotInk,
             dashed: dashed,
@@ -251,6 +274,7 @@ class _Samples extends Tween<List<double>> {
 class _HalftoneWavePainter extends CustomPainter {
   const _HalftoneWavePainter({
     required this.values,
+    required this.calibration,
     required this.stroke,
     required this.dotInk,
     required this.dashed,
@@ -259,7 +283,7 @@ class _HalftoneWavePainter extends CustomPainter {
   final List<double> values;
   final Color stroke;
   final Color dotInk;
-  final bool dashed;
+  final bool dashed, calibration;
 
   static const _minScale = 8 * 1024.0;
 
@@ -312,6 +336,29 @@ class _HalftoneWavePainter extends CustomPainter {
       path.cubicTo(midX, prev.dy, midX, cur.dy, cur.dx, cur.dy);
     }
 
+    if (calibration) {
+      final wash = Path.from(path)
+        ..lineTo(size.width, size.height)
+        ..lineTo(0, size.height)
+        ..close();
+      final gradient = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [stroke.withValues(alpha: .24), stroke.withValues(alpha: 0)],
+      );
+      canvas.drawPath(
+        wash,
+        Paint()..shader = gradient.createShader(Offset.zero & size),
+      );
+      canvas.drawPoints(
+        PointMode.points,
+        [for (var x = 1.0; x < size.width; x += 4) Offset(x, size.height / 2)],
+        Paint()
+          ..color = stroke.withValues(alpha: .36)
+          ..strokeWidth = 1
+          ..strokeCap = StrokeCap.round,
+      );
+    }
     final linePaint = Paint()
       ..color = stroke
       ..strokeWidth = 1.5
@@ -336,6 +383,7 @@ class _HalftoneWavePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_HalftoneWavePainter oldDelegate) =>
+      oldDelegate.calibration != calibration ||
       oldDelegate.stroke != stroke ||
       oldDelegate.dotInk != dotInk ||
       oldDelegate.dashed != dashed ||

@@ -24,8 +24,9 @@ Future<ProviderContainer> openEditor(
   AppSettingProps settings = const AppSettingProps(),
   Widget hero = const SizedBox.expand(),
   double scale = 1,
+  Size size = const Size(390, 844),
+  double bottom = 0,
 }) async {
-  const size = Size(390, 844);
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -46,9 +47,10 @@ Future<ProviderContainer> openEditor(
         locale: const Locale('zh'),
         child: Builder(
           builder: (context) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(scale)),
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(scale),
+              padding: EdgeInsets.only(bottom: bottom),
+            ),
             child: IrisBoard(
               controller: controller,
               active: true,
@@ -71,7 +73,125 @@ Future<void> tap(WidgetTester tester, Finder target) async {
   await tester.pumpAndSettle();
 }
 
+void expectCoordinates(String longitude, String latitude) {
+  final coordinates = find.descendant(
+    of: find.byType(IrisComposition),
+    matching: find.byType(Text),
+  );
+  expect(coordinates.evaluate().map((e) => (e.widget as Text).data).skip(1), [
+    longitude,
+    '/',
+    latitude,
+  ]);
+}
+
 void main() {
+  testWidgets('signed readings keep the divider centered above the safe area', (
+    tester,
+  ) async {
+    await openEditor(tester, size: const Size(360, 600), bottom: 34);
+    final composition = find.byType(IrisComposition);
+    final reading = tester.widget<IrisComposition>(composition).reading;
+    final center = tester.getCenter(composition).dx;
+    expect(tester.getCenter(find.text('/')).dx, closeTo(center, .01));
+    reading.value = (-179.9, -41.9);
+    await tester.pump();
+    expectCoordinates('-179.9°', '-41.9°');
+    expect(tester.getCenter(find.text('/')).dx, closeTo(center, .01));
+    expect(
+      tester.getBottomLeft(find.byType(IrisCalibrationPanel)).dy,
+      lessThanOrEqualTo(566),
+    );
+    expect(find.text('7800').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('three readings start in the same column without module codes', (
+    tester,
+  ) async {
+    await openEditor(tester);
+    for (final module in [
+      IrisModule.speed,
+      IrisModule.subscription,
+      IrisModule.groups,
+    ]) {
+      final row = find.byKey(ValueKey(module));
+      final value = find.text('tile-${module.id}');
+      expect(
+        tester.getTopLeft(value).dx - tester.getTopLeft(row).dx,
+        closeTo(60, .01),
+      );
+      expect(find.textContaining('${module.id} ·'), findsNothing);
+    }
+  });
+
+  testWidgets('rapid density changes settle on one field and selected label', (
+    tester,
+  ) async {
+    await openEditor(
+      tester,
+      hero: const GlobeScene(
+        active: false,
+        mode: Mode.rule,
+        region: null,
+        delay: null,
+        ink: Color(0xff142625),
+      ),
+    );
+    await tester.tap(find.text('3200'));
+    await tester.pump();
+    await tester.tap(find.text('7800'));
+    await tester.pumpAndSettle();
+    final texture = tester.widget<GlobeTexture>(find.byType(GlobeTexture));
+    expect(texture.texture.density.count, 7800);
+    expect(texture.view.value, texture.texture);
+    expect(
+      tester.widget<Text>(find.text('7800')).style!.color,
+      const Color(0xffffffff),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'reduced motion switches directly and fog reaches both thumb centers',
+    (tester) async {
+      tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.binding.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await openEditor(
+        tester,
+        hero: const GlobeScene(
+          active: false,
+          mode: Mode.rule,
+          region: null,
+          delay: null,
+          ink: Color(0xff142625),
+        ),
+      );
+      await tester.tap(find.text('3200'));
+      await tester.pump();
+      final field = tester.widget<GlobeTexture>(find.byType(GlobeTexture));
+      expect(field.texture.density.count, 3200);
+      final slider = find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.slider == true,
+      );
+      final track = tester.getRect(slider);
+      await tester.tapAt(track.centerLeft + const Offset(9, 0));
+      await tester.pump();
+      expect(find.text('55%'), findsOneWidget);
+      await tester.tapAt(track.centerRight - const Offset(9, 0));
+      await tester.pump();
+      expect(find.text('135%'), findsOneWidget);
+      expect(
+        tester.widget<GlobeTexture>(find.byType(GlobeTexture)).texture,
+        field.texture,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   test('only absent configuration uses the installation camera', () {
     final fresh = Config.realFromJson(null);
     final globe = fresh.appSettingProps.irisGlobeLayout;
@@ -108,7 +228,7 @@ void main() {
       final container = await openEditor(tester);
       final s = currentAppLocalizations;
       final bar = tester.widget<IrisEditBar>(find.byType(IrisEditBar));
-      expect(find.text('108.0° / 16.0°'), findsOneWidget);
+      expectCoordinates('108.0°', '16.0°');
       await tap(tester, find.text(s.irisCentered));
       expect(find.text(s.irisHorizon), findsOneWidget);
       for (final count in ['3200', '7800']) {
@@ -136,7 +256,7 @@ void main() {
       expect(find.text('55%'), findsOneWidget);
       expect(tester.widget(find.byType(IrisEditBar)), same(bar));
       await tap(tester, find.byTooltip(s.reset));
-      expect(find.text('138.0° / 18.0°'), findsOneWidget);
+      expectCoordinates('138.0°', '18.0°');
       expect(find.text('95%'), findsOneWidget);
       await tap(tester, find.byTooltip(s.cancel));
       expect(
@@ -184,7 +304,8 @@ void main() {
         await drag.moveBy(const Offset(20, 0));
         await tester.pump(const Duration(milliseconds: 16));
       }
-      expect(find.text('108.0° / 16.0°'), findsNothing);
+      expect(find.text('108.0°'), findsNothing);
+      expect(find.text('16.0°'), findsOneWidget);
       expect(tester.widget(find.byType(IrisEditBar)), same(bar));
       await drag.up();
       await tester.pumpAndSettle();
@@ -281,7 +402,7 @@ void main() {
       findsOneWidget,
     );
     expect(container.read(appSettingProvider).irisOverviewModules, isNull);
-    await tap(tester, find.textContaining('takeover ·'));
+    await tap(tester, find.text(s.networkTakeover));
     expect(find.text('184 dp ✓'), findsOneWidget);
     await tap(tester, find.text('56 dp'));
     await tap(tester, find.byTooltip(s.add));
@@ -317,8 +438,8 @@ void main() {
     await openEditor(tester);
     final s = currentAppLocalizations;
     await tap(tester, find.byTooltip(s.add));
-    final item = find.textContaining('M06  ·');
-    final target = tester.getCenter(find.textContaining('M02 ·'));
+    final item = find.text('112 dp\n${s.irisHits}');
+    final target = tester.getCenter(find.text(s.networkSpeed));
     final drag = await tester.startGesture(tester.getCenter(item));
     await tester.pump(const Duration(milliseconds: 600));
     await drag.moveTo(target);

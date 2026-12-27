@@ -436,16 +436,60 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            GlobeTexture(
-              texture: _texture,
-              view: _view!,
-              opacity:
-                  ((widget.data.active ? .78 : .35) /
-                          _layout!.fogIntensity.clamp(.55, 1.35))
-                      .clamp(0, 1),
-            ),
+            if (_change != null) ...[
+              FractionallySizedBox(
+                widthFactor: 368 / 390,
+                heightFactor: 368 / 390,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      focal: const Alignment(-.19, -.39),
+                      colors: ink.computeLuminance() > .5
+                          ? const [
+                              Color(0xff122725),
+                              Color(0x83284441),
+                              Color(0x358ca9a3),
+                            ]
+                          : const [
+                              Color(0xffecf4ef),
+                              Color(0x83dae7e2),
+                              Color(0x358ca9a3),
+                            ],
+                      stops: const [0, .77, 1],
+                    ),
+                  ),
+                ),
+              ),
+              IrisSwitcher(
+                fill: true,
+                duration: IrisMotion.peer,
+                reverseDuration: IrisMotion.peer,
+                switchInCurve: Curves.linear,
+                child: GlobeTexture(
+                  key: ValueKey(_texture.density),
+                  texture: _texture,
+                  view: _view!,
+                  calibrating: true,
+                ),
+              ),
+            ] else
+              GlobeTexture(
+                texture: _texture,
+                view: _view!,
+                opacity:
+                    ((widget.data.active ? .78 : .35) /
+                            _layout!.fogIntensity.clamp(.55, 1.35))
+                        .clamp(0, 1),
+              ),
             if (widget.data.surface case final surface?)
-              GlobeFog(surface: surface, limb: _layout!.limb),
+              GlobeFog(
+                surface: surface,
+                limb: _layout!.limb,
+                intensity: _change == null
+                    ? null
+                    : _layout!.fogIntensity.clamp(.55, 1.35),
+              ),
           ],
         ),
       ),

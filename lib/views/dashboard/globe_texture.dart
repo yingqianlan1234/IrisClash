@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -7,6 +8,21 @@ import 'package:flutter/widgets.dart';
 import 'globe_geometry.dart';
 
 class _DotBuffer {
+  _DotBuffer(this.calibrating);
+  final bool calibrating;
+  static const _land = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.centerRight,
+    colors: [Color(0xff668984), Color(0xff153936), Color(0xff081e20)],
+  );
+  static const _sea = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.centerRight,
+    colors: [Color(0xffb5c7bf), Color(0xff829f99), Color(0xff688a87)],
+  );
+  static const _bounds = Rect.fromLTWH(11, 11, 368, 368);
+  static final _landInk = _land.createShader(_bounds);
+  static final _seaInk = _sea.createShader(_bounds);
   static const steps = 16;
   bool live = false;
   final buckets = List.generate(steps * 2, (_) => Float32List(128));
@@ -30,12 +46,24 @@ class _DotBuffer {
       points[index + 1] = 195 + 184 * p.y;
       lengths[i] = index + 2;
     }
+    final dark = calibrating && ink.computeLuminance() > .5;
+    final densityScale = calibrating
+        ? math.pow(5400 / key.density.count, .26).toDouble()
+        : 1.0;
     for (var i = 0; i < buckets.length; i++) {
       if (lengths[i] == 0) continue;
       final z = (i % steps) / (steps - 1);
-      paint
-        ..color = ink.withValues(alpha: (i >= steps ? .88 : .24) * z * opacity)
-        ..strokeWidth = i >= steps ? 1.4 + 2.8 * z : 1.16;
+      final solid = i >= steps;
+      if (calibrating) {
+        paint
+          ..shader = solid != dark ? _landInk : _seaInk
+          ..color = ink.withValues(alpha: opacity)
+          ..strokeWidth = (solid ? 3.2 : 1.64) * (.48 + .52 * z) * densityScale;
+      } else {
+        paint
+          ..color = ink.withValues(alpha: (solid ? .88 : .24) * z * opacity)
+          ..strokeWidth = solid ? 1.4 + 2.8 * z : 1.16;
+      }
       canvas.drawRawPoints(
         ui.PointMode.points,
         Float32List.sublistView(buckets[i], 0, lengths[i]),
@@ -79,7 +107,9 @@ class GlobeTexture extends StatefulWidget {
     required this.texture,
     required this.view,
     this.opacity = 1,
+    this.calibrating = false,
   });
+  final bool calibrating;
   static const maxPixels = 4096;
   final GlobeKey texture;
   final ValueNotifier<GlobeKey> view;
@@ -99,7 +129,7 @@ class _Bake {
 }
 
 class _GlobeTextureState extends State<GlobeTexture> {
-  final _dots = _DotBuffer();
+  late final _dots = _DotBuffer(widget.calibrating);
   _Bake? _ready;
   bool _busy = false;
 
@@ -166,7 +196,16 @@ class _Dots extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final frame = ready;
-    final key = view.value;
+    final camera = view.value;
+    final key = dots.calibrating && camera.density != texture.density
+        ? (
+            longitude: camera.longitude,
+            latitude: camera.latitude,
+            density: texture.density,
+            pixels: camera.pixels,
+            ink: camera.ink,
+          )
+        : camera;
     if (frame != null) {
       final paint = Paint()
         ..color = const Color(0xffffffff).withValues(alpha: opacity)
@@ -203,17 +242,26 @@ class _Dots extends CustomPainter {
 }
 
 class GlobeFog extends StatelessWidget {
-  const GlobeFog({super.key, required this.surface, required this.limb});
+  const GlobeFog({
+    super.key,
+    required this.surface,
+    required this.limb,
+    this.intensity,
+  });
+  final double? intensity;
   final Color surface;
   final bool limb;
   @override
   Widget build(BuildContext context) => IgnorePointer(
-    child: RepaintBoundary(child: CustomPaint(painter: _Fog(surface, limb))),
+    child: RepaintBoundary(
+      child: CustomPaint(painter: _Fog(surface, limb, intensity)),
+    ),
   );
 }
 
 class _Fog extends CustomPainter {
-  const _Fog(this.surface, this.limb);
+  const _Fog(this.surface, this.limb, this.intensity);
+  final double? intensity;
   final Color surface;
   final bool limb;
 
@@ -222,6 +270,32 @@ class _Fog extends CustomPainter {
     final rect = Offset.zero & size;
     final c = surface;
     final clear = c.withValues(alpha: 0);
+    if (intensity case final fog?) {
+      final start = .87 - .38 * fog;
+      final end = .965 - .07 * fog;
+      final fade = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        stops: [
+          0,
+          .24,
+          for (var i = 0; i <= 16; i++) start + (end - start) * i / 16,
+        ],
+        colors: [
+          c,
+          clear,
+          for (var i = 0; i <= 16; i++) c.withValues(alpha: smoothFog(i / 16)),
+        ],
+      );
+      final mist = LinearGradient(
+        stops: [0, .15 * fog, 1 - .15 * fog, 1],
+        colors: [c, clear, clear, c],
+      );
+      for (final gradient in [fade, mist]) {
+        canvas.drawRect(rect, Paint()..shader = gradient.createShader(rect));
+      }
+      return;
+    }
     for (final gradient in [
       LinearGradient(
         begin: Alignment.topCenter,
@@ -239,7 +313,11 @@ class _Fog extends CustomPainter {
     }
   }
 
+  static double smoothFog(double t) => t * t * (3 - 2 * t);
+
   @override
   bool shouldRepaint(_Fog oldDelegate) =>
-      oldDelegate.surface != surface || oldDelegate.limb != limb;
+      oldDelegate.intensity != intensity ||
+      oldDelegate.surface != surface ||
+      oldDelegate.limb != limb;
 }
