@@ -8,41 +8,68 @@ void registerNodeMotion() {
   final field = find.byType(EditableText);
   const parent = '🖥️ 日常使用';
 
+  void checkFrame(Finder shown, Finder absent) {
+    expect(shown, findsOneWidget);
+    expect(absent, findsNothing);
+    expect(
+      find.ancestor(
+        of: shown,
+        matching: find.byWidgetPredicate(
+          (widget) => switch (widget) {
+            FadeTransition(:final opacity) => opacity.value < 1,
+            Opacity(:final opacity) => opacity < 1,
+            AnimatedOpacity(:final opacity) => opacity < 1,
+            _ => false,
+          },
+        ),
+      ),
+      findsNothing,
+    );
+  }
+
+  testWidgets('rapid group changes paint only the latest text at full opacity', (
+    tester,
+  ) async {
+    final label = ValueNotifier('first');
+    addTearDown(label.dispose);
+    await tester.pumpWidget(
+      TestApp(
+        includeNavigatorKey: false,
+        child: ValueListenableBuilder<String>(
+          valueListenable: label,
+          builder: (_, value, _) => NodeTransition(
+            child: Text(value, key: ValueKey(value)),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final first = find.text('first');
+    final second = find.text('second');
+    checkFrame(first, second);
+    for (final value in ['second', 'first', 'second']) {
+      label.value = value;
+      for (final ms in [0, 8, 16, 26]) {
+        await tester.pump(Duration(milliseconds: ms));
+        checkFrame(
+          value == 'first' ? first : second,
+          value == 'first' ? second : first,
+        );
+      }
+    }
+    await tester.pumpAndSettle();
+    checkFrame(second, first);
+  });
+
   testWidgets('only one page paints between deck, groups, search and swipe', (
     tester,
   ) async {
     await pumpNodes(tester, size: phone);
     Future<void> sample(Finder oldPage, Finder newPage) async {
-      await tester.pump();
-      for (final outgoing in [true, false]) {
-        await tester.pump(const Duration(milliseconds: 50));
-        final shown = outgoing ? oldPage : newPage;
-        expect(shown, findsOneWidget);
-        expect(outgoing ? newPage : oldPage, findsNothing);
-        final fade = find
-            .ancestor(of: shown, matching: find.byType(FadeTransition))
-            .first;
-        final opacity = tester.widget<FadeTransition>(fade).opacity.value;
-        expect(opacity, inExclusiveRange(0.0, 1.0));
-        if (outgoing) {
-          await tester.pump(const Duration(milliseconds: 55));
-          expect(oldPage, findsNothing);
-          expect(newPage, findsOneWidget);
-          expect(
-            tester
-                .widget<FadeTransition>(
-                  find
-                      .ancestor(
-                        of: newPage,
-                        matching: find.byType(FadeTransition),
-                      )
-                      .first,
-                )
-                .opacity
-                .value,
-            0,
-          );
-        }
+      checkFrame(oldPage, newPage);
+      for (final ms in [0, 16, 34, 49, 1, 5, 50, 45]) {
+        await tester.pump(Duration(milliseconds: ms));
+        checkFrame(newPage, oldPage);
       }
       await tester.pumpAndSettle();
     }
@@ -68,25 +95,25 @@ void registerNodeMotion() {
     await sample(global, hero);
   });
 
-  testWidgets('outgoing text is inert and unmounted before the next fade', (
+  testWidgets('outgoing text unmounts before the first interactive frame', (
     tester,
   ) async {
     await pumpNodes(tester, size: phone);
     await tester.tap(hero);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
-    expect(hero, findsOneWidget);
+    expect(hero, findsNothing);
     expect(hero.hitTestable(), findsNothing);
-    expect(panel, findsNothing);
-    expect(TickerMode.valuesOf(tester.element(hero)).enabled, isFalse);
+    expect(panel.hitTestable(), findsOneWidget);
+    expect(TickerMode.valuesOf(tester.element(panel)).enabled, isTrue);
     expect(
       find.ancestor(
-        of: hero,
+        of: panel,
         matching: find.byWidgetPredicate(
           (w) => w is ExcludeSemantics && w.excluding,
         ),
       ),
-      findsWidgets,
+      findsNothing,
     );
     for (final ms in [54, 1, 16, 40]) {
       await tester.pump(Duration(milliseconds: ms));
@@ -98,7 +125,7 @@ void registerNodeMotion() {
     await tester.tap(search);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 70));
-    expect(field, findsNothing);
+    expect(field, findsOneWidget);
     await tester.pump(const Duration(milliseconds: 70));
     expect(field, findsOneWidget);
     expect(find.byKey(const ValueKey('exit-summary')), findsNothing);
@@ -119,7 +146,7 @@ void registerNodeMotion() {
     expect(panel, findsNothing);
   });
 
-  testWidgets('back during outgoing fade reverses to the interactive deck', (
+  testWidgets('immediate back from search restores the interactive deck', (
     tester,
   ) async {
     await pumpNodes(tester, size: phone);

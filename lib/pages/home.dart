@@ -1,17 +1,14 @@
 import 'dart:async';
-import 'dart:ui' as ui;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/providers.dart';
-import 'package:fl_clash/views/iris_motion.dart';
 import 'package:fl_clash/views/dashboard/globe_calibration.dart';
 import 'package:fl_clash/widgets/iris_bottom_bar.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/prism_ui.dart';
@@ -298,11 +295,7 @@ class _HomePageView extends ConsumerStatefulWidget {
 }
 
 class _HomePageViewState extends ConsumerState<_HomePageView> {
-  late PageController _pageController;
-  final _switching = ValueNotifier(false);
-
-  List<int>? _order;
-  int _slide = 0;
+  late final PageController _pageController;
 
   @override
   void initState() {
@@ -322,8 +315,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
       _labelsOf(oldWidget.navigationItems),
       _labelsOf(widget.navigationItems),
     )) {
-      _order = null;
-      _updatePageController();
+      _toPage(ref.read(currentPageLabelProvider));
     }
   }
 
@@ -338,82 +330,25 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
     return widget.navigationItems.indexWhere((item) => item.label == shown);
   }
 
-  Future<void> _toPage(
-    PageLabel pageLabel, [
-    bool ignoreAnimateTo = false,
-  ]) async {
-    if (!mounted) {
-      return;
-    }
+  void _toPage(PageLabel pageLabel) {
     final index = _indexOf(pageLabel);
-    if (index == -1) {
-      return;
-    }
-    final slide = ++_slide;
-    final page = _pageController.hasClients
-        ? _pageController.page?.round() ?? index
-        : index;
-    final current = _order?[page] ?? page;
-    if (_order != null) {
-      setState(() => _order = null);
-      _pageController.jumpToPage(current);
-    }
-    if (ignoreAnimateTo || context.disableAnimations) {
-      _switching.value = false;
+    if (index >= 0 && _pageController.hasClients) {
       _pageController.jumpToPage(index);
-      return;
     }
-    // As TabBarView does, so no page between is built and painted on the way.
-    if ((index - current).abs() > 1) {
-      final adjacent = index > current ? index - 1 : index + 1;
-      setState(() {
-        _order = List.generate(widget.navigationItems.length, (item) => item)
-          ..[adjacent] = current
-          ..[current] = adjacent;
-      });
-      _pageController.jumpToPage(adjacent);
-    }
-    _switching.value = true;
-    await _pageController.animateToPage(
-      index,
-      duration: IrisMotion.peer,
-      curve: IrisMotion.shift,
-    );
-    if (!mounted || slide != _slide) {
-      return;
-    }
-    _switching.value = false;
-    if (_order != null) {
-      setState(() => _order = null);
-    }
-  }
-
-  void _updatePageController() {
-    final pageLabel = ref.read(currentPageLabelProvider);
-    _toPage(pageLabel, true);
   }
 
   @override
   void dispose() {
     _pageController.dispose();
-    _switching.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final itemCount = widget.navigationItems.length;
-    final fade =
-        !ref.watch(isMobileViewProvider) ||
-        ref.watch(
-          appSettingProvider.select(
-            (state) => state.tabAnimation == TabAnimation.fade,
-          ),
-        );
     return PageView.builder(
       controller: _pageController,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: itemCount,
+      itemCount: widget.navigationItems.length,
       findChildIndexCallback: (key) {
         if (key is! ValueKey<PageLabel>) {
           return null;
@@ -421,178 +356,18 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
         final index = widget.navigationItems.indexWhere(
           (item) => item.label == key.value,
         );
-        if (index == -1) {
-          return null;
-        }
-        return _order?.indexOf(index) ?? index;
+        return index == -1 ? null : index;
       },
       itemBuilder: (context, index) {
-        final page = widget.pageBuilder(context, _order?[index] ?? index);
-        return _FadeTabPage(
+        final page = widget.pageBuilder(context, index);
+        return KeyedSubtree(
           key: page.key,
-          controller: _pageController,
-          switching: _switching,
-          position: index,
-          enabled: fade,
-          child: page,
+          child: LiquidGlassHost(
+            enabled: LiquidGlassScope.of(context),
+            child: page,
+          ),
         );
       },
-    );
-  }
-}
-
-const _restingDelta = 0.001;
-
-/// Cancels the page view's slide so a tab switch cross-fades in place, and
-/// wraps every page even when off so switching the setting keeps their state.
-/// A page off its resting place is drawn from a snapshot, as a moving route is.
-class _FadeTabPage extends StatefulWidget {
-  const _FadeTabPage({
-    super.key,
-    required this.controller,
-    required this.switching,
-    required this.position,
-    required this.enabled,
-    required this.child,
-  });
-
-  final PageController controller;
-
-  /// While set, the page at rest also draws from its snapshot.
-  final ValueListenable<bool> switching;
-  final int position;
-  final bool enabled;
-  final Widget child;
-
-  @override
-  State<_FadeTabPage> createState() => _FadeTabPageState();
-}
-
-@visibleForTesting
-double fadeTabOpacity(double delta) => (1 - 2 * delta.abs()).clamp(0.0, 1.0);
-
-class FadeSnapshotPainter extends SnapshotPainter {
-  double _opacity = 1;
-  final _layer = LayerHandle<OpacityLayer>();
-
-  double get opacity => _opacity;
-
-  set opacity(double value) {
-    if (_opacity == value) {
-      return;
-    }
-    _opacity = value;
-    notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    _layer.layer = null;
-    super.dispose();
-  }
-
-  @override
-  void paintSnapshot(
-    PaintingContext context,
-    Offset offset,
-    Size size,
-    ui.Image image,
-    Size sourceSize,
-    double pixelRatio,
-  ) {
-    _layer.layer = null;
-    final alpha = ui.Color.getAlphaFromOpacity(_opacity);
-    if (alpha == 0) {
-      return;
-    }
-    final src = Rect.fromLTWH(0, 0, sourceSize.width, sourceSize.height);
-    final paint = Paint()
-      ..filterQuality = FilterQuality.medium
-      ..color = ui.Color.fromARGB(alpha, 0, 0, 0);
-    context.canvas.drawImageRect(image, src, offset & size, paint);
-  }
-
-  @override
-  void paint(
-    PaintingContext context,
-    Offset offset,
-    Size size,
-    PaintingContextCallback painter,
-  ) {
-    final alpha = ui.Color.getAlphaFromOpacity(_opacity);
-    if (alpha == 0) {
-      _layer.layer = null;
-      return;
-    }
-    if (alpha == 255) {
-      _layer.layer = null;
-      painter(context, offset);
-      return;
-    }
-    _layer.layer = context.pushOpacity(
-      offset,
-      alpha,
-      painter,
-      oldLayer: _layer.layer,
-    );
-  }
-
-  @override
-  bool shouldRepaint(FadeSnapshotPainter oldPainter) =>
-      oldPainter._opacity != _opacity;
-}
-
-class _FadeTabPageState extends State<_FadeTabPage> {
-  final _snapshot = SnapshotController();
-  final _painter = FadeSnapshotPainter();
-
-  @override
-  void dispose() {
-    _painter.dispose();
-    _snapshot.dispose();
-    super.dispose();
-  }
-
-  // Not controller.page: it clamps to the extent of the last layout, which a
-  // page inserted before the current one outgrows before the next layout.
-  double get _delta {
-    final controller = widget.controller;
-    if (!controller.hasClients) {
-      return 0;
-    }
-    final metrics = controller.position;
-    if (!metrics.hasContentDimensions || metrics.viewportDimension == 0) {
-      return 0;
-    }
-    final page = metrics.pixels / metrics.viewportDimension;
-    return (widget.position - page).clamp(-1.0, 1.0);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: Listenable.merge([widget.controller, widget.switching]),
-      builder: (_, child) {
-        final offset = _delta;
-        _snapshot.allowSnapshotting =
-            widget.switching.value || offset.abs() > _restingDelta;
-        final delta = widget.enabled ? offset : 0.0;
-        _painter.opacity = fadeTabOpacity(delta);
-        return FractionalTranslation(
-          translation: Offset(-delta, 0),
-          child: child,
-        );
-      },
-      child: SnapshotWidget(
-        controller: _snapshot,
-        painter: _painter,
-        mode: SnapshotMode.permissive,
-        autoresize: true,
-        child: LiquidGlassHost(
-          enabled: LiquidGlassScope.of(context),
-          child: widget.child,
-        ),
-      ),
     );
   }
 }

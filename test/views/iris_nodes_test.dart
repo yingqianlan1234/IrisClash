@@ -14,6 +14,7 @@ import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/proxies/iris_nodes_matrix.dart';
 import 'package:fl_clash/views/proxies/iris_node_frame.dart';
+import 'package:fl_clash/views/proxies/iris_node_transition.dart';
 import 'package:fl_clash/views/proxies/iris_nodes_panel.dart';
 import 'package:fl_clash/views/proxies/proxies.dart';
 import 'package:flutter/widgets.dart';

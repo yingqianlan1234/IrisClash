@@ -189,7 +189,7 @@ void main() {
       ('after settling keeps the started update', true, true),
     ]) {
       testWidgets(
-        'leaving $timing and restores the list before the return snapshot',
+        'leaving $timing and restores the list on the first live frame',
         (tester) async {
           final download = _PendingDownload();
           final container = ProviderContainer(
@@ -277,12 +277,14 @@ void main() {
             reason: 'first frame',
           );
           await tester.pump(const Duration(milliseconds: 50));
-          final snapshot = tester.widget<SnapshotWidget>(
-            find
-                .ancestor(of: grid, matching: find.byType(SnapshotWidget))
-                .first,
+          expect(
+            find.descendant(
+              of: find.byType(PageView),
+              matching: find.byType(SnapshotWidget),
+            ),
+            findsNothing,
           );
-          expect(snapshot.controller.allowSnapshotting, isTrue);
+          expect(tester.getTopLeft(find.byType(ProfileItem)).dy, screenTop);
           expect(position.pixels, position.minScrollExtent);
           expect(itemOffset(), rest);
           await tester.pumpAndSettle();

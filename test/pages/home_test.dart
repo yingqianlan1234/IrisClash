@@ -54,15 +54,109 @@ void main() {
     addTearDown(() => navigationPort = null);
   });
 
-  test('fade tabs never paint both pages at once', () {
-    expect(fadeTabOpacity(0), 1);
-    expect(fadeTabOpacity(-0.25), 0.5);
-    expect(fadeTabOpacity(0.5), 0);
-    expect(fadeTabOpacity(1), 0);
-    for (var step = 0; step <= 100; step++) {
-      final progress = step / 100;
-      expect(fadeTabOpacity(-progress) * fadeTabOpacity(1 - progress), 0);
+  Future<ProviderContainer> pumpTabs(
+    WidgetTester tester, {
+    TabAnimation animation = TabAnimation.fade,
+    Widget tools = const Text('page:tools'),
+    Key? boundaryKey,
+  }) async {
+    tester.view.physicalSize = const Size(500, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final container = ProviderContainer(
+      overrides: [
+        navigationItemsStateProvider.overrideWithValue(
+          NavigationItemsState(
+            value: [
+              NavigationItem(
+                glyph: AppGlyphs.dashboard,
+                label: PageLabel.dashboard,
+                builder: (_) => const Text('page:dashboard'),
+              ),
+              NavigationItem(
+                glyph: AppGlyphs.tools,
+                label: PageLabel.tools,
+                builder: (_) => tools,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    globalState.container = container;
+    container.read(viewSizeProvider.notifier).value = const Size(500, 800);
+    container
+        .read(appSettingProvider.notifier)
+        .update((state) => state.copyWith(tabAnimation: animation));
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: TestApp(
+          includeNavigatorKey: false,
+          child: RepaintBoundary(key: boundaryKey, child: const HomePage()),
+        ),
+      ),
+    );
+    await tester.pump();
+    return container;
+  }
+
+  void expectNoPageOpacityLayers() {
+    var opacityLayers = 0;
+    void walkLayers(Layer? layer) {
+      if (layer == null) return;
+      if (layer is OpacityLayer) opacityLayers++;
+      if (layer is ContainerLayer) {
+        for (
+          var child = layer.firstChild;
+          child != null;
+          child = child.nextSibling
+        ) {
+          walkLayers(child);
+        }
+      }
     }
+
+    final pageBoundaries = find
+        .descendant(
+          of: find.byType(PageView),
+          matching: find.byType(RepaintBoundary),
+        )
+        .evaluate();
+    expect(pageBoundaries, isNotEmpty);
+    for (final boundary in pageBoundaries) {
+      walkLayers(boundary.renderObject!.debugLayer);
+    }
+    expect(opacityLayers, 0);
+  }
+
+  void expectLivePage(WidgetTester tester, int index) {
+    final view = find.byType(PageView);
+    expect(tester.widget<PageView>(view).controller!.page, index);
+    expect(
+      find.descendant(of: view, matching: find.byType(SnapshotWidget)),
+      findsNothing,
+    );
+  }
+
+  testWidgets('only the destination paints throughout a tab switch', (
+    tester,
+  ) async {
+    final container = await pumpTabs(tester);
+    final pages = container.read(currentPageLabelProvider.notifier);
+    expectLivePage(tester, 0);
+    pages.toPage(PageLabel.tools);
+    for (var step = 0; step <= 100; step++) {
+      await tester.pump(Duration(milliseconds: step == 0 ? 0 : 3));
+      expectLivePage(tester, 1);
+      expect(find.text('page:dashboard'), findsNothing);
+      expect(find.text('page:tools'), findsOneWidget);
+    }
+    await tester.pumpAndSettle();
   });
 
   testWidgets('initial desktop layout does not animate mobile navigation out', (
@@ -675,21 +769,7 @@ void main() {
 
     final page = find.text('page:tools');
     expect(page.hitTestable(), findsOneWidget);
-    expect(
-      (tester
-                  .widget<SnapshotWidget>(
-                    find
-                        .ancestor(
-                          of: page,
-                          matching: find.byType(SnapshotWidget),
-                        )
-                        .first,
-                  )
-                  .painter
-              as FadeSnapshotPainter)
-          .opacity,
-      1,
-    );
+    expectLivePage(tester, 3);
     expect(tester.getCenter(page).dx, 250);
     expect(tester.takeException(), isNull);
   });
@@ -889,109 +969,24 @@ void main() {
   testWidgets('the fade tab switch hands off between pages without overlap', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(500, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    final container = ProviderContainer(
-      overrides: [
-        navigationItemsStateProvider.overrideWithValue(
-          NavigationItemsState(
-            value: [
-              NavigationItem(
-                glyph: AppGlyphs.dashboard,
-                label: PageLabel.dashboard,
-                builder: (_) => const Text('page:dashboard'),
-              ),
-              NavigationItem(
-                glyph: AppGlyphs.tools,
-                label: PageLabel.tools,
-                builder: (_) => const Text('page:tools'),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-    addTearDown(container.dispose);
-    globalState.container = container;
-    container.read(viewSizeProvider.notifier).value = const Size(500, 800);
-    container
-        .read(appSettingProvider.notifier)
-        .update((state) => state.copyWith(tabAnimation: TabAnimation.fade));
-
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const TestApp(includeNavigatorKey: false, child: HomePage()),
-      ),
-    );
-    await tester.pump();
+    final container = await pumpTabs(tester);
     final start = tester.getTopLeft(find.text('page:dashboard')).dx;
-
     container.read(currentPageLabelProvider.notifier).toPage(PageLabel.tools);
     await tester.pump();
+    expectLivePage(tester, 1);
     await tester.pump(const Duration(milliseconds: 60));
-
-    double opacityOf(String text) =>
-        (tester
-                    .widget<SnapshotWidget>(
-                      find
-                          .ancestor(
-                            of: find.text(text),
-                            matching: find.byType(SnapshotWidget),
-                          )
-                          .first,
-                    )
-                    .painter
-                as FadeSnapshotPainter)
-            .opacity;
-    expect(tester.getTopLeft(find.text('page:dashboard')).dx, start);
+    expect(find.text('page:dashboard'), findsNothing);
     expect(tester.getTopLeft(find.text('page:tools')).dx, start);
-    expect(opacityOf('page:dashboard'), inExclusiveRange(0, 1));
-    // Segmented fade: the incoming page stays invisible until the outgoing
-    // one has fully faded, so the two never overlap on screen.
-    expect(opacityOf('page:tools'), 0);
+    expectLivePage(tester, 1);
     expect(
       find.ancestor(
-        of: find
-            .ancestor(
-              of: find.text('page:dashboard'),
-              matching: find.byType(SnapshotWidget),
-            )
-            .first,
+        of: find.text('page:tools'),
         matching: find.byType(Opacity),
       ),
       findsNothing,
     );
 
-    var opacityLayers = 0;
-    void walkLayers(Layer? layer) {
-      if (layer == null) return;
-      if (layer is OpacityLayer) opacityLayers++;
-      if (layer is ContainerLayer) {
-        for (
-          var child = layer.firstChild;
-          child != null;
-          child = child.nextSibling
-        ) {
-          walkLayers(child);
-        }
-      }
-    }
-
-    final pageBoundaries = find
-        .descendant(
-          of: find.byType(PageView),
-          matching: find.byType(RepaintBoundary),
-        )
-        .evaluate();
-    expect(pageBoundaries, isNotEmpty);
-    for (final boundary in pageBoundaries) {
-      walkLayers(boundary.renderObject!.debugLayer);
-    }
-    expect(opacityLayers, 0);
+    expectNoPageOpacityLayers();
 
     await tester.pumpAndSettle();
     expect(container.read(currentPageLabelProvider), PageLabel.tools);
@@ -1000,58 +995,23 @@ void main() {
   });
 
   testWidgets(
-    'FadeSnapshotPainter blends snapshots without OpacityLayer and falls back live',
+    'the live tab paints full color and reflects changes without opacity layers',
     (tester) async {
-      final controller = SnapshotController(allowSnapshotting: true);
-      final painter = FadeSnapshotPainter()..opacity = 0.5;
-      addTearDown(controller.dispose);
-      addTearDown(painter.dispose);
-
-      const boundaryKey = ValueKey('fade-snapshot-boundary');
-      await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: Center(
-            child: RepaintBoundary(
-              key: boundaryKey,
-              child: ColoredBox(
-                color: const Color(0xFF000000),
-                child: SizedBox(
-                  width: 40,
-                  height: 40,
-                  child: SnapshotWidget(
-                    controller: controller,
-                    painter: painter,
-                    child: const ColoredBox(color: Color(0xFFFF0000)),
-                  ),
-                ),
-              ),
-            ),
-          ),
+      const boundaryKey = ValueKey('live-tab-boundary');
+      final color = ValueNotifier(const Color(0xFFFF0000));
+      addTearDown(color.dispose);
+      final container = await pumpTabs(
+        tester,
+        boundaryKey: boundaryKey,
+        tools: ValueListenableBuilder<Color>(
+          valueListenable: color,
+          builder: (_, value, _) => ColoredBox(color: value),
         ),
       );
+      container.read(currentPageLabelProvider.notifier).toPage(PageLabel.tools);
+      await tester.pump();
 
-      int countOpacityLayers() {
-        var count = 0;
-        void walk(Layer? layer) {
-          if (layer == null) return;
-          if (layer is OpacityLayer) count++;
-          if (layer is ContainerLayer) {
-            for (
-              var child = layer.firstChild;
-              child != null;
-              child = child.nextSibling
-            ) {
-              walk(child);
-            }
-          }
-        }
-
-        walk(tester.renderObject(find.byKey(boundaryKey)).debugLayer);
-        return count;
-      }
-
-      Future<int> centerRed() async {
+      Future<List<int>> centerPixel() async {
         final boundary =
             tester.renderObject(find.byKey(boundaryKey))
                 as RenderRepaintBoundary;
@@ -1063,102 +1023,44 @@ void main() {
             );
             final x = image.width ~/ 2;
             final y = image.height ~/ 2;
-            return data!.getUint8((y * image.width + x) * 4);
+            final offset = (y * image.width + x) * 4;
+            return data!.buffer.asUint8List(offset, 4).toList();
           } finally {
             image.dispose();
           }
         }))!;
       }
 
-      expect(countOpacityLayers(), 0);
-      expect(await centerRed(), inInclusiveRange(124, 132));
-
-      painter.opacity = 0;
-      await tester.pump();
-      expect(countOpacityLayers(), 0);
-      expect(await centerRed(), 0);
-
-      controller.allowSnapshotting = false;
-      painter.opacity = 0.5;
-      await tester.pump();
-      expect(countOpacityLayers(), 1);
-      expect(await centerRed(), inInclusiveRange(124, 132));
-
-      painter.opacity = 1;
-      await tester.pump();
-      expect(countOpacityLayers(), 0);
-      expect(await centerRed(), 255);
+      for (final red in [255, 0, 128, 255]) {
+        color.value = Color.fromARGB(255, red, 0, 0);
+        await tester.pump(const Duration(milliseconds: 50));
+        expectLivePage(tester, 1);
+        expectNoPageOpacityLayers();
+        expect(await centerPixel(), [red, 0, 0, 255]);
+      }
+      await tester.pumpAndSettle();
     },
   );
 
   for (final animation in TabAnimation.values) {
-    testWidgets('a ${animation.name} tab switch draws moving pages from '
-        'snapshots and resting ones live', (tester) async {
-      tester.view.physicalSize = const Size(500, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      final container = ProviderContainer(
-        overrides: [
-          navigationItemsStateProvider.overrideWithValue(
-            NavigationItemsState(
-              value: [
-                NavigationItem(
-                  glyph: AppGlyphs.dashboard,
-                  label: PageLabel.dashboard,
-                  builder: (_) => const Text('page:dashboard'),
-                ),
-                NavigationItem(
-                  glyph: AppGlyphs.tools,
-                  label: PageLabel.tools,
-                  builder: (_) => const Text('page:tools'),
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-      globalState.container = container;
-      container.read(viewSizeProvider.notifier).value = const Size(500, 800);
-      container
-          .read(appSettingProvider.notifier)
-          .update((state) => state.copyWith(tabAnimation: animation));
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const TestApp(includeNavigatorKey: false, child: HomePage()),
-        ),
-      );
-      await tester.pump();
-
-      bool snapshots(String text) => tester
-          .widget<SnapshotWidget>(
-            find
-                .ancestor(
-                  of: find.text(text),
-                  matching: find.byType(SnapshotWidget),
-                )
-                .first,
-          )
-          .controller
-          .allowSnapshotting;
-
-      expect(snapshots('page:dashboard'), isFalse);
-
-      container.read(currentPageLabelProvider.notifier).toPage(PageLabel.tools);
-      await tester.pump();
-      expect(tester.getTopLeft(find.text('page:dashboard')).dx, 0);
-      expect(snapshots('page:dashboard'), isTrue);
-
-      await tester.pump(const Duration(milliseconds: 60));
-      expect(snapshots('page:dashboard'), isTrue);
-      expect(snapshots('page:tools'), isTrue);
-
+    testWidgets('a ${animation.name} tab switch stays live on rapid returns', (
+      tester,
+    ) async {
+      final container = await pumpTabs(tester, animation: animation);
+      final pages = container.read(currentPageLabelProvider.notifier);
+      expectLivePage(tester, 0);
+      for (final index in [1, 0, 1]) {
+        pages.toPage(index == 1 ? PageLabel.tools : PageLabel.dashboard);
+        await tester.pump();
+        final active = find.text(index == 1 ? 'page:tools' : 'page:dashboard');
+        expect(tester.getTopLeft(active).dx, 0);
+        expectLivePage(tester, index);
+        await tester.pump(const Duration(milliseconds: 60));
+        expectLivePage(tester, index);
+        expect(tester.getTopLeft(active).dx, 0);
+      }
       await tester.pumpAndSettle();
-      expect(snapshots('page:tools'), isFalse);
+      expectLivePage(tester, 1);
       expect(tester.takeException(), isNull);
     });
   }
@@ -1262,7 +1164,8 @@ void main() {
     await tester.tap(_glyph(AppGlyphs.tools));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('page:dashboard'), findsOneWidget);
+    expect(find.text('page:dashboard'), findsNothing);
+    expectLivePage(tester, 3);
     expect(find.text('page:tools'), findsOneWidget);
 
     await tester.pumpAndSettle();
