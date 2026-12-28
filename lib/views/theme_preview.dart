@@ -704,15 +704,11 @@ class _PageSketch {
     }
     final from = _rect(4, y + 7.5, 0, 0).topLeft;
     final to = _rect(13, y + 7, 0, 0).topLeft;
+    final cx = content.center.dx;
     canvas.drawPath(
       Path()
         ..moveTo(from.dx, from.dy)
-        ..quadraticBezierTo(
-          content.center.dx,
-          from.dy - 3 * unit,
-          to.dx,
-          to.dy,
-        ),
+        ..quadraticBezierTo(cx, from.dy - 3 * unit, to.dx, to.dy),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = .18 * unit
