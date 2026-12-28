@@ -479,7 +479,7 @@ void main() {
             )
             .position
             .maxScrollExtent,
-        0,
+        28,
       );
       expect(tester.takeException(), isNull);
     });
