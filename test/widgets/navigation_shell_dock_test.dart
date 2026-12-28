@@ -112,7 +112,7 @@ void main() {
     final element = tester.element(dock);
     final bounds = tester.getRect(dock);
     expect(bounds.center.dx, size.width / 2);
-    expect(bounds.bottom, size.height - IrisBottomBar.marginOf(element));
+    expect(bounds.bottom, size.height - 36);
     expect(bounds.height, IrisBottomBar.heightOf(element));
     final top = tester.getRect(find.byType(AppBar)).bottom;
     for (final label in [PageLabel.dashboard, PageLabel.tools]) {
