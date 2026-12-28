@@ -33,10 +33,7 @@ class IrisIconWell extends StatelessWidget {
     return SizedBox.square(
       dimension: IrisSpace.iconSlot,
       child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: bg,
-          shape: IrisRadius.iconShape(),
-        ),
+        decoration: ShapeDecoration(color: bg, shape: IrisRadius.iconShape()),
         child: Center(
           child: useNeon
               ? NeonIcon(glyph, size: 17, color: fg)
@@ -48,11 +45,7 @@ class IrisIconWell extends StatelessWidget {
 }
 
 class IrisSectionHeader extends StatelessWidget {
-  const IrisSectionHeader(
-    this.title, {
-    super.key,
-    this.isFirst = false,
-  });
+  const IrisSectionHeader(this.title, {super.key, this.isFirst = false});
 
   final String title;
   final bool isFirst;
@@ -501,8 +494,7 @@ class _IrisListRowState extends State<IrisListRow> {
         children: [
           if (widget.leading case final leading?)
             AnimatedScale(
-              scale:
-                  interactive && _pressed && !context.disableAnimations
+              scale: interactive && _pressed && !context.disableAnimations
                   ? 0.94
                   : 1.0,
               duration: context.motionDuration(IrisMotion.fast),
@@ -616,12 +608,7 @@ class IrisPageFooter extends StatelessWidget {
               style: style,
             ),
           ),
-          Text(
-            trailing,
-            maxLines: 1,
-            softWrap: false,
-            style: style,
-          ),
+          Text(trailing, maxLines: 1, softWrap: false, style: style),
         ],
       ),
     );

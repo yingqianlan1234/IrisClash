@@ -88,8 +88,7 @@ class IrisPrimaryExitCard extends StatelessWidget {
                     .of(context, emphasized: scheme.isFastOrErrorDelay(delay))
                     .toTabular
                     .copyWith(
-                      color:
-                          scheme.delayColor(delay) ?? scheme.irisInk3,
+                      color: scheme.delayColor(delay) ?? scheme.irisInk3,
                     ),
               ),
           ],
@@ -433,8 +432,7 @@ class _GroupQuickCell extends ConsumerWidget {
                           )
                           .toTabular
                           .copyWith(
-                            color:
-                                scheme.delayColor(delay) ?? scheme.irisInk3,
+                            color: scheme.delayColor(delay) ?? scheme.irisInk3,
                           ),
                     ),
                   ),

@@ -175,11 +175,7 @@ class _IrisApertureButtonState extends State<IrisApertureButton>
                 builder: (context, _) {
                   final t = _controller.value;
                   final bg = Color.lerp(scheme.irisWell, accent, t)!;
-                  final border = Color.lerp(
-                    scheme.irisLineSurface,
-                    accent,
-                    t,
-                  )!;
+                  final border = Color.lerp(scheme.irisLineSurface, accent, t)!;
                   final stroke = Color.lerp(
                     scheme.irisInk2,
                     scheme.irisOnAccent,

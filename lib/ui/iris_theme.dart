@@ -122,18 +122,12 @@ ColorScheme irisScheme(ColorScheme base) {
   final ink3 = Color(dark ? 0xFF83948A : 0xFF64726A);
   final accent = Color(dark ? 0xFF7FA790 : 0xFF3A5A4A);
   final onAccent = Color(dark ? 0xFF0F1713 : 0xFFF7FAF8);
-  final accentTint = dark
-      ? const Color(0xFF1F3027)
-      : const Color(0xFFE5EEE8);
+  final accentTint = dark ? const Color(0xFF1F3027) : const Color(0xFFE5EEE8);
   final accent2 = Color(dark ? 0xFF82A0A8 : 0xFF4B6268);
-  final accent2Tint = dark
-      ? const Color(0xFF1F2D31)
-      : const Color(0xFFE7EEF0);
+  final accent2Tint = dark ? const Color(0xFF1F2D31) : const Color(0xFFE7EEF0);
   final warn = Color(dark ? 0xFFC98B6B : 0xFF94563A);
   final danger = Color(dark ? 0xFFD46C6C : 0xFFA63C3C);
-  final dangerTint = dark
-      ? const Color(0xFF331D1D)
-      : const Color(0xFFF6E6E6);
+  final dangerTint = dark ? const Color(0xFF331D1D) : const Color(0xFFF6E6E6);
   final outline = Color(dark ? 0xFF56665D : 0xFF8B9991);
   final outlineVariant = Color(dark ? 0xFF27332C : 0xFFD7DFD9);
   return ColorScheme(

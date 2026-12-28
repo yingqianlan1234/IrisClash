@@ -144,33 +144,36 @@ void main() {
       },
     );
 
-    test('preserves raw name on empty or colliding stripped labels and distinguishes regions', () {
-      final emojiOnly = parseIrisLabel('🏡🔗');
-      expect(emojiOnly.text, '🏡🔗');
-      expect(emojiOnly.fallbackToRaw, isTrue);
+    test(
+      'preserves raw name on empty or colliding stripped labels and distinguishes regions',
+      () {
+        final emojiOnly = parseIrisLabel('🏡🔗');
+        expect(emojiOnly.text, '🏡🔗');
+        expect(emojiOnly.fallbackToRaw, isTrue);
 
-      final resolved = resolveIrisLabels([
-        '🚀 香港 01',
-        '🏠 香港 01',
-        '🇭🇰 专线 01',
-        '🇸🇬 专线 01',
-        '🇭🇰🇺🇸 港美专线',
-      ]);
-      expect(resolved['🚀 香港 01']!.text, '🚀 香港 01');
-      expect(resolved['🚀 香港 01']!.fallbackToRaw, isTrue);
-      expect(resolved['🏠 香港 01']!.text, '🏠 香港 01');
-      expect(resolved['🏠 香港 01']!.fallbackToRaw, isTrue);
+        final resolved = resolveIrisLabels([
+          '🚀 香港 01',
+          '🏠 香港 01',
+          '🇭🇰 专线 01',
+          '🇸🇬 专线 01',
+          '🇭🇰🇺🇸 港美专线',
+        ]);
+        expect(resolved['🚀 香港 01']!.text, '🚀 香港 01');
+        expect(resolved['🚀 香港 01']!.fallbackToRaw, isTrue);
+        expect(resolved['🏠 香港 01']!.text, '🏠 香港 01');
+        expect(resolved['🏠 香港 01']!.fallbackToRaw, isTrue);
 
-      expect(resolved['🇭🇰 专线 01']!.regions, ['HK']);
-      expect(resolved['🇭🇰 专线 01']!.text, '专线 01');
-      expect(resolved['🇭🇰 专线 01']!.fallbackToRaw, isFalse);
-      expect(resolved['🇸🇬 专线 01']!.regions, ['SG']);
-      expect(resolved['🇸🇬 专线 01']!.text, '专线 01');
-      expect(resolved['🇸🇬 专线 01']!.fallbackToRaw, isFalse);
+        expect(resolved['🇭🇰 专线 01']!.regions, ['HK']);
+        expect(resolved['🇭🇰 专线 01']!.text, '专线 01');
+        expect(resolved['🇭🇰 专线 01']!.fallbackToRaw, isFalse);
+        expect(resolved['🇸🇬 专线 01']!.regions, ['SG']);
+        expect(resolved['🇸🇬 专线 01']!.text, '专线 01');
+        expect(resolved['🇸🇬 专线 01']!.fallbackToRaw, isFalse);
 
-      expect(resolved['🇭🇰🇺🇸 港美专线']!.regions, ['HK', 'US']);
-      expect(resolved['🇭🇰🇺🇸 港美专线']!.text, '港美专线');
-    });
+        expect(resolved['🇭🇰🇺🇸 港美专线']!.regions, ['HK', 'US']);
+        expect(resolved['🇭🇰🇺🇸 港美专线']!.text, '港美专线');
+      },
+    );
 
     testWidgets(
       'renders multi-flag badges and keeps region prefix when badge hidden',

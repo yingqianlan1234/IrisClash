@@ -598,10 +598,7 @@ class _LiveRates extends ConsumerWidget {
     final sample = ref.watch(
       trafficsProvider.select((state) => state.list.safeLast(const Traffic())),
     );
-    final style = IrisTypography.sm(
-      context,
-      color: scheme.irisInk3,
-    ).toTabular;
+    final style = IrisTypography.sm(context, color: scheme.irisInk3).toTabular;
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Row(

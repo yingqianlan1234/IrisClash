@@ -12,10 +12,7 @@ class IrisDotCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    return ColoredBox(
-      color: SurfaceLevel.page.colorOf(scheme),
-      child: child,
-    );
+    return ColoredBox(color: SurfaceLevel.page.colorOf(scheme), child: child);
   }
 }
 

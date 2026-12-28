@@ -140,7 +140,8 @@ class _HomeShellState extends ConsumerState<_HomeShell> {
                     end: 0,
                     bottom: 0,
                     height:
-                        IrisBottomBar.insetOf(context) + IrisSpace.dockVeilExtra,
+                        IrisBottomBar.insetOf(context) +
+                        IrisSpace.dockVeilExtra,
                     child: IgnorePointer(
                       child: DecoratedBox(
                         decoration: BoxDecoration(

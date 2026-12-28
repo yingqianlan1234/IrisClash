@@ -436,7 +436,11 @@ class _ToolViewState extends ConsumerState<ToolsView> {
                 ),
               if (show) ...[
                 locateSetting(context, 'allowLan', lanSwitch()),
-                locateSetting(context, 'externalController', controllerSwitch()),
+                locateSetting(
+                  context,
+                  'externalController',
+                  controllerSwitch(),
+                ),
                 locateSetting(context, 'mitm.enable', const MitmEnableItem()),
               ],
             ],
@@ -450,9 +454,11 @@ class _ToolViewState extends ConsumerState<ToolsView> {
                 0,
               ),
               child: Text(
-                [l.lanNote, l.externalControllerDesc, l.mitmEnableTip].join(
-                  '\n',
-                ),
+                [
+                  l.lanNote,
+                  l.externalControllerDesc,
+                  l.mitmEnableTip,
+                ].join('\n'),
                 style: IrisTypography.sm(context, color: scheme.irisInk3),
               ),
             ),
