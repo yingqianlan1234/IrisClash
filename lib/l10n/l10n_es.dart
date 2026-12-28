@@ -3534,7 +3534,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get iconSetsEmptyTip =>
-      'Aún no hay conjuntos de iconos. Añádelos en Recursos de perfil personalizado → Conjuntos de iconos';
+      'Aún no hay conjuntos de iconos. Añádelos en Gestionar reglas → Recursos avanzados → Conjuntos de iconos';
 
   @override
   String get outbound => 'Salida';
@@ -5621,7 +5621,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get showTimeouts => 'Mostrar proxies sin respuesta';
 
   @override
-  String get taskProfiles => 'Perfiles y recursos';
+  String get formerTaskProfiles => 'Perfiles y recursos';
+
+  @override
+  String get taskProfiles => 'Perfiles y reglas';
+
+  @override
+  String get profileManagement => 'Gestionar perfiles';
+
+  @override
+  String get ruleManagement => 'Gestionar reglas';
+
+  @override
+  String get formerResources => 'Antes Recursos y Recursos de perfil';
+
+  @override
+  String get globalAddedRules => 'Reglas globales añadidas';
+
+  @override
+  String get advancedResources => 'Recursos avanzados';
 
   @override
   String get taskNetwork => 'Red y aplicaciones';

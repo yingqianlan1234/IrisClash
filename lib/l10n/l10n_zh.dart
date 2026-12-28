@@ -3337,7 +3337,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get localImage => '本地图片';
 
   @override
-  String get iconSetsEmptyTip => '暂无图标集，可在「自定义配置资源 → 图标集」中添加';
+  String get iconSetsEmptyTip => '暂无图标集，可在「规则管理 → 高级资源 → 图标集」中添加';
 
   @override
   String get outbound => '出站';
@@ -5271,7 +5271,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get showTimeouts => '取消隐藏超时代理';
 
   @override
-  String get taskProfiles => '配置与资源';
+  String get formerTaskProfiles => '配置与资源';
+
+  @override
+  String get taskProfiles => '配置与规则';
+
+  @override
+  String get profileManagement => '配置管理';
+
+  @override
+  String get ruleManagement => '规则管理';
+
+  @override
+  String get formerResources => '原资源与配置资源';
+
+  @override
+  String get globalAddedRules => '全局追加规则';
+
+  @override
+  String get advancedResources => '高级资源';
 
   @override
   String get taskNetwork => '网络与应用';

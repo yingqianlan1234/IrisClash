@@ -3496,7 +3496,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get iconSetsEmptyTip =>
-      'No icon sets yet. Add them in Custom profile resources → Icon sets';
+      'No icon sets yet. Add them in Manage rules → Advanced resources → Icon sets';
 
   @override
   String get outbound => 'Outbound';
@@ -5566,7 +5566,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showTimeouts => 'Show timed-out proxies';
 
   @override
-  String get taskProfiles => 'Profiles and resources';
+  String get formerTaskProfiles => 'Profiles and resources';
+
+  @override
+  String get taskProfiles => 'Profiles and rules';
+
+  @override
+  String get profileManagement => 'Manage profiles';
+
+  @override
+  String get ruleManagement => 'Manage rules';
+
+  @override
+  String get formerResources => 'Formerly Resources and Profile resources';
+
+  @override
+  String get globalAddedRules => 'Global added rules';
+
+  @override
+  String get advancedResources => 'Advanced resources';
 
   @override
   String get taskNetwork => 'Network and apps';

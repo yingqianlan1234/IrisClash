@@ -3512,7 +3512,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get iconSetsEmptyTip =>
-      'Наборов значков пока нет. Добавьте их в разделе «Ресурсы пользовательских профилей → Наборы значков»';
+      'Наборов значков пока нет. Добавьте их в разделе «Управление правилами → Расширенные ресурсы → Наборы значков»';
 
   @override
   String get outbound => 'Исходящие';
@@ -5570,7 +5570,25 @@ class AppLocalizationsRu extends AppLocalizations {
   String get showTimeouts => 'Показать неответившие прокси';
 
   @override
-  String get taskProfiles => 'Профили и ресурсы';
+  String get formerTaskProfiles => 'Профили и ресурсы';
+
+  @override
+  String get taskProfiles => 'Профили и правила';
+
+  @override
+  String get profileManagement => 'Управление профилями';
+
+  @override
+  String get ruleManagement => 'Управление правилами';
+
+  @override
+  String get formerResources => 'Ранее «Ресурсы» и «Ресурсы профилей»';
+
+  @override
+  String get globalAddedRules => 'Общие доп. правила';
+
+  @override
+  String get advancedResources => 'Расширенные ресурсы';
 
   @override
   String get taskNetwork => 'Сеть и приложения';

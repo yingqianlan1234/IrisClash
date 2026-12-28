@@ -3417,7 +3417,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get iconSetsEmptyTip =>
-      '아이콘 세트가 아직 없습니다. 사용자 지정 프로필 리소스 → 아이콘 세트에서 추가하세요';
+      '아이콘 세트가 아직 없습니다. 규칙 관리 → 고급 리소스 → 아이콘 세트에서 추가하세요';
 
   @override
   String get outbound => '아웃바운드';
@@ -5407,7 +5407,25 @@ class AppLocalizationsKo extends AppLocalizations {
   String get showTimeouts => '시간 초과 프록시 표시';
 
   @override
-  String get taskProfiles => '프로필 및 리소스';
+  String get formerTaskProfiles => '프로필 및 리소스';
+
+  @override
+  String get taskProfiles => '프로필 및 규칙';
+
+  @override
+  String get profileManagement => '프로필 관리';
+
+  @override
+  String get ruleManagement => '규칙 관리';
+
+  @override
+  String get formerResources => '기존 리소스 및 프로필 리소스';
+
+  @override
+  String get globalAddedRules => '전역 추가 규칙';
+
+  @override
+  String get advancedResources => '고급 리소스';
 
   @override
   String get taskNetwork => '네트워크 및 앱';

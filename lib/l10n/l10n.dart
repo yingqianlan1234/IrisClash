@@ -6333,7 +6333,7 @@ abstract class AppLocalizations {
   /// No description provided for @iconSetsEmptyTip.
   ///
   /// In en, this message translates to:
-  /// **'No icon sets yet. Add them in Custom profile resources → Icon sets'**
+  /// **'No icon sets yet. Add them in Manage rules → Advanced resources → Icon sets'**
   String get iconSetsEmptyTip;
 
   /// No description provided for @outbound.
@@ -9780,11 +9780,47 @@ abstract class AppLocalizations {
   /// **'Show timed-out proxies'**
   String get showTimeouts;
 
-  /// No description provided for @taskProfiles.
+  /// No description provided for @formerTaskProfiles.
   ///
   /// In en, this message translates to:
   /// **'Profiles and resources'**
+  String get formerTaskProfiles;
+
+  /// No description provided for @taskProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles and rules'**
   String get taskProfiles;
+
+  /// No description provided for @profileManagement.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage profiles'**
+  String get profileManagement;
+
+  /// No description provided for @ruleManagement.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage rules'**
+  String get ruleManagement;
+
+  /// No description provided for @formerResources.
+  ///
+  /// In en, this message translates to:
+  /// **'Formerly Resources and Profile resources'**
+  String get formerResources;
+
+  /// No description provided for @globalAddedRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Global added rules'**
+  String get globalAddedRules;
+
+  /// No description provided for @advancedResources.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced resources'**
+  String get advancedResources;
 
   /// No description provided for @taskNetwork.
   ///

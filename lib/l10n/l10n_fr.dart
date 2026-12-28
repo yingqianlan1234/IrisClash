@@ -3537,7 +3537,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get iconSetsEmptyTip =>
-      'Aucun jeu d’icônes pour le moment. Ajoutez-en dans Ressources des profils personnalisés → Jeux d’icônes';
+      'Aucun jeu d’icônes pour le moment. Ajoutez-en dans Gérer les règles → Ressources avancées → Jeux d’icônes';
 
   @override
   String get outbound => 'Sortant';
@@ -5625,7 +5625,26 @@ class AppLocalizationsFr extends AppLocalizations {
   String get showTimeouts => 'Afficher les proxys expirés';
 
   @override
-  String get taskProfiles => 'Profils et ressources';
+  String get formerTaskProfiles => 'Profils et ressources';
+
+  @override
+  String get taskProfiles => 'Profils et règles';
+
+  @override
+  String get profileManagement => 'Gérer les profils';
+
+  @override
+  String get ruleManagement => 'Gérer les règles';
+
+  @override
+  String get formerResources =>
+      'Anciennement Ressources et Ressources de profil';
+
+  @override
+  String get globalAddedRules => 'Règles globales ajoutées';
+
+  @override
+  String get advancedResources => 'Ressources avancées';
 
   @override
   String get taskNetwork => 'Réseau et applications';

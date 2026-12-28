@@ -3363,7 +3363,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get iconSetsEmptyTip =>
-      'アイコンセットはまだありません。「カスタムプロファイルのリソース → アイコンセット」で追加できます';
+      'アイコンセットはまだありません。「ルール管理 → 高度なリソース → アイコンセット」で追加できます';
 
   @override
   String get outbound => 'アウトバウンド';
@@ -5320,7 +5320,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get showTimeouts => 'タイムアウトしたプロキシを表示';
 
   @override
-  String get taskProfiles => 'プロファイルとリソース';
+  String get formerTaskProfiles => 'プロファイルとリソース';
+
+  @override
+  String get taskProfiles => 'プロファイルとルール';
+
+  @override
+  String get profileManagement => 'プロファイル管理';
+
+  @override
+  String get ruleManagement => 'ルール管理';
+
+  @override
+  String get formerResources => '旧リソース・プロファイルリソース';
+
+  @override
+  String get globalAddedRules => 'グローバル追加ルール';
+
+  @override
+  String get advancedResources => '高度なリソース';
 
   @override
   String get taskNetwork => 'ネットワークとアプリ';
