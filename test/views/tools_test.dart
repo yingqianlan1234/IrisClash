@@ -302,7 +302,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(EditableText), l.themeMode);
       await tester.pumpAndSettle();
-      expect(find.text(l.themeMode), findsOneWidget);
+      expect(
+        find.byWidgetPredicate((w) => w is Text && w.data == l.themeMode),
+        findsOneWidget,
+      );
       expect(find.text(l.externalController).hitTestable(), findsOneWidget);
       await tester.enterText(find.byType(EditableText), 'no-match');
       await tester.pumpAndSettle();
