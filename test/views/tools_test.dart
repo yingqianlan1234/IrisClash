@@ -8,8 +8,13 @@ import 'package:fl_clash/views/config/dns.dart';
 import 'package:fl_clash/views/config/general.dart';
 import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/config/mitm.dart';
+import 'package:fl_clash/views/config/mitm_modules.dart';
 import 'package:fl_clash/views/config/network.dart';
 import 'package:fl_clash/views/config/tailscale.dart';
+import 'package:fl_clash/views/connection/diagnostic_dns.dart';
+import 'package:fl_clash/views/dashboard/widgets/memory_info.dart';
+import 'package:fl_clash/views/dashboard/widgets/service_status_sheet.dart';
+import 'package:fl_clash/views/diagnostics.dart';
 import 'package:fl_clash/views/navigation.dart';
 import 'package:fl_clash/views/theme.dart';
 import 'package:fl_clash/views/views.dart';
@@ -71,15 +76,7 @@ void main() {
 
       expect(builds, 0);
 
-      await _openTask(tester, 'Logs and diagnostics');
-      await tester.scrollUntilVisible(
-        find.text('Logs'),
-        280,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Logs'));
-      await tester.pumpAndSettle();
+      await _openTask(tester, currentAppLocalizations.diagnosticsTitle);
 
       expect(builds, 1);
       expect(find.text('lazy-tool-target'), findsOneWidget);
@@ -135,7 +132,8 @@ void main() {
         l.taskCore,
         l.taskProfiles,
         l.taskPrivacy,
-        l.taskLogs,
+        l.captureModules,
+        l.diagnosticsTitle,
         l.taskAppearance,
       ]) {
         expect(find.text(name).hitTestable(), findsOneWidget);
@@ -145,6 +143,7 @@ void main() {
       await tester.pumpAndSettle();
       for (final (alias, destination) in [
         (l.formerTaskProfiles, l.taskProfiles),
+        (l.taskLogs, l.diagnosticsTitle),
         (l.profiles, l.profileManagement),
         (l.resources, l.ruleManagement),
         (l.profileResources, l.ruleManagement),
@@ -154,6 +153,17 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(destination).hitTestable(), findsOneWidget);
       }
+      await tester.enterText(find.byType(EditableText), l.httpCapture);
+      await tester.pumpAndSettle();
+      expect(
+        find
+            .descendant(
+              of: find.byType(IrisConfigCanvas),
+              matching: find.text(l.httpCapture),
+            )
+            .hitTestable(),
+        findsOneWidget,
+      );
       await tester.enterText(find.byType(EditableText), 'DNS queries');
       await tester.pumpAndSettle();
       final result = find.descendant(
@@ -182,11 +192,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      await _openTask(tester, l.taskLogs);
+      await _openTask(tester, l.diagnosticsTitle);
+      expect(find.byType(DiagnosticsView), findsOneWidget);
+      expect(find.byType(LogsView), findsOneWidget);
+      await _openTask(tester, l.statusMemory);
       for (final name in [
         l.logcat,
         l.serviceStatus,
-        l.developerMode,
         l.memoryInfo,
         l.dnsQueries,
       ]) {
@@ -195,6 +207,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await _openTask(tester, l.taskAppearance);
+      expect(find.text(l.developerMode).hitTestable(), findsOneWidget);
       await tester.tap(find.text('Startup and background'));
       await tester.pumpAndSettle();
       expect(find.text('Auto run'), findsNothing);
@@ -278,6 +291,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           noMitmCertificate,
+          mitmModulesProvider.overrideWith(TestMitmModules.new),
           profilesProvider.overrideWith(TestProfiles.new),
         ],
       );
@@ -299,20 +313,19 @@ void main() {
       await _openTask(tester, switch (entry.key) {
         'Network' || 'Tailscale' => l.taskNetwork,
         'Theme' => l.taskAppearance,
+        'Options' => l.captureModules,
         'DNS' || 'General' => l.taskCore,
         _ => l.taskPrivacy,
       });
       if (entry.value == MitmOptionsView) {
-        final capture = find.text('HTTP capture');
-        await tester.scrollUntilVisible(
-          capture,
-          300,
-          scrollable: find.byType(Scrollable).first,
+        expect(
+          find.descendant(
+            of: find.byType(MitmModulesView),
+            matching: find.text(l.captureModules),
+          ),
+          findsOneWidget,
         );
-        await tester.ensureVisible(capture);
-        await tester.pump();
-        await tester.tap(capture);
-        await tester.pumpAndSettle();
+        expect(find.text(l.mitmModules), findsOneWidget);
         expect(find.byType(MitmSection), findsOneWidget);
       }
       final target = find.text(
@@ -338,6 +351,64 @@ void main() {
         );
       }
       expect(tester.takeException(), null);
+    });
+  }
+
+  for (final (label, tab, panel) in [
+    ('DNS queries', DiagnosticTab.dns, null),
+    ('Service status', DiagnosticTab.status, DiagnosticPanel.service),
+    ('Memory info', DiagnosticTab.status, DiagnosticPanel.memory),
+  ]) {
+    testWidgets('legacy search opens $label in diagnostics', (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          noMitmCertificate,
+          profilesProvider.overrideWith(TestProfiles.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      globalState.container = container;
+      const size = Size(1200, 1000);
+      tester.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      container.read(viewSizeProvider.notifier).value = size;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(child: ToolsView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byGlyph(AppGlyphs.search).first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText), label);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(IrisConfigCanvas),
+          matching: find.text(label),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final destination = tester.widget<DiagnosticsView>(
+        find.byType(DiagnosticsView, skipOffstage: false),
+      );
+      expect(destination.initialTab, tab);
+      expect(destination.panel, panel);
+      switch (panel) {
+        case null:
+          expect(find.byType(DiagnosticDnsView), findsOneWidget);
+        case DiagnosticPanel.service:
+          expect(find.byType(ServiceStatusSheet), findsOneWidget);
+        case DiagnosticPanel.memory:
+          final sheet = tester.widget<MemoryDetailSheet>(
+            find.byType(MemoryDetailSheet),
+          );
+          expect(sheet.coreInProcess, system.isAndroid);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
     });
   }
 
@@ -389,15 +460,7 @@ void main() {
     debugOnRebuildDirtyWidget = null;
     expect(rebuilt, 0);
 
-    await _openTask(tester, 'Logs and diagnostics');
-    await tester.scrollUntilVisible(
-      find.text('Logs'),
-      280,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Logs'));
-    await tester.pumpAndSettle();
+    await _openTask(tester, currentAppLocalizations.diagnosticsTitle);
 
     expect(find.byType(LogsView), findsOneWidget);
     expect(tester.takeException(), null);

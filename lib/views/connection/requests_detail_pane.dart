@@ -160,17 +160,33 @@ class RequestsDetailPane extends StatelessWidget {
           ),
           _ => null,
         };
-        return Padding(
-          padding: EdgeInsets.only(
-            top: MediaQuery.paddingOf(context).top + top,
-            bottom: context.bottomInset,
-          ),
-          child: Padding(
-            padding: _detailMargin,
-            child: detail == null ? overview : _DetailCard(detail),
-          ),
+        return RequestDetailFrame(
+          top: top,
+          child: detail == null ? overview : _DetailCard(detail),
         );
       },
+    );
+  }
+}
+
+class RequestDetailFrame extends StatelessWidget {
+  RequestDetailFrame.card({super.key, required Widget detail})
+    : top = 0,
+      child = _DetailCard(detail);
+
+  const RequestDetailFrame({super.key, this.top = 0, required this.child});
+
+  final double top;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        top: MediaQuery.paddingOf(context).top + top,
+        bottom: context.bottomInset,
+      ),
+      child: Padding(padding: _detailMargin, child: child),
     );
   }
 }

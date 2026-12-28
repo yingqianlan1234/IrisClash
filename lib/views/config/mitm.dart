@@ -10,7 +10,7 @@ import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/config/mitm_hosts.dart';
 import 'package:fl_clash/views/config/mitm_certificate.dart';
-import 'package:fl_clash/views/config/mitm_modules.dart';
+import 'package:fl_clash/views/config/mitm_shortcut.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -86,21 +86,28 @@ class MitmSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
-    final isAndroid = system.isAndroid;
-    return generateSection(
-      title: appLocalizations.mitm,
-      footer: isAndroid ? appLocalizations.mitmAndroidRootDesc : null,
-      items: [
-        const MitmEnableItem(),
-        MitmCertificateItem(isAndroid: isAndroid),
-        const MitmModulesItem(),
-        const MitmHostnameItem(),
-        ListItem.open(
-          title: Text(appLocalizations.options),
-          leading: const GlyphIcon(AppGlyphs.sliders),
-          widget: const MitmOptionsView(),
+    final l = context.appLocalizations;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: MitmCertificateItem(isAndroid: system.isAndroid)),
+            const Expanded(child: MitmHostnameItem()),
+            Expanded(
+              child: MitmShortcut(
+                icon: const GlyphIcon(AppGlyphs.sliders),
+                title: l.options,
+                onPressed: () =>
+                    pushNestedPage<void>(context, const MitmOptionsView()),
+              ),
+            ),
+          ],
         ),
+        const MitmEnableItem(),
+        if (system.isAndroid)
+          ListFooter(text: l.mitmAndroidRootDesc, last: true),
       ],
     );
   }
@@ -161,15 +168,15 @@ class MitmHostnameItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.mitm.hostname.length),
     );
     final invalid = ref.watch(mitmHostnameIssuesProvider).value?.length ?? 0;
-    return ListItem.open(
-      leading: const GlyphIcon(AppGlyphs.target),
-      title: Text(appLocalizations.hostname),
-      subtitle: Text(switch ((count, invalid)) {
+    return MitmShortcut(
+      icon: const GlyphIcon(AppGlyphs.target),
+      title: appLocalizations.hostname,
+      subtitle: switch ((count, invalid)) {
         (0, _) => appLocalizations.none,
         (_, 0) => appLocalizations.itemsCount(count),
         _ => appLocalizations.invalidOfCount(invalid, count),
-      }),
-      widget: const _MitmHostnameView(),
+      },
+      onPressed: () => pushNestedPage<void>(context, const _MitmHostnameView()),
     );
   }
 }

@@ -375,6 +375,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         noMitmCertificate,
+        mitmModulesProvider.overrideWith(TestMitmModules.new),
         profilesProvider.overrideWith(TestProfiles.new),
       ],
     );
@@ -397,9 +398,7 @@ void main() {
     final l = currentAppLocalizations;
     await tester.tap(find.text(l.taskPrivacy));
     await tester.pumpAndSettle();
-    for (final label in [l.backupAndRestore, l.httpCapture]) {
-      expect(find.text(label), findsWidgets, reason: label);
-    }
+    expect(find.text(l.backupAndRestore), findsOneWidget);
 
     await tester.tap(find.text(l.backupAndRestore));
     await tester.pumpAndSettle();
@@ -413,10 +412,14 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(l.httpCapture));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.captureModules));
     await tester.pumpAndSettle();
     expect(find.byType(MitmSection), findsOneWidget);
-    expect(find.byType(IrisConfigCanvas), findsWidgets);
+    expect(find.byType(MitmModulesView), findsOneWidget);
+    expect(find.text(l.captureNeedsDecryption), findsOneWidget);
+    expect(find.text(l.nullTip(l.mitmModule)), findsOneWidget);
     await tester.tap(find.text(l.options));
     await tester.pumpAndSettle();
     expect(
@@ -428,9 +431,7 @@ void main() {
     );
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tester.tap(find.text(l.mitmModules));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text(l.mitmModules), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(MitmModulesView),
@@ -439,17 +440,18 @@ void main() {
       findsOneWidget,
     );
     await tester.binding.handlePopRoute();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(l.taskLogs));
+    await tester.tap(find.text(l.diagnosticsTitle));
     await tester.pumpAndSettle();
     expect(find.text(l.logcat), findsOneWidget);
+    await tester.tap(find.text(l.statusMemory));
+    await tester.pumpAndSettle();
     expect(find.text(l.serviceStatus), findsOneWidget);
+    expect(find.text(l.memoryInfo), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.taskAppearance));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(l.developerMode));
     await tester.pumpAndSettle();
     expect(

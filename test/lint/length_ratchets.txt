@@ -67,7 +67,7 @@ file-lines test/views/dashboard/live_status_test.dart 2219
 file-lines test/views/dashboard/profiles_card_test.dart 697
 file-lines test/views/dashboard/run_status_test.dart 631
 file-lines test/views/dashboard/service_status_test.dart 1321
-file-lines test/views/mitm_modules_view_test.dart 1789
+file-lines test/views/mitm_modules_view_test.dart 1760
 file-lines test/views/proxy_providers_view_test.dart 939
 file-lines test/views/requests_dns_test.dart 1135
 file-lines test/views/requests_http_test.dart 827

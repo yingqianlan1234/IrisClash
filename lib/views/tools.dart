@@ -21,12 +21,9 @@ import 'config/mitm_modules.dart';
 import 'config/network.dart';
 import 'config/on_demand.dart';
 import 'config/tailscale.dart';
-import 'connection/http_capture.dart';
-import 'connection/requests.dart';
-import 'dashboard/widgets/memory_info.dart';
 import 'dashboard/widgets/outbound_mode.dart';
-import 'dashboard/widgets/service_status_sheet.dart';
 import 'developer.dart';
+import 'diagnostics.dart';
 import 'disclaimer.dart';
 import 'rule_management.dart';
 import 'theme.dart';
@@ -181,12 +178,19 @@ class _ToolViewState extends ConsumerState<ToolsView> {
   Widget _directory(_Task task) => ListItem.open(
     minTileHeight: 56,
     title: Text(task.title),
-    subtitle: Text(
-      task.summary,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    ),
-    widget: _TaskPage(task.id),
+    subtitle: Text(task.summary, maxLines: 1, overflow: TextOverflow.ellipsis),
+    builder: (context) => switch (task.id) {
+      _TaskId.capture => const MitmModulesView(),
+      _TaskId.logs =>
+        ref
+                .read(moreToolsSelectorStateProvider)
+                .navigationItems
+                .where((item) => item.label == PageLabel.logs)
+                .firstOrNull
+                ?.builder(context) ??
+            const DiagnosticsView(),
+      _ => _TaskPage(task.id),
+    },
   );
 
   List<Widget> _results(
@@ -199,6 +203,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     bool matches(String title) => title.toLowerCase().contains(_query);
     for (final task in tasks) {
       if (matches(task.title) ||
+          (task.id == _TaskId.logs && matches(l.taskLogs)) ||
           (task.id == _TaskId.profiles && matches(l.formerTaskProfiles))) {
         results.add(
           generateSection(title: l.settings, items: [_directory(task)]),
@@ -216,7 +221,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         ],
       ),
       (
-        '${l.taskPrivacy} › ${l.httpCapture}',
+        l.captureModules,
         <_Entry>[
           (l.mitmModules, const MitmModulesItem()),
           (
@@ -271,7 +276,7 @@ class _SecurityPage extends StatelessWidget {
 
 typedef _Entry = (String, Widget);
 
-enum _TaskId { profiles, network, core, privacy, logs, appearance }
+enum _TaskId { profiles, network, core, privacy, capture, logs, appearance }
 
 typedef _Task = ({
   _TaskId id,
@@ -389,6 +394,12 @@ List<_Task> _tasks(BuildContext context, WidgetRef ref) {
     (
       id: _TaskId.privacy,
       title: l.taskPrivacy,
+      summary: l.backupAndRestore,
+      entries: <_Entry>[(l.backupAndRestore, const _BackupItem())],
+    ),
+    (
+      id: _TaskId.capture,
+      title: l.captureModules,
       summary: capture,
       entries: <_Entry>[
         (
@@ -397,10 +408,9 @@ List<_Task> _tasks(BuildContext context, WidgetRef ref) {
             leading: const GlyphIcon(AppGlyphs.eye),
             title: Text(l.httpCapture),
             subtitle: Text(capture),
-            widget: const _CaptureSettings(),
+            widget: const MitmModulesView(),
           ),
         ),
-        (l.backupAndRestore, const _BackupItem()),
       ],
     ),
     ..._diagnosticsAndAppearance(context, ref, navigation),
@@ -428,30 +438,35 @@ List<_Task> _diagnosticsAndAppearance(
   return [
     (
       id: _TaskId.logs,
-      title: l.taskLogs,
+      title: l.diagnosticsTitle,
       summary: '${l.logcat} · ${app.logs ? l.enabled : l.disabled}',
       entries: <_Entry>[
-        (l.logcat, logCaptureSwitch()),
+        (
+          l.logcat,
+          ListItem.open(title: Text(l.logcat), widget: const DiagnosticsView()),
+        ),
         for (final item in navigation)
           if (item.label == PageLabel.logs)
             (item.label.label, _navigationItem(context, ref, item)),
         (
           l.serviceStatus,
-          ListItem(
+          ListItem.open(
             leading: const NeonIcon(AppGlyphs.signal),
             title: Text(l.serviceStatus),
-            onTap: () => showServiceStatusSheet(context),
+            widget: const DiagnosticsView(
+              initialTab: DiagnosticTab.status,
+              panel: DiagnosticPanel.service,
+            ),
           ),
         ),
         (
           l.memoryInfo,
-          ListItem(
+          ListItem.open(
             leading: const GlyphIcon(AppGlyphs.memory),
             title: Text(l.memoryInfo),
-            onTap: () => showNestedSheet<void>(
-              context,
-              builder: (_) =>
-                  MemoryDetailSheet(coreInProcess: system.isAndroid),
+            widget: const DiagnosticsView(
+              initialTab: DiagnosticTab.status,
+              panel: DiagnosticPanel.memory,
             ),
           ),
         ),
@@ -460,10 +475,9 @@ List<_Task> _diagnosticsAndAppearance(
           ListItem.open(
             leading: const NeonIcon(AppGlyphs.connections),
             title: Text(l.dnsQueries),
-            widget: const RequestsView(entry: RequestsEntry.dns),
+            widget: const DiagnosticsView(initialTab: DiagnosticTab.dns),
           ),
         ),
-        if (app.developer) (l.developerMode, const _DeveloperItem()),
       ],
     ),
     (
@@ -484,6 +498,7 @@ List<_Task> _diagnosticsAndAppearance(
         if (system.isDesktop) (l.hotkeyManagement, const _HotkeyItem()),
         (l.about, const _InfoItem()),
         (l.disclaimer, const _DisclaimerItem()),
+        if (app.developer) (l.developerMode, const _DeveloperItem()),
       ],
     ),
   ];
@@ -532,38 +547,6 @@ class _SystemSettings extends StatelessWidget {
           generateGroup([...launchItems(), ...backgroundItems()]),
           if (system.isMacOS)
             generateSection(title: strings.system, items: trayItems()),
-        ],
-      ),
-    );
-  }
-}
-
-class _CaptureSettings extends ConsumerWidget {
-  const _CaptureSettings();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final strings = context.appLocalizations;
-    final mitm = ref.watch(
-      patchClashConfigProvider.select((state) => state.mitm),
-    );
-    return Scaffold(
-      title: strings.httpCapture,
-      menuItems: mitm.enable
-          ? httpCaptureMenuItems(ref, strings, mitm: mitm)
-          : const [],
-      body: IrisConfigCanvas(
-        children: [
-          const MitmSection(),
-          if (mitm.capturesHttp)
-            generateSection(
-              items: [
-                ListItem.open(
-                  title: Text(strings.httpCapture),
-                  widget: const RequestsView(openCapture: true),
-                ),
-              ],
-            ),
         ],
       ),
     );

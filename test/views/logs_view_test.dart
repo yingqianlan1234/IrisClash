@@ -2,9 +2,12 @@ import 'dart:math';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/views/diagnostics.dart';
+import 'package:fl_clash/views/navigation.dart';
 import 'package:fl_clash/views/views.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
@@ -63,6 +66,108 @@ void main() {
     await tester.pump(const Duration(milliseconds: 301));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('legacy logs route keeps level and capture across tabs', (
+    tester,
+  ) async {
+    const size = Size(1400, 1000);
+    tester.view
+      ..physicalSize = size
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    container = ProviderContainer();
+    addTearDown(container.dispose);
+    globalState.container = container;
+    container.read(viewSizeProvider.notifier).value = size;
+    final route = navigation.getItems().singleWhere(
+      (item) => item.label == PageLabel.logs,
+    );
+    final logs = container.read(logsProvider.notifier);
+    logs.add(const Log(payload: 'regular', dateTime: '2024-01-01 12:00:00'));
+    logs.add(
+      const Log(
+        logLevel: LogLevel.error,
+        payload: 'first failure',
+        dateTime: '2024-01-01 12:00:01',
+      ),
+    );
+    container.read(dnsQueriesProvider.notifier).addQueries([
+      DnsQuery(domain: 'alpha.test', type: 'A', time: DateTime.utc(2026)),
+    ]);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: TestApp(child: Builder(builder: route.builder)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final l = currentAppLocalizations;
+    expect(find.text(l.diagnosticsTitle), findsOneWidget);
+    expect(find.byType(LogsView), findsOneWidget);
+    expect(find.text(l.logcat), findsOneWidget);
+    await tester.tap(find.text('error 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('regular'), findsNothing);
+    expect(find.text('first failure'), findsOneWidget);
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    expect(find.text(l.exportLogs), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(PopupMenu),
+        matching: find.text(l.logLevel),
+      ),
+      findsOneWidget,
+    );
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+
+    Future<void> select(String label) async {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.text(l.logcat).hitTestable(), findsOneWidget);
+    }
+
+    await select(l.dnsQueries);
+    expect(find.byType(DnsQueryList), findsOneWidget);
+    expect(find.byType(LogsView), findsNothing);
+    final first = tester.widget<DnsQueryList>(find.byType(DnsQueryList));
+    await tester.tap(find.text('alpha.test'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DnsQueryDetailView), findsOneWidget);
+    final before = container.read(appSettingProvider).openLogs;
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ConfigToggleItem),
+        matching: find.byType(Switch),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(container.read(appSettingProvider).openLogs, !before);
+    await select(l.statusMemory);
+    expect(find.text(l.serviceStatus), findsOneWidget);
+    expect(find.text(l.memoryInfo), findsOneWidget);
+    expect(find.byType(DnsQueryList, skipOffstage: false), findsNothing);
+    logs.add(
+      const Log(
+        logLevel: LogLevel.error,
+        payload: 'second failure',
+        dateTime: '2024-01-01 12:00:02',
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('second failure', skipOffstage: false), findsNothing);
+    await select(l.dnsQueries);
+    final next = tester.widget<DnsQueryList>(find.byType(DnsQueryList));
+    expect(next.feed, isNot(same(first.feed)));
+    await select(l.liveLogs);
+    expect(find.byType(DnsQueryList, skipOffstage: false), findsNothing);
+    expect(find.byType(LogsView, skipOffstage: false), findsOneWidget);
+    expect(find.text('regular'), findsNothing);
+    expect(find.text('first failure'), findsOneWidget);
+    expect(find.text('second failure'), findsOneWidget);
+    expect(container.read(appSettingProvider).openLogs, !before);
+  });
 
   const hintKey = ValueKey('scrollbarHintPill');
 

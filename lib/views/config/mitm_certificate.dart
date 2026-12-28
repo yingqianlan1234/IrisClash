@@ -11,6 +11,7 @@ import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/config/mitm_shortcut.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -92,12 +93,11 @@ class MitmCertificateItem extends ConsumerWidget {
       appLocalizations,
       ref.watch(mitmTrustStateProvider),
     );
-    return ListItem(
-      leading: const GlyphIcon(AppGlyphs.certificate),
-      title: Text(appLocalizations.certificate),
-      subtitle: status == null ? null : Text(status),
-      trailing: const GlyphIcon(Glyphs.chevronForward),
-      onTap: () => _open(context, ref),
+    return MitmShortcut(
+      icon: const GlyphIcon(AppGlyphs.certificate),
+      title: appLocalizations.certificate,
+      subtitle: status,
+      onPressed: () => _open(context, ref),
     );
   }
 }

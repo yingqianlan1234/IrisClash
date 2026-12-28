@@ -129,7 +129,7 @@ void main() {
     expect(find.text(currentAppLocalizations.mitmEnableTip), findsNothing);
   });
 
-  testWidgets('the MITM group puts the certificate under the switch and '
+  testWidgets('the shortcut bar precedes decryption and '
       'leaves the behaviour switches to options', (tester) async {
     await harness.pumpView(
       tester,
@@ -138,14 +138,21 @@ void main() {
       view: _group,
     );
 
-    final rows = [
-      currentAppLocalizations.httpsDecryption,
-      currentAppLocalizations.certificate,
-      currentAppLocalizations.mitmModules,
-      currentAppLocalizations.hostname,
-      currentAppLocalizations.options,
-    ].map((label) => tester.getTopLeft(find.text(label)).dy).toList();
-    expect(rows, [...rows]..sort());
+    final l = currentAppLocalizations;
+    final shortcuts = [
+      for (final label in [l.certificate, l.hostname, l.options])
+        tester.getCenter(find.text(label)),
+    ];
+    expect(shortcuts.first.dx, lessThan(shortcuts[1].dx));
+    expect(shortcuts[1].dx, lessThan(shortcuts.last.dx));
+    for (final point in shortcuts) {
+      expect(point.dy, closeTo(shortcuts.first.dy, 1));
+      expect(
+        point.dy,
+        lessThan(tester.getTopLeft(find.text(l.httpsDecryption)).dy),
+      );
+    }
+    expect(find.text(l.mitmModules), findsNothing);
     expect(
       find.text(currentAppLocalizations.mitmTrustUntrusted),
       findsOneWidget,

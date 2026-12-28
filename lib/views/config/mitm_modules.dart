@@ -9,6 +9,7 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
+import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/state.dart';
@@ -17,6 +18,9 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../connection/http_capture.dart';
+import '../connection/requests.dart';
+import 'mitm.dart';
 import 'mitm_module_actions.dart';
 import 'mitm_module_detail.dart';
 
@@ -100,8 +104,37 @@ class MitmModulesView extends ConsumerWidget {
     final appLocalizations = context.appLocalizations;
     final state = ref.watch(mitmModulesProvider);
     final modules = state.value ?? const <MitmModule>[];
+    final mitm = ref.watch(
+      patchClashConfigProvider.select((state) => state.mitm),
+    );
     return Scaffold(
-      title: appLocalizations.mitmModules,
+      title: appLocalizations.captureModules,
+      menuItems: mitm.enable
+          ? httpCaptureMenuItems(ref, appLocalizations, mitm: mitm)
+          : const [],
+      header: Padding(
+        padding: EdgeInsets.symmetric(horizontal: context.listInsets.margin),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const MitmSection(),
+            if (mitm.capturesHttp)
+              ListItem.open(
+                title: Text(appLocalizations.httpCapture),
+                subtitle: Text(appLocalizations.httpCaptureMemoryOnly),
+                widget: const RequestsView(openCapture: true),
+              )
+            else
+              ListFooter(
+                text: mitm.enable
+                    ? appLocalizations.httpCaptureOff
+                    : appLocalizations.captureNeedsDecryption,
+                last: true,
+              ),
+            Text(appLocalizations.mitmModules),
+          ],
+        ),
+      ),
       canSort: modules.length > 1,
       isLoading: ref.watch(loadingProvider(LoadingTag.mitm)),
       actions: [

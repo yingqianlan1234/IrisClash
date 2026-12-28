@@ -11,7 +11,7 @@ import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/config/mitm_modules.dart';
-import 'package:fl_clash/widgets/widgets.dart' show ListItem;
+import 'package:fl_clash/widgets/widgets.dart' show ListItem, SortableItem;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,84 +27,12 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../helpers/core_mocks.dart';
 import '../helpers/database.dart';
+import '../helpers/mitm_fakes.dart' show noMitmCertificate;
 import '../helpers/module_reads.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 
-const _module =
-    r'''
-#!name=Sample
-#!desc=Rewrites samples
-#!arguments=Toggle:true
-[MITM]
-hostname = %APPEND% *.example.com
-[URL Rewrite]
-^https://example\.com/a _ reject
-bad line
-[General]
-skip-proxy = example.com
-hijack-dns = 8.8.8.8:53
-[Script]
-'''
-    '$_adsScript\n$_dailyScript\n';
-
-const _adsScript =
-    r'Sample = type=http-response,pattern=^https://example\.com/b,script-path=https://example.com/sample.js';
-const _dailyScript =
-    'cron "0 8 * * *" script-path=https://example.com/daily.js, tag=Daily';
-
-JsonMap _read({Map<String, List<JsonMap>> views = const {}}) => moduleRead(
-  meta: const {'name': 'Sample', 'desc': 'Rewrites samples'},
-  arguments: const [
-    {
-      'name': 'Toggle',
-      'kind': {'type': 'switch'},
-      'number': false,
-      'default': 'true',
-      'line': 3,
-    },
-  ],
-  resources: [
-    scriptResource('https://example.com/sample.js', 13),
-    scriptResource('https://example.com/daily.js', 14),
-  ],
-  declaredScripts: const [13, 14],
-  asksConsent: true,
-  issues: {
-    'url-rewrite': [lineIssue(8, 'unknown type')],
-  },
-  views: {
-    'hostname': [
-      lineEntry(
-        5,
-        const MitmLineView.hosts(
-          entries: [MitmHostEntry(host: '*.example.com')],
-        ),
-      ),
-    ],
-    'url-rewrite': [
-      lineEntry(
-        7,
-        const MitmLineView.urlRewrite(
-          pattern: r'^https://example\.com/a',
-          action: 'reject',
-        ),
-      ),
-    ],
-    ...views,
-  },
-  network: const {
-    'bypassDomain': {
-      'replace': true,
-      'before': ['example.com'],
-      'after': <String>[],
-    },
-    'lines': [10],
-  },
-  ignored: const [
-    {'line': 11, 'text': 'hijack-dns = 8.8.8.8:53', 'reason': 'setting'},
-  ],
-);
+part 'mitm_module_fixture.dart';
 
 /// Every update and new value brings what the module was never agreed to.
 class _TurningOff extends MitmModulesAction {
@@ -258,6 +186,7 @@ void main() {
     final content = remoteContent ?? moduleDetails(_module, _read());
     container = ProviderContainer(
       overrides: [
+        noMitmCertificate,
         ...overrides,
         if (core != null) coreHandlerProvider.overrideWithValue(core),
         if (action != null) mitmModulesActionProvider.overrideWith(action),
@@ -284,6 +213,48 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Finder moduleSwitches() => find.descendant(
+    of: find.byType(SortableItem),
+    matching: find.byType(Switch),
+  );
+
+  testWidgets('capture off still opens a module directly', (tester) async {
+    await pump(tester, const MitmModulesView());
+    final l = currentAppLocalizations;
+    expect(find.text(l.captureModules), findsOneWidget);
+    expect(find.text(l.captureNeedsDecryption), findsOneWidget);
+    expect(find.text(l.mitmModules), findsOneWidget);
+    expect(find.byTooltip(l.add), findsOneWidget);
+    expect(moduleSwitches(), findsNWidgets(2));
+    await tester.tap(find.text('Sample'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MitmModuleView), findsOneWidget);
+    expect(container.read(patchClashConfigProvider).mitm.capturesHttp, isFalse);
+  });
+
+  testWidgets('stopping capture preserves decryption and the limit', (
+    tester,
+  ) async {
+    await pump(tester, const MitmModulesView());
+    const mitm = Mitm(enable: true, capture: true, captureEntries: 321);
+    final config = container.read(patchClashConfigProvider.notifier);
+    config.update((state) => state.copyWith(mitm: mitm));
+    await tester.pumpAndSettle();
+    final l = currentAppLocalizations;
+    expect(find.text(l.httpCapture), findsOneWidget);
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    expect(find.text(l.httpCaptureLimit), findsOneWidget);
+    await tester.tap(find.text(l.turnOff));
+    await tester.pumpAndSettle();
+    expect(
+      container.read(patchClashConfigProvider).mitm,
+      mitm.copyWith(capture: false),
+    );
+    expect(find.text(l.httpCaptureOff), findsOneWidget);
+    expect(find.text(l.httpCapture), findsNothing);
+  });
+
   testWidgets('the list shows each module and turns one off', (tester) async {
     await pump(tester, const MitmModulesView());
 
@@ -292,7 +263,7 @@ void main() {
     expect(find.text('Mine'), findsOneWidget);
     expect(find.text(currentAppLocalizations.local), findsOneWidget);
 
-    await tester.tap(find.byType(Switch).first);
+    await tester.tap(moduleSwitches().first);
     await tester.pumpAndSettle();
 
     final modules = await stored();
@@ -345,7 +316,7 @@ void main() {
           moduleDetails('', moduleRead(declaredScripts: const [1])),
     );
 
-    await tester.tap(find.byType(Switch).last);
+    await tester.tap(moduleSwitches().last);
     await tester.pumpAndSettle();
     expect(
       find.text(currentAppLocalizations.mitmScriptRiskTitle),
@@ -356,7 +327,7 @@ void main() {
     expect((await stored()).last.enabled, isFalse);
     expect((await stored()).last.accepted, isFalse);
 
-    await tester.tap(find.byType(Switch).last);
+    await tester.tap(moduleSwitches().last);
     await tester.pumpAndSettle();
     await tester.tap(find.text(currentAppLocalizations.turnOn));
     await tester.pumpAndSettle();
@@ -371,7 +342,7 @@ void main() {
         .change(_remote.copyWith(enabled: false));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(Switch).first);
+    await tester.tap(moduleSwitches().first);
     await tester.pumpAndSettle();
     final title = find.text(currentAppLocalizations.mitmModuleRiskTitle);
     expect(title, findsOneWidget);
@@ -380,7 +351,7 @@ void main() {
     expect((await stored()).first.enabled, isFalse);
     expect((await stored()).first.accepted, isNull);
 
-    await tester.tap(find.byType(Switch).first);
+    await tester.tap(moduleSwitches().first);
     await tester.pumpAndSettle();
     await tester.tap(find.text(currentAppLocalizations.turnOn));
     await tester.pumpAndSettle();
@@ -400,7 +371,7 @@ void main() {
       localContent: () async =>
           moduleDetails('', moduleRead(declaredScripts: const [1])),
     );
-    await tester.tap(find.byType(Switch));
+    await tester.tap(moduleSwitches());
     await tester.pumpAndSettle();
     expect(
       find.text(currentAppLocalizations.mitmScriptRiskTitle),
@@ -419,7 +390,7 @@ void main() {
       modules: [off],
       localContent: () async => moduleDetails('safe', moduleRead()),
     );
-    await tester.tap(find.byType(Switch));
+    await tester.tap(moduleSwitches());
     await tester.pumpAndSettle();
     final saved = (await stored()).single;
     expect(
@@ -437,7 +408,7 @@ void main() {
         .change(_remote.copyWith(enabled: false, scripts: 0));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(Switch).first);
+    await tester.tap(moduleSwitches().first);
     await tester.pumpAndSettle();
 
     final risk = find.textContaining(
@@ -460,7 +431,7 @@ void main() {
           .change(_local.copyWith(scripts: 0, accepted: null));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(Switch).last);
+      await tester.tap(moduleSwitches().last);
       await tester.pumpAndSettle();
 
       expect(
@@ -558,7 +529,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(container.read(mitmModulesToAgreeProvider), hasLength(1));
 
-      await tester.tap(find.byType(Switch).first);
+      await tester.tap(moduleSwitches().first);
       await tester.pumpAndSettle();
       await tester.tap(find.text(currentAppLocalizations.cancel));
       await tester.pumpAndSettle();

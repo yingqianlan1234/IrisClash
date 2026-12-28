@@ -67,6 +67,7 @@ class ProfileOutboundSheet extends ConsumerWidget {
   final Iterable<String> exits;
 
   const ProfileOutboundSheet({
+    super.key,
     required this.profileId,
     required this.title,
     required this.selectedOf,

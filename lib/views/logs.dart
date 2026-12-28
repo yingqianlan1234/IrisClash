@@ -91,7 +91,9 @@ List<TableColumn> _logColumns(BuildContext context) {
 }
 
 class LogsView extends ConsumerStatefulWidget {
-  const LogsView({super.key});
+  const LogsView({super.key, this.header});
+
+  final Widget? header;
 
   @override
   ConsumerState<LogsView> createState() => _LogsViewState();
@@ -115,6 +117,8 @@ class _LogsViewState extends ConsumerState<LogsView>
   _tableKey;
   var _pageActive = true;
   var _behind = false;
+  List<Log>? _paused;
+  late final _refreshTag = (FunctionTag.logs, this);
 
   @override
   String get tableId => 'logs';
@@ -157,6 +161,7 @@ class _LogsViewState extends ConsumerState<LogsView>
 
   @override
   void dispose() {
+    throttler.cancel(_refreshTag);
     _listController.dispose();
     _filters.dispose();
     _selected.dispose();
@@ -188,25 +193,40 @@ class _LogsViewState extends ConsumerState<LogsView>
     super.didChangeDependencies();
     _pageActive = isPageActiveOf(context);
     if (_pageActive && _behind) {
-      _behind = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          updateWhenRouteSettled(() => _setLogs(ref.read(logsProvider).list));
-        }
+        if (mounted && _pageActive) updateWhenRouteSettled(_refresh);
       });
     }
   }
 
+  void _refresh() {
+    if (!_pageActive) {
+      _behind = true;
+      if (!_listController.value.autoScrollToEnd) {
+        _paused = retainTrimmedHead(
+          _paused ?? _listController.value.logs,
+          ref.read(logsProvider).list,
+          pausedMaxLogsLength,
+        );
+      }
+      return;
+    }
+    final latest = ref.read(logsProvider).list;
+    final paused = _paused;
+    _paused = null;
+    _behind = false;
+    _setLogs(
+      paused == null
+          ? latest
+          : retainTrimmedHead(paused, latest, pausedMaxLogsLength),
+    );
+  }
+
   void updateLogsThrottler() {
-    throttler.call(FunctionTag.logs, () {
-      if (!mounted) {
-        return;
-      }
-      if (!_pageActive && _listController.value.autoScrollToEnd) {
-        _behind = true;
-        return;
-      }
-      updateWhenRouteSettled(() => _setLogs(ref.read(logsProvider).list));
+    throttler.call(_refreshTag, () {
+      if (!mounted) return;
+      if (!_pageActive) return _refresh();
+      updateWhenRouteSettled(_refresh);
     }, duration: renderThrottleDuration);
   }
 
@@ -262,14 +282,23 @@ class _LogsViewState extends ConsumerState<LogsView>
               keywords: _filters.keywords,
               menuItems: _buildMenuItems(context, logLevel),
               searchState: AppBarSearchState(onSearch: _listController.search),
-              title: context.appLocalizations.logs,
-              header: Padding(
-                padding: const EdgeInsets.only(top: 4, bottom: 12),
-                child: ConditionFilterRow(
-                  controller: _filters,
-                  statusTabs: !mobile,
-                  addsConditions: false,
-                ),
+              title: widget.header == null
+                  ? context.appLocalizations.logs
+                  : context.appLocalizations.diagnosticsTitle,
+              header: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ?widget.header,
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, bottom: 12),
+                    child: ConditionFilterRow(
+                      controller: _filters,
+                      statusTabs: !mobile,
+                      addsConditions: false,
+                    ),
+                  ),
+                ],
               ),
               body: Builder(
                 builder: (context) => _buildBody(context, available),
