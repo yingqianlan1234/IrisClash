@@ -34,8 +34,10 @@ abstract final class GlobeMotion {
   static const ripple = Duration(milliseconds: 540);
   static const grow = Duration(milliseconds: 520);
   static const retreat = Duration(milliseconds: 420);
-  static const coast = Duration(milliseconds: 850);
-  static const settle = Duration(milliseconds: 380);
+  static const coast = Duration(milliseconds: 1000);
+  static const decay = 3.3;
+  static final endSpeed = math.exp(-decay * coast.inMilliseconds / 1000);
+  static const settle = Duration(milliseconds: 420);
   static const expand = Duration(milliseconds: 440);
   static const slowDelay = 300;
 }
@@ -240,6 +242,21 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
     _view!.value = _key(_texture.pixels, _texture.ink);
   }
 
+  double _dragLatitude(double latitude, double delta) {
+    final next = latitude + delta;
+    final edge = next.clamp(-42.0, 52.0);
+    final excess = next - edge;
+    if (excess * delta <= 0) return next;
+    const scale = 18.0;
+    final over = math.max(0.0, (latitude - edge) * excess.sign);
+    final distance = excess.abs() - over;
+    // Integrate scale / (scale + overshoot) across the whole pointer delta.
+    final base = scale + over;
+    final end = math.sqrt(base * base + 2 * scale * distance);
+    final gain = 2 * scale / (base + end);
+    return edge + excess.sign * (over + distance * gain);
+  }
+
   void _end(double velocity) {
     _drag = false;
     if (_still || _light) {
@@ -268,8 +285,12 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
       _publish();
     });
     _coast.addListener(() {
-      final t = _coast.value * GlobeMotion.coast.inMilliseconds / 1000;
-      _lon = _start + _velocity * (1 - math.exp(-3.8 * t)) / 3.8;
+      final duration = GlobeMotion.coast.inMilliseconds / 1000;
+      const decay = GlobeMotion.decay;
+      final t = _coast.value * duration;
+      final travel = (1 - math.exp(-decay * t)) / decay;
+      final tail = GlobeMotion.endSpeed * t * _coast.value / 2;
+      _lon = _start + _velocity * (travel - tail);
       _lat =
           _from +
           (_from.clamp(-42, 52) - _from) *
@@ -350,8 +371,7 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
         void rotate(DragUpdateDetails details) {
           _lon -= details.delta.dx * 120 / size;
           final dy = details.delta.dy * 120 / size;
-          _lat +=
-              dy * ((_lat > 52 && dy > 0 || _lat < -42 && dy < 0) ? .34 : 1);
+          _lat = _dragLatitude(_lat, dy);
           _publish();
           reading?.value = ((_lon + 180) % 360 - 180, _lat);
         }
