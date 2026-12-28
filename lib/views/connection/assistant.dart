@@ -12,8 +12,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class ConnectionAssistant extends ConsumerStatefulWidget {
   final TrackerInfo? selected;
-  final List<TrackerInfo> Function() visible;
-  const ConnectionAssistant({super.key, this.selected, required this.visible});
+  final List<TrackerInfo> Function()? visible;
+  final AssistantGateway Function() createGateway;
+  const ConnectionAssistant({
+    super.key,
+    this.selected,
+    this.visible,
+    this.createGateway = AssistantGateway.new,
+  });
   @override
   ConsumerState<ConnectionAssistant> createState() => _AssistantState();
 }
@@ -26,7 +32,7 @@ typedef _Preview = ({
 });
 
 class _AssistantState extends ConsumerState<ConnectionAssistant> {
-  final _gateway = AssistantGateway();
+  late final AssistantGateway _gateway;
   final _input = TextEditingController();
   final _history = <Message>[];
   String? _pass, _quota, _receipt, _reply;
@@ -39,6 +45,7 @@ class _AssistantState extends ConsumerState<ConnectionAssistant> {
   @override
   void initState() {
     super.initState();
+    _gateway = widget.createGateway();
     _run(() async {
       _pass = await preferences.assistantPass();
       await _refresh();
@@ -124,7 +131,7 @@ class _AssistantState extends ConsumerState<ConnectionAssistant> {
       profile: profile,
       rules: rules,
       connections: _list
-          ? widget.visible()
+          ? widget.visible!()
           : [
               if (selected != null)
                 live != null && live.start == selected.start ? live : selected,
@@ -152,6 +159,9 @@ class _AssistantState extends ConsumerState<ConnectionAssistant> {
     _preview = null;
     _list = false;
     _details = false;
+    if (preview.sample.profile != ref.read(currentProfileProvider)) {
+      throw AssistantError.stale;
+    }
     final raw = await _gateway.chat(_pass!, preview.messages);
     if (!mounted) return;
     final answer = parseAnswer(raw);
@@ -313,13 +323,17 @@ class _AssistantState extends ConsumerState<ConnectionAssistant> {
                     else ...[
                       if (active) ...[
                         if (_receipt != null) Text(s.aiSaved),
-                        Text(s.aiScope),
-                        TextButton(
-                          onPressed: () => setState(() {
-                            _list = !_list;
-                          }),
-                          child: Text(_list ? s.aiSingle : s.aiList),
-                        ),
+                        if (widget.visible == null)
+                          Text(s.aiSettingsScope)
+                        else ...[
+                          Text(s.aiScope),
+                          TextButton(
+                            onPressed: () => setState(() {
+                              _list = !_list;
+                            }),
+                            child: Text(_list ? s.aiSingle : s.aiList),
+                          ),
+                        ],
                       ],
                       FilledInputTheme(
                         borderRadius: AppRadius.lg,
