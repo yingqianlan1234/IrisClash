@@ -121,6 +121,7 @@ void main() {
       addTearDown(container.dispose);
       globalState.container = container;
       container.read(viewSizeProvider.notifier).value = size;
+      globalState.appEnv = 'dev';
       container
           .read(appSettingProvider.notifier)
           .update((s) => s.copyWith(developerMode: true));

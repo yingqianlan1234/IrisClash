@@ -7,6 +7,7 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/config/dns.dart';
 import 'package:fl_clash/views/config/general.dart';
 import 'package:fl_clash/views/config/scripts.dart';
+import 'package:fl_clash/views/navigation.dart';
 import 'package:fl_clash/views/profiles/profiles.dart';
 import 'package:fl_clash/views/rule_management.dart';
 import 'package:fl_clash/views/settings_location.dart';
@@ -46,6 +47,9 @@ Future<ProviderContainer> _open(
   final container = ProviderContainer(
     overrides: [
       noMitmCertificate,
+      navigationItemsStateProvider.overrideWithValue(
+        NavigationItemsState(value: navigation.getItems()),
+      ),
       profilesProvider.overrideWith(() => TestProfiles([_profile])),
       currentProfileIdProvider.overrideWithBuild((_, _) => 1),
       scriptsProvider.overrideWith(TestScripts.new),
@@ -249,6 +253,7 @@ void main() {
     tester,
   ) async {
     final container = await _open(tester);
+    globalState.appEnv = 'dev';
     void enable(bool enabled) => container
         .read(appSettingProvider.notifier)
         .update((s) => s.copyWith(developerMode: enabled));
