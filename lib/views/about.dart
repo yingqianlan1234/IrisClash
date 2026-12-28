@@ -9,6 +9,7 @@ import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/dashboard/widgets/live_status.dart';
 import 'package:fl_clash/views/dashboard/widgets/live_status_builtin.dart';
 import 'package:fl_clash/views/disclaimer.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,29 +51,45 @@ class AboutView extends ConsumerWidget {
     return generateSection(
       title: appLocalizations.more,
       items: [
-        _buildLinkItem(
-          leading: buildLeading(AppGlyphs.code),
-          title: appLocalizations.project,
-          url: 'https://github.com/$projectRepository',
-          label: 'github.com/$projectRepository',
+        locateSetting(
+          context,
+          'project',
+          _buildLinkItem(
+            leading: buildLeading(AppGlyphs.code),
+            title: appLocalizations.project,
+            url: 'https://github.com/$projectRepository',
+            label: 'github.com/$projectRepository',
+          ),
         ),
-        _buildLinkItem(
-          leading: buildLeading(AppGlyphs.cpu),
-          title: appLocalizations.core,
-          url: 'https://github.com/concord-net/concord',
-          label: 'github.com/concord-net/concord',
+        locateSetting(
+          context,
+          'core',
+          _buildLinkItem(
+            leading: buildLeading(AppGlyphs.cpu),
+            title: appLocalizations.core,
+            url: 'https://github.com/concord-net/concord',
+            label: 'github.com/concord-net/concord',
+          ),
         ),
-        _buildLinkItem(
-          leading: buildLeading(AppGlyphs.layers),
-          title: appLocalizations.ui,
-          url: 'https://github.com/chen08209/prism_ui',
-          label: 'github.com/chen08209/prism_ui',
+        locateSetting(
+          context,
+          'ui',
+          _buildLinkItem(
+            leading: buildLeading(AppGlyphs.layers),
+            title: appLocalizations.ui,
+            url: 'https://github.com/chen08209/prism_ui',
+            label: 'github.com/chen08209/prism_ui',
+          ),
         ),
-        ListItem.open(
-          leading: buildLeading(AppGlyphs.gavel),
-          title: Text(appLocalizations.disclaimer),
-          subtitle: Text(appLocalizations.disclaimerLicenseTitle),
-          widget: const DisclaimerView(),
+        locateSetting(
+          context,
+          'license',
+          ListItem.open(
+            leading: buildLeading(AppGlyphs.gavel),
+            title: Text(appLocalizations.disclaimer),
+            subtitle: Text(appLocalizations.disclaimerLicenseTitle),
+            widget: const DisclaimerView(),
+          ),
         ),
       ],
     );
@@ -139,29 +156,39 @@ class AboutView extends ConsumerWidget {
           generateSection(
             title: appLocalizations.update,
             items: [
-              ConfigToggleItem(
-                leading: buildLeading(AppGlyphs.autoCheckUpdate),
-                minHeight: badgeRowHeight,
-                title: (l) => l.autoCheckUpdate,
-                selector: appSettingProvider.select(
-                  (state) => state.autoCheckUpdate,
+              locateSetting(
+                context,
+                'autoCheckUpdate',
+                ConfigToggleItem(
+                  leading: buildLeading(AppGlyphs.autoCheckUpdate),
+                  minHeight: badgeRowHeight,
+                  title: (l) => l.autoCheckUpdate,
+                  selector: appSettingProvider.select(
+                    (state) => state.autoCheckUpdate,
+                  ),
+                  onChanged: (ref, value) => ref
+                      .read(appSettingProvider.notifier)
+                      .update(
+                        (state) => state.copyWith(autoCheckUpdate: value),
+                      ),
                 ),
-                onChanged: (ref, value) => ref
-                    .read(appSettingProvider.notifier)
-                    .update((state) => state.copyWith(autoCheckUpdate: value)),
               ),
-              ConfigOptionsItem<UpdateChannel>(
-                leading: buildLeading(AppGlyphs.updateChannel),
-                minHeight: badgeRowHeight,
-                title: (l) => l.updateChannel,
-                options: UpdateChannel.values,
-                textBuilder: (channel) => channel.label,
-                selector: appSettingProvider.select(
-                  (state) => state.updateChannel,
+              locateSetting(
+                context,
+                'updateChannel',
+                ConfigOptionsItem<UpdateChannel>(
+                  leading: buildLeading(AppGlyphs.updateChannel),
+                  minHeight: badgeRowHeight,
+                  title: (l) => l.updateChannel,
+                  options: UpdateChannel.values,
+                  textBuilder: (channel) => channel.label,
+                  selector: appSettingProvider.select(
+                    (state) => state.updateChannel,
+                  ),
+                  onChanged: (ref, value) => ref
+                      .read(appSettingProvider.notifier)
+                      .update((state) => state.copyWith(updateChannel: value)),
                 ),
-                onChanged: (ref, value) => ref
-                    .read(appSettingProvider.notifier)
-                    .update((state) => state.copyWith(updateChannel: value)),
               ),
             ],
           ),
@@ -236,11 +263,15 @@ class _AboutHero extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          TonalButton(
-            size: TonalButtonSize.bar,
-            glyph: AppGlyphs.sync,
-            label: appLocalizations.checkUpdate,
-            onPressed: onCheckUpdate,
+          locateSetting(
+            context,
+            'checkUpdate',
+            TonalButton(
+              size: TonalButtonSize.bar,
+              glyph: AppGlyphs.sync,
+              label: appLocalizations.checkUpdate,
+              onPressed: onCheckUpdate,
+            ),
           ),
         ],
       ),

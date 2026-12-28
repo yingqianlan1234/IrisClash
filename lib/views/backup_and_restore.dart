@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'config/iris_config_canvas.dart';
 import 'iris_motion.dart';
+import 'settings_location.dart';
 
 class BackupAndRestore extends ConsumerStatefulWidget {
   const BackupAndRestore({super.key});
@@ -30,12 +31,18 @@ class BackupAndRestore extends ConsumerStatefulWidget {
 class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
     with UniqueKeyStateMixin {
   final _davConnection = DAVConnectionController();
-  bool _remote = false;
-  bool _options = false;
+  late bool _remote;
+  late bool _options;
 
   @override
   void initState() {
     super.initState();
+    final expand = SettingsLocation.read(context)?.expand ?? const [];
+    _remote = expand.contains('remote');
+    _options = expand.contains('options');
+    if (_remote) {
+      _updateDAVClient();
+    }
     ref.listenManual(davSettingProvider, (_, _) {
       if (_remote) _updateDAVClient();
     });
@@ -54,7 +61,7 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
   Future<void> _showAddWebDAV(DAVProps? dav) async {
     await showFormSheet<void>(
       context: context,
-      builder: (_) => WebDAVForm(dav: dav?.copyWith()),
+      builder: (_) => continueSettings(context, WebDAVForm(dav: dav?.copyWith())),
     );
   }
 
@@ -165,16 +172,20 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
           onTap: () => setState(() => _options = !_options),
         ),
         if (_options)
-          ConfigOptionsItem<RestoreStrategy>(
-            title: (l) => l.restoreStrategy,
-            options: RestoreStrategy.values,
-            textBuilder: (strategy) => strategy.label,
-            selector: appSettingProvider.select(
-              (state) => state.restoreStrategy,
+          locateAny(
+            context,
+            const ['restoreStrategy', 'config', 'all'],
+            ConfigOptionsItem<RestoreStrategy>(
+              title: (l) => l.restoreStrategy,
+              options: RestoreStrategy.values,
+              textBuilder: (strategy) => strategy.label,
+              selector: appSettingProvider.select(
+                (state) => state.restoreStrategy,
+              ),
+              onChanged: (ref, value) => ref
+                  .read(appSettingProvider.notifier)
+                  .update((state) => state.copyWith(restoreStrategy: value)),
             ),
-            onChanged: (ref, value) => ref
-                .read(appSettingProvider.notifier)
-                .update((state) => state.copyWith(restoreStrategy: value)),
           ),
       ],
     );
@@ -193,17 +204,25 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
           generateSection(
             title: appLocalizations.local,
             items: [
-              ListItem(
-                onTap: () {
-                  _backupOnLocal();
-                },
-                title: Text(appLocalizations.backup),
+              locateSetting(
+                context,
+                'localBackup',
+                ListItem(
+                  onTap: () {
+                    _backupOnLocal();
+                  },
+                  title: Text(appLocalizations.backup),
+                ),
               ),
-              ListItem(
-                onTap: () {
-                  _restoreOnLocal();
-                },
-                title: Text(appLocalizations.restore),
+              locateSetting(
+                context,
+                'localRestore',
+                ListItem(
+                  onTap: () {
+                    _restoreOnLocal();
+                  },
+                  title: Text(appLocalizations.restore),
+                ),
               ),
             ],
           ),
@@ -223,66 +242,93 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
                 },
               ),
               if (_remote && dav == null)
-                ListItem(
-                  leading: const GlyphIcon(AppGlyphs.account),
-                  title: Text(appLocalizations.noInfo),
-                  subtitle: Text(appLocalizations.pleaseBindWebDAV),
-                  trailing: TonalButton(
-                    label: appLocalizations.bind,
-                    onPressed: () {
-                      _showAddWebDAV(dav);
-                    },
+                locateSetting(
+                  context,
+                  'bind',
+                  ListItem(
+                    leading: const GlyphIcon(AppGlyphs.account),
+                    title: Text(appLocalizations.noInfo),
+                    subtitle: Text(appLocalizations.pleaseBindWebDAV),
+                    trailing: TonalButton(
+                      label: appLocalizations.bind,
+                      onPressed: () {
+                        _showAddWebDAV(dav);
+                      },
+                    ),
                   ),
                 )
               else if (_remote && dav != null) ...[
-                ListItem(
-                  leading: const GlyphIcon(AppGlyphs.account),
-                  title: TooltipText(
-                    text: Text(
-                      dav.user,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                locateAny(
+                  context,
+                  const [
+                    'bind',
+                    'connectivity',
+                    'WebDAV.address',
+                    'WebDAV.account',
+                    'WebDAV.password',
+                    'delete',
+                  ],
+                  ListItem(
+                    leading: const GlyphIcon(AppGlyphs.account),
+                    title: TooltipText(
+                      text: Text(
+                        dav.user,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Text(appLocalizations.connectivity),
+                          _DavConnectionIndicator(connection: _davConnection),
+                        ],
+                      ),
+                    ),
+                    trailing: TonalButton(
+                      label: appLocalizations.edit,
+                      onPressed: () {
+                        _showAddWebDAV(dav);
+                      },
                     ),
                   ),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Text(appLocalizations.connectivity),
-                        _DavConnectionIndicator(connection: _davConnection),
-                      ],
-                    ),
-                  ),
-                  trailing: TonalButton(
-                    label: appLocalizations.edit,
-                    onPressed: () {
-                      _showAddWebDAV(dav);
+                ),
+                locateSetting(
+                  context,
+                  'WebDAV.fileName',
+                  ListItem.input(
+                    title: Text(appLocalizations.file),
+                    subtitle: Text(dav.fileName),
+                    dialogTitle: appLocalizations.file,
+                    value: dav.fileName,
+                    resetValue: defaultDavFileName,
+                    maxLength: TextInputLimits.fileName,
+                    onChanged: (value) {
+                      _handleChange(value, ref);
                     },
                   ),
                 ),
-                ListItem.input(
-                  title: Text(appLocalizations.file),
-                  subtitle: Text(dav.fileName),
-                  dialogTitle: appLocalizations.file,
-                  value: dav.fileName,
-                  resetValue: defaultDavFileName,
-                  maxLength: TextInputLimits.fileName,
-                  onChanged: (value) {
-                    _handleChange(value, ref);
-                  },
+                locateSetting(
+                  context,
+                  'remoteBackup',
+                  ListItem(
+                    onTap: () {
+                      _backupOnWebDAV();
+                    },
+                    title: Text(appLocalizations.backup),
+                  ),
                 ),
-                ListItem(
-                  onTap: () {
-                    _backupOnWebDAV();
-                  },
-                  title: Text(appLocalizations.backup),
-                ),
-                ListItem(
-                  onTap: () {
-                    _restoreOnWebDAV();
-                  },
-                  title: Text(appLocalizations.restore),
+                locateSetting(
+                  context,
+                  'remoteRestore',
+                  ListItem(
+                    onTap: () {
+                      _restoreOnWebDAV();
+                    },
+                    title: Text(appLocalizations.restore),
+                  ),
                 ),
               ],
             ],
@@ -461,47 +507,59 @@ class _WebDAVFormState extends ConsumerState<WebDAVForm> {
       children: [
         generateSection(
           items: [
-            FormRow(
-              title: appLocalizations.address,
-              invalid: issue?.field == _DavField.uri,
-              trailing: FormRowTextField(
-                controller: _uriController,
-                hintText: appLocalizations.required,
-                keyboardType: TextInputType.url,
-                textInputAction: TextInputAction.next,
-                autocorrect: false,
-                enableIMEPersonalizedLearning: false,
-                inputFormatters: TextInputLimits.limit(TextInputLimits.uri),
-                onChanged: _handleChanged,
+            locateSetting(
+              context,
+              'WebDAV.address',
+              FormRow(
+                title: appLocalizations.address,
+                invalid: issue?.field == _DavField.uri,
+                trailing: FormRowTextField(
+                  controller: _uriController,
+                  hintText: appLocalizations.required,
+                  keyboardType: TextInputType.url,
+                  textInputAction: TextInputAction.next,
+                  autocorrect: false,
+                  enableIMEPersonalizedLearning: false,
+                  inputFormatters: TextInputLimits.limit(TextInputLimits.uri),
+                  onChanged: _handleChanged,
+                ),
               ),
             ),
-            FormRow(
-              title: appLocalizations.account,
-              invalid: issue?.field == _DavField.user,
-              trailing: FormRowTextField(
-                controller: _userController,
-                hintText: appLocalizations.required,
-                textInputAction: TextInputAction.next,
-                autocorrect: false,
-                enableIMEPersonalizedLearning: false,
-                inputFormatters: TextInputLimits.limit(
-                  TextInputLimits.userName,
+            locateSetting(
+              context,
+              'WebDAV.account',
+              FormRow(
+                title: appLocalizations.account,
+                invalid: issue?.field == _DavField.user,
+                trailing: FormRowTextField(
+                  controller: _userController,
+                  hintText: appLocalizations.required,
+                  textInputAction: TextInputAction.next,
+                  autocorrect: false,
+                  enableIMEPersonalizedLearning: false,
+                  inputFormatters: TextInputLimits.limit(
+                    TextInputLimits.userName,
+                  ),
+                  onChanged: _handleChanged,
                 ),
-                onChanged: _handleChanged,
               ),
             ),
-            FormRow(
-              title: appLocalizations.password,
-              invalid: issue?.field == _DavField.password,
-              trailing: FormRowSecretTextField(
-                controller: _passwordController,
-                hintText: appLocalizations.required,
-                textInputAction: TextInputAction.done,
-                inputFormatters: TextInputLimits.limit(
-                  TextInputLimits.password,
+            locateSetting(
+              context,
+              'WebDAV.password',
+              FormRow(
+                title: appLocalizations.password,
+                invalid: issue?.field == _DavField.password,
+                trailing: FormRowSecretTextField(
+                  controller: _passwordController,
+                  hintText: appLocalizations.required,
+                  textInputAction: TextInputAction.done,
+                  inputFormatters: TextInputLimits.limit(
+                    TextInputLimits.password,
+                  ),
+                  onChanged: _handleChanged,
+                  onFieldSubmitted: (_) => _submit(),
                 ),
-                onChanged: _handleChanged,
-                onFieldSubmitted: (_) => _submit(),
               ),
             ),
           ],
@@ -509,10 +567,14 @@ class _WebDAVFormState extends ConsumerState<WebDAVForm> {
         if (widget.dav != null)
           generateSection(
             items: [
-              FormRow(
-                title: appLocalizations.delete,
-                titleStyle: TextStyle(color: context.colorScheme.error),
-                onPressed: _delete,
+              locateSetting(
+                context,
+                'delete',
+                FormRow(
+                  title: appLocalizations.delete,
+                  titleStyle: TextStyle(color: context.colorScheme.error),
+                  onPressed: _delete,
+                ),
               ),
             ],
           ),

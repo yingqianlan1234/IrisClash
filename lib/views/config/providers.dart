@@ -9,6 +9,7 @@ import 'package:fl_clash/pages/editor.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -377,6 +378,7 @@ class _ClashProvidersViewState extends ConsumerState<ClashProvidersView> {
     final providers = state.value ?? [];
     return Scaffold(
       canSort: providers.length > 1,
+      header: providers.isEmpty ? null : settingsSelection(context),
       isLoading: ref.watch(loadingProvider(LoadingTag.ruleProviders)),
       actions: [
         PopupAnchor(
@@ -467,14 +469,17 @@ Future<void> _showClashProviderOptions(
 ) async {
   final res = await showFormSheet<ClashProvider>(
     context: context,
-    builder: (_) => _ProviderForm(
-      provider: provider,
-      reservedLabels: {
-        for (final item
-            in ref.read(clashProvidersProvider).value ??
-                const <ClashProvider>[])
-          if (item.id != provider.id) item.label,
-      },
+    builder: (_) => continueSettings(
+      context,
+      _ProviderForm(
+        provider: provider,
+        reservedLabels: {
+          for (final item
+              in ref.read(clashProvidersProvider).value ??
+                  const <ClashProvider>[])
+            if (item.id != provider.id) item.label,
+        },
+      ),
     ),
   );
   if (res == null) {
@@ -590,35 +595,43 @@ class _ProviderFormState extends State<_ProviderForm> {
       children: [
         generateSection(
           items: [
-            FormRow(
-              title: appLocalizations.name,
-              invalid: issue?.field == _ProviderField.label,
-              trailing: FormRowTextField(
-                controller: _labelController,
-                hintText: appLocalizations.required,
-                textInputAction: _provider.isRemote
-                    ? TextInputAction.next
-                    : TextInputAction.done,
-                inputFormatters: TextInputLimits.limit(TextInputLimits.name),
-                onChanged: _handleChanged,
-                onFieldSubmitted: _provider.isRemote
-                    ? null
-                    : (_) => _handleSubmit(),
+            locateSetting(
+              context,
+              'label',
+              FormRow(
+                title: appLocalizations.name,
+                invalid: issue?.field == _ProviderField.label,
+                trailing: FormRowTextField(
+                  controller: _labelController,
+                  hintText: appLocalizations.required,
+                  textInputAction: _provider.isRemote
+                      ? TextInputAction.next
+                      : TextInputAction.done,
+                  inputFormatters: TextInputLimits.limit(TextInputLimits.name),
+                  onChanged: _handleChanged,
+                  onFieldSubmitted: _provider.isRemote
+                      ? null
+                      : (_) => _handleSubmit(),
+                ),
               ),
             ),
             if (_provider.isRemote)
-              FormRow(
-                title: appLocalizations.url,
-                invalid: issue?.field == _ProviderField.url,
-                trailing: FormRowTextField(
-                  controller: _urlController,
-                  hintText: appLocalizations.required,
-                  keyboardType: TextInputType.url,
-                  textInputAction: TextInputAction.done,
-                  autocorrect: false,
-                  enableIMEPersonalizedLearning: false,
-                  onChanged: _handleChanged,
-                  onFieldSubmitted: (_) => _handleSubmit(),
+              locateSetting(
+                context,
+                'url',
+                FormRow(
+                  title: appLocalizations.url,
+                  invalid: issue?.field == _ProviderField.url,
+                  trailing: FormRowTextField(
+                    controller: _urlController,
+                    hintText: appLocalizations.required,
+                    keyboardType: TextInputType.url,
+                    textInputAction: TextInputAction.done,
+                    autocorrect: false,
+                    enableIMEPersonalizedLearning: false,
+                    onChanged: _handleChanged,
+                    onFieldSubmitted: (_) => _handleSubmit(),
+                  ),
                 ),
               ),
           ],

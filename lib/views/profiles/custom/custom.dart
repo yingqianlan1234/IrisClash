@@ -15,6 +15,7 @@ import 'package:fl_clash/views/config/sniffer.dart';
 import 'package:fl_clash/views/config/tun.dart';
 import 'package:fl_clash/views/profiles/edit.dart';
 import 'package:fl_clash/views/profiles/preview.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -69,18 +70,21 @@ class CustomProfileView extends ConsumerStatefulWidget {
 
   /// A new profile is dropped again when it is left as it was created.
   final bool isNew;
+  final Widget? destination;
 
   const CustomProfileView({
     super.key,
     required this.profileId,
     this.isNew = false,
+    this.destination,
   });
 
   @override
   ConsumerState<CustomProfileView> createState() => _CustomProfileViewState();
 }
 
-class _CustomProfileViewState extends ConsumerState<CustomProfileView> {
+class _CustomProfileViewState extends ConsumerState<CustomProfileView>
+    with RouteSettledMixin<CustomProfileView> {
   late SetupAction _setupAction;
   late ProfilesAction _profilesAction;
   late final Profile? _initialProfile;
@@ -89,9 +93,34 @@ class _CustomProfileViewState extends ConsumerState<CustomProfileView> {
   var _discarded = false;
   var _discardOnDispose = false;
   var _loaded = false;
+  var _settled = false;
+  var _opened = false;
   List<Object?>? _loadedInputs;
   var _edited = false;
   var _importing = false;
+
+  @override
+  void didSettleRoute() {
+    _settled = true;
+    _continue();
+  }
+
+  void _continue() {
+    final destination = widget.destination;
+    if (destination == null || _opened || !_settled || !_loaded) {
+      return;
+    }
+    _opened = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          SettingsLocation.read(context)?.active(context) != true ||
+          ref.read(profileProvider(widget.profileId)) == null) {
+        return;
+      }
+      unawaited(pushNestedPage<void>(context, destination));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
 
   @override
   void initState() {
@@ -260,6 +289,7 @@ class _CustomProfileViewState extends ConsumerState<CustomProfileView> {
             ));
     if (_loaded) {
       _loadedInputs ??= _inputs;
+      _continue();
     }
     return PopGuard(
       onPop: widget.isNew ? _nameBeforeLeaving : null,
@@ -283,9 +313,13 @@ class _CustomProfileViewState extends ConsumerState<CustomProfileView> {
           isLoading: _importing,
           actions: [
             PopupAnchor(
-              targetBuilder: (open) => FilledButton(
-                onPressed: _loaded && !_importing ? open : null,
-                child: Text(appLocalizations.import),
+              targetBuilder: (open) => locateAny(
+                context,
+                const ['importUrl', 'importFile', 'runtime'],
+                FilledButton(
+                  onPressed: _loaded && !_importing ? open : null,
+                  child: Text(appLocalizations.import),
+                ),
               ),
               popupBuilder: (_) => PopupMenu(
                 items: [
@@ -315,7 +349,9 @@ class _CustomProfileViewState extends ConsumerState<CustomProfileView> {
                       SliverSections(
                         bottom: 24,
                         slivers: [
-                          SliverToBoxAdapter(child: _overview),
+                          SliverToBoxAdapter(
+                            child: SettingsSeek(child: _overview),
+                          ),
                           NextFrame.sliver(child: _groups),
                         ],
                       ),
@@ -366,32 +402,43 @@ class _Overview extends ConsumerStatefulWidget {
 }
 
 class _OverviewState extends ConsumerState<_Overview> {
-  bool _expanded = false;
+  late bool _expanded;
+
+  @override
+  void initState() {
+    super.initState();
+    _expanded =
+        SettingsLocation.read(context)?.expand.contains('more') ?? false;
+  }
 
   Widget _moreRow(int moreInEffect, bool invalid) {
     final appLocalizations = context.appLocalizations;
-    return ListItem(
-      leading: const GlyphIcon(AppGlyphs.sliders),
-      title: Semantics(expanded: _expanded, child: Text(appLocalizations.more)),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 4,
-        children: [
-          Flexible(
-            child: _StatusText(
-              moreInEffect > 0
-                  ? appLocalizations.sectionsInEffect(moreInEffect)
-                  : appLocalizations.defaultText,
-              active: moreInEffect > 0,
-              invalid: invalid,
+    return locateSetting(
+      context,
+      'more',
+      ListItem(
+        leading: const GlyphIcon(AppGlyphs.sliders),
+        title: Semantics(expanded: _expanded, child: Text(appLocalizations.more)),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            Flexible(
+              child: _StatusText(
+                moreInEffect > 0
+                    ? appLocalizations.sectionsInEffect(moreInEffect)
+                    : appLocalizations.defaultText,
+                active: moreInEffect > 0,
+                invalid: invalid,
+              ),
             ),
-          ),
-          GlyphIcon(
-            _expanded ? AppGlyphs.chevronDown : AppGlyphs.chevronForward,
-          ),
-        ],
+            GlyphIcon(
+              _expanded ? AppGlyphs.chevronDown : AppGlyphs.chevronForward,
+            ),
+          ],
+        ),
+        onTap: () => setState(() => _expanded = !_expanded),
       ),
-      onTap: () => setState(() => _expanded = !_expanded),
     );
   }
 

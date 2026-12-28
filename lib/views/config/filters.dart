@@ -2,6 +2,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -26,13 +27,16 @@ class _FiltersViewState extends ConsumerState<FiltersView> {
   Future<void> _handleAddOrUpdate([Filter? filter]) async {
     final res = await showFormSheet<Filter>(
       context: context,
-      builder: (_) => _FilterForm(
-        filter: filter,
-        checkRegex: _checkRegex,
-        reservedLabels: {
-          for (final item in _filters)
-            if (item.label != filter?.label) item.label,
-        },
+      builder: (_) => continueSettings(
+        context,
+        _FilterForm(
+          filter: filter,
+          checkRegex: _checkRegex,
+          reservedLabels: {
+            for (final item in _filters)
+              if (item.label != filter?.label) item.label,
+          },
+        ),
       ),
     );
     if (res == null || !mounted) {
@@ -248,39 +252,49 @@ class _FilterFormState extends State<_FilterForm> {
       children: [
         generateSection(
           items: [
-            FormRow(
-              title: appLocalizations.label,
-              invalid: issue?.field == _FilterField.label,
-              trailing: FormRowTextField(
-                controller: _labelController,
-                autofocus: widget.filter == null,
-                hintText: appLocalizations.required,
-                textInputAction: TextInputAction.next,
-                inputFormatters: TextInputLimits.limit(TextInputLimits.name),
-                onChanged: (_) {
-                  if (_attempted) {
-                    setState(() {});
-                  }
-                },
+            locateSetting(
+              context,
+              'label',
+              FormRow(
+                title: appLocalizations.label,
+                invalid: issue?.field == _FilterField.label,
+                trailing: FormRowTextField(
+                  controller: _labelController,
+                  autofocus: widget.filter == null,
+                  hintText: appLocalizations.required,
+                  textInputAction: TextInputAction.next,
+                  inputFormatters: TextInputLimits.limit(TextInputLimits.name),
+                  onChanged: (_) {
+                    if (_attempted) {
+                      setState(() {});
+                    }
+                  },
+                ),
               ),
             ),
-            FormRow(
-              title: appLocalizations.regex,
-              invalid: issue?.field == _FilterField.regex,
-              trailing: FormRowTextField(
-                controller: _regexController,
-                hintText: r'(?i)hk|hong\s*kong',
-                autocorrect: false,
-                textInputAction: TextInputAction.done,
-                inputFormatters: TextInputLimits.limit(TextInputLimits.filter),
-                onChanged: (_) {
-                  if (_attempted || _regexError != null) {
-                    setState(() {
-                      _regexError = null;
-                    });
-                  }
-                },
-                onFieldSubmitted: (_) => _handleSubmit(),
+            locateSetting(
+              context,
+              'regex',
+              FormRow(
+                title: appLocalizations.regex,
+                invalid: issue?.field == _FilterField.regex,
+                trailing: FormRowTextField(
+                  controller: _regexController,
+                  hintText: r'(?i)hk|hong\s*kong',
+                  autocorrect: false,
+                  textInputAction: TextInputAction.done,
+                  inputFormatters: TextInputLimits.limit(
+                    TextInputLimits.filter,
+                  ),
+                  onChanged: (_) {
+                    if (_attempted || _regexError != null) {
+                      setState(() {
+                        _regexError = null;
+                      });
+                    }
+                  },
+                  onFieldSubmitted: (_) => _handleSubmit(),
+                ),
               ),
             ),
           ],

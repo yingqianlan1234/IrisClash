@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
@@ -70,26 +71,35 @@ class RuleHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (!expanded)
-            SegmentedControl<RuleTab>(
-              segments: [
-                (RuleTab.rules, l.globalAddedRules),
-                (RuleTab.scripts, l.script),
-              ],
-              value: tab,
-              onChanged: select,
+            locateAny(
+              context,
+              const ['rules', 'list', 'scripts', 'add', 'sort', 'selectAll'],
+              SegmentedControl<RuleTab>(
+                segments: [
+                  (RuleTab.rules, l.globalAddedRules),
+                  (RuleTab.scripts, l.script),
+                ],
+                value: tab,
+                onChanged: select,
+              ),
             ),
           generateGroup([
-            Semantics(
-              expanded: expanded,
-              child: ListItem(
-                title: Text(l.advancedResources),
-                trailing: GlyphIcon(
-                  expanded ? AppGlyphs.chevronDown : AppGlyphs.chevronForward,
+            locateAny(
+              context,
+              const ['advanced', 'resources'],
+              Semantics(
+                expanded: expanded,
+                child: ListItem(
+                  title: Text(l.advancedResources),
+                  trailing: GlyphIcon(
+                    expanded ? AppGlyphs.chevronDown : AppGlyphs.chevronForward,
+                  ),
+                  onTap: toggle,
                 ),
-                onTap: toggle,
               ),
             ),
           ]),
+          if (!expanded) ?settingsSelection(context),
         ],
       ),
     );

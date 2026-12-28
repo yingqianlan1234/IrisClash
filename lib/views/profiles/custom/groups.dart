@@ -6,6 +6,7 @@ import 'package:fl_clash/models/models.dart' hide FileInfo;
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -57,7 +58,8 @@ class _CustomProxyGroupsSectionState
         ),
       ],
       currentOf: (ref) => ref.read(proxyGroupProvider),
-      formBuilder: (_) => const EditProxyGroupView(),
+      formBuilder: (_) =>
+          continueSettings(context, const EditProxyGroupView()),
     );
   }
 
@@ -230,6 +232,9 @@ class _CustomProxyGroupsSectionState
                 actions: _buildActions(ids, selected),
               ),
             ),
+            if (proxyGroups != null && proxyGroups.isNotEmpty)
+              if (settingsSelection(context) case final prompt?)
+                SliverToBoxAdapter(child: prompt),
             if (proxyGroups != null && proxyGroups.isEmpty)
               SliverToBoxAdapter(
                 child: Padding(

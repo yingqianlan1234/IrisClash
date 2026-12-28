@@ -1,6 +1,7 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/views/rule_management.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,22 +29,28 @@ class ScriptContent extends ConsumerWidget {
     return SliverPadding(
       padding: context.listInsets.page(),
       sliver: SliverToBoxAdapter(
-        child: generateSection(
-          title: appLocalizations.script,
-          items: [
-            ListItem<int?>.options(
-              title: Text(appLocalizations.extendScript),
-              options: [null, ...labels.keys],
-              sectionStarts: {...labels.keys.take(1)},
-              value: labels.containsKey(scriptId) ? scriptId : null,
-              textBuilder: (id) => labels[id] ?? appLocalizations.none,
-              onChanged: (id) => _handleChange(ref, profileId, id),
+        child: SettingsSeek(
+          child: locateSetting(
+            context,
+            'script',
+            generateSection(
+              title: appLocalizations.script,
+              items: [
+                ListItem<int?>.options(
+                  title: Text(appLocalizations.extendScript),
+                  options: [null, ...labels.keys],
+                  sectionStarts: {...labels.keys.take(1)},
+                  value: labels.containsKey(scriptId) ? scriptId : null,
+                  textBuilder: (id) => labels[id] ?? appLocalizations.none,
+                  onChanged: (id) => _handleChange(ref, profileId, id),
+                ),
+                ListItem.open(
+                  title: Text(appLocalizations.goToConfigureScript),
+                  widget: const RuleManagementView(initialTab: RuleTab.scripts),
+                ),
+              ],
             ),
-            ListItem.open(
-              title: Text(appLocalizations.goToConfigureScript),
-              widget: const RuleManagementView(initialTab: RuleTab.scripts),
-            ),
-          ],
+          ),
         ),
       ),
     );

@@ -18,6 +18,7 @@ import 'package:fl_clash/views/config/providers.dart';
 import 'package:fl_clash/views/config/scripts.dart';
 import 'package:fl_clash/views/profiles/resources.dart';
 import 'package:fl_clash/views/rule_page.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -205,36 +206,61 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
               SliverSections(
                 bottom: 16,
                 slivers: [
-                  const SliverToBoxAdapter(child: ResourceEditors()),
+                  const SliverToBoxAdapter(
+                    child: SettingsSeek(child: ResourceEditors()),
+                  ),
                   SliverToBoxAdapter(
-                    child: generateSection(
-                      title: appLocalizations.app,
-                      items: [
-                        ListItem.toggle(
-                          title: Text(appLocalizations.autoUpdate),
-                          value: autoUpdate,
-                          onChanged: _updateAutoUpdate,
-                        ),
-                        if (autoUpdate)
-                          ListItem(
-                            title: Text(
-                              appLocalizations.resourceUpdateInterval,
+                    child: locateSetting(
+                      context,
+                      'app',
+                      generateSection(
+                        title: appLocalizations.app,
+                        items: [
+                          locateSetting(
+                            context,
+                            'geoAutoUpdate',
+                            ListItem.toggle(
+                              title: Text(appLocalizations.autoUpdate),
+                              value: autoUpdate,
+                              onChanged: _updateAutoUpdate,
                             ),
-                            subtitle: Text(
-                              '$updateInterval ${appLocalizations.hours}',
-                            ),
-                            onTap: _updateInterval,
                           ),
-                      ],
+                          if (autoUpdate)
+                            locateSetting(
+                              context,
+                              'geoUpdateInterval',
+                              ListItem(
+                                title: Text(
+                                  appLocalizations.resourceUpdateInterval,
+                                ),
+                                subtitle: Text(
+                                  '$updateInterval ${appLocalizations.hours}',
+                                ),
+                                onTap: _updateInterval,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                   SliverToBoxAdapter(
-                    child: generateSection(
-                      title: appLocalizations.geoResources,
-                      items: [
-                        for (final geoResource in GeoResource.values)
-                          _GeoResourceItem(geoResource, preloaded: _fileInfos),
-                      ],
+                    child: locateAny(
+                      context,
+                      const ['geoXUrl', 'update', 'reset', 'copy', 'sync', 'file'],
+                      generateSection(
+                        title: appLocalizations.geoResources,
+                        items: [
+                          for (final geoResource in GeoResource.values)
+                            locateSetting(
+                              context,
+                              'geoXUrl.${geoResource.name.toLowerCase()}',
+                              _GeoResourceItem(
+                                geoResource,
+                                preloaded: _fileInfos,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                   generateSliverSection(

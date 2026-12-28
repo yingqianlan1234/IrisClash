@@ -6,6 +6,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/dashboard/widgets/outbound_mode.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -116,7 +117,11 @@ class HotKeyView extends StatelessWidget {
               title: title,
               items: [
                 for (final action in actions)
-                  _HotKeyItem(action: action, labels: labels),
+                  locateSetting(
+                    context,
+                    action.name,
+                    _HotKeyItem(action: action, labels: labels),
+                  ),
               ],
             ),
         ],

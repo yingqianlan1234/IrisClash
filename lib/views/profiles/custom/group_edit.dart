@@ -7,6 +7,7 @@ import 'package:fl_clash/models/custom_profile_issues.dart';
 import 'package:fl_clash/models/models.dart' hide FileInfo;
 import 'package:fl_clash/pages/editor.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/scheduler.dart';
@@ -489,15 +490,33 @@ class _EditProxyGroupViewState extends ConsumerState<EditProxyGroupView> {
         if (!_shown.contains(option)) option,
     ];
     void handleAdd() => _handleAddOption(remaining);
+    final anchor = SettingsLocation.of(context)?.anchor;
+    final missing = remaining
+        .where((option) => option.name == anchor)
+        .firstOrNull;
     return generateAnimatedSection(
       title: appLocalizations.options,
       items: [
         for (final option in shown)
           KeyedSubtree(
             key: ValueKey(option),
-            child: _buildOption(
-              option,
-              emptyFallbackIssues: emptyFallbackIssues,
+            child: locateSetting(
+              context,
+              option.name,
+              _buildOption(option, emptyFallbackIssues: emptyFallbackIssues),
+            ),
+          ),
+        if (missing case final option?)
+          locateSetting(
+            context,
+            option.name,
+            FormRow(
+              key: ValueKey(option),
+              leading: EntryButton.add(
+                onPressed: () => _handleAddedOption(option),
+              ),
+              title: option.label(appLocalizations),
+              onPressed: () => _handleAddedOption(option),
             ),
           ),
         if (remaining.isNotEmpty)
@@ -546,33 +565,51 @@ class _EditProxyGroupViewState extends ConsumerState<EditProxyGroupView> {
                 padding: context.listInsets.page(),
                 sliver: SliverList.list(
                   children: [
-                    generateSection(
-                      title: appLocalizations.general,
-                      items: [
-                        _field(
-                          (state) => state.name,
-                          (value) => GroupNameFieldRow(
-                            name: value,
-                            invalid: nameInvalid,
-                            onSubmitted: _handleSave,
+                    SettingsSeek(
+                      child: generateSection(
+                        title: appLocalizations.general,
+                        items: [
+                          locateSetting(
+                            context,
+                            'name',
+                            _field(
+                              (state) => state.name,
+                              (value) => GroupNameFieldRow(
+                                name: value,
+                                invalid: nameInvalid,
+                                onSubmitted: _handleSave,
+                              ),
+                            ),
                           ),
-                        ),
-                        _field(
-                          (state) => state.type,
-                          (value) => GroupTypeFieldRow(
-                            type: value,
-                            onPressed: () => showGroupTypeOptions(context, ref),
+                          locateSetting(
+                            context,
+                            'type',
+                            _field(
+                              (state) => state.type,
+                              (value) => GroupTypeFieldRow(
+                                type: value,
+                                onPressed: () =>
+                                    showGroupTypeOptions(context, ref),
+                              ),
+                            ),
                           ),
-                        ),
-                        _field(
-                          (state) => state.icon,
-                          (value) => GroupIconFieldRow(
-                            icon: value,
-                            onPressed: () =>
-                                showGroupIconPicker(context, ref, value?.value),
+                          locateSetting(
+                            context,
+                            'icon',
+                            _field(
+                              (state) => state.icon,
+                              (value) => GroupIconFieldRow(
+                                icon: value,
+                                onPressed: () => showGroupIconPicker(
+                                  context,
+                                  ref,
+                                  value?.value,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),

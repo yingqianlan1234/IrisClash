@@ -6,6 +6,7 @@ import 'package:fl_clash/models/clash_config.dart';
 import 'package:fl_clash/models/config.dart' show tailscaleOutbound;
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -478,34 +479,42 @@ class _RuleFormState extends State<RuleForm> {
         generateSection(
           title: appLocalizations.basicInfo,
           items: [
-            ListItem<RuleAction>.options(
-              title: Text(appLocalizations.proxyType),
-              options: RuleAction.addedRuleActions,
-              value: _ruleAction,
-              textBuilder: (action) => action.value,
-              onChanged: (action) {
-                setState(() {
-                  _ruleAction = action;
-                });
-              },
-            ),
-            FormRow(
-              title: appLocalizations.content,
-              invalid: issue?.field == _RuleField.content,
-              trailing: FormRowTextField(
-                controller: _contentController,
-                hintText: appLocalizations.inputRuleContent,
-                autocorrect: false,
-                inputFormatters: TextInputLimits.limit(TextInputLimits.rule),
-                onChanged: (_) {
-                  if (_attempted) {
-                    setState(() {});
-                  }
+            locateSetting(
+              context,
+              'type',
+              ListItem<RuleAction>.options(
+                title: Text(appLocalizations.proxyType),
+                options: RuleAction.addedRuleActions,
+                value: _ruleAction,
+                textBuilder: (action) => action.value,
+                onChanged: (action) {
+                  setState(() {
+                    _ruleAction = action;
+                  });
                 },
-                onFieldSubmitted: (_) => _handleSubmit(),
               ),
             ),
-            _buildTargetRow(),
+            locateSetting(
+              context,
+              'payload',
+              FormRow(
+                title: appLocalizations.content,
+                invalid: issue?.field == _RuleField.content,
+                trailing: FormRowTextField(
+                  controller: _contentController,
+                  hintText: appLocalizations.inputRuleContent,
+                  autocorrect: false,
+                  inputFormatters: TextInputLimits.limit(TextInputLimits.rule),
+                  onChanged: (_) {
+                    if (_attempted) {
+                      setState(() {});
+                    }
+                  },
+                  onFieldSubmitted: (_) => _handleSubmit(),
+                ),
+              ),
+            ),
+            locateAny(context, const ['target', 'policy'], _buildTargetRow()),
             if (_target == _newExit)
               FormRow(
                 title: appLocalizations.name,
@@ -534,23 +543,31 @@ class _RuleFormState extends State<RuleForm> {
           generateSection(
             title: appLocalizations.additionalParameters,
             items: [
-              _buildSwitchRow(
-                title: appLocalizations.noResolveHostname,
-                value: _noResolve,
-                onChanged: (value) {
-                  setState(() {
-                    _noResolve = value;
-                  });
-                },
+              locateSetting(
+                context,
+                'no-resolve',
+                _buildSwitchRow(
+                  title: appLocalizations.noResolveHostname,
+                  value: _noResolve,
+                  onChanged: (value) {
+                    setState(() {
+                      _noResolve = value;
+                    });
+                  },
+                ),
               ),
-              _buildSwitchRow(
-                title: appLocalizations.matchSourceIp,
-                value: _src,
-                onChanged: (value) {
-                  setState(() {
-                    _src = value;
-                  });
-                },
+              locateSetting(
+                context,
+                'src',
+                _buildSwitchRow(
+                  title: appLocalizations.matchSourceIp,
+                  value: _src,
+                  onChanged: (value) {
+                    setState(() {
+                      _src = value;
+                    });
+                  },
+                ),
               ),
             ],
           ),

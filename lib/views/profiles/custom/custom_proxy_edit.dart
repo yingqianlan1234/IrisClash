@@ -6,6 +6,7 @@ import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/models/custom_proxy_names.dart';
 import 'package:fl_clash/models/models.dart' hide FileInfo;
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,83 +16,7 @@ import 'custom_proxy_fields.dart';
 import 'custom_proxy_pem_field.dart';
 import 'custom_proxy_share_links.dart';
 
-Future<String> customProxyDeleteMessage(
-  WidgetRef ref,
-  Set<int> ids,
-  String fallback,
-) async {
-  final names = {
-    for (final proxy
-        in ref.read(customProxiesProvider).value ?? const <CustomProxy>[])
-      if (ids.contains(proxy.id)) proxy.name,
-  };
-  final users = await ref
-      .read(profilesActionProvider.notifier)
-      .proxyUsers(names);
-  if (users.isEmpty) {
-    return fallback;
-  }
-  return currentAppLocalizations.providerInUse(
-    names.join(', '),
-    users.map((profile) => profile.realLabel).join(', '),
-  );
-}
-
-Future<bool> _handleSaveCustomProxy(
-  BuildContext context,
-  WidgetRef ref, {
-  required ValueChanged<String> onCoreRejected,
-}) async {
-  final proxy = ref.read(customProxyProvider);
-  // A source still loading reads as empty below and would pass any name.
-  Set<String> groupNames = const {};
-  try {
-    (_, groupNames) = await (
-      ref.read(customProxiesProvider.future),
-      ref.read(customGroupNamesProvider.future),
-    ).wait;
-  } catch (_) {}
-  if (!context.mounted) {
-    return false;
-  }
-  final issues = customProxyIssues(
-    proxy,
-    proxies: ref.read(customProxiesProvider).value ?? const [],
-    groupNames: groupNames,
-  );
-  if (issues.isEmpty) {
-    try {
-      final rejected = await ref.read(coreHandlerProvider).validateProxies([
-        proxy.definition,
-      ]);
-      if (rejected[0] case final issue?) {
-        issues.add(CustomIssue.coreRejected(issue));
-      }
-    } catch (error) {
-      issues.add(CustomIssue.coreRejected(compactError(error)));
-    }
-  }
-  if (!context.mounted) {
-    return false;
-  }
-  // The form stays editable while the core checks the proxy.
-  if (!identical(ref.read(customProxyProvider), proxy)) {
-    return _handleSaveCustomProxy(context, ref, onCoreRejected: onCoreRejected);
-  }
-  if (issues.isNotEmpty) {
-    if (issues case [CoreRejectedIssue(:final message)]) {
-      onCoreRejected(message);
-    }
-    await showSaveBlocked(context, issues.getMessage(context));
-    return false;
-  }
-  final saved = proxy.id == -1 ? proxy.copyWith(id: snowflake.id) : proxy;
-  ref.read(customProxiesProvider.notifier).put(saved);
-  // The closing form would otherwise take its stored copy for another proxy
-  // with its name.
-  ref.read(customProxyProvider.notifier).value = saved;
-  return true;
-}
+part 'custom_proxy_save.dart';
 
 class EditCustomProxyView extends ConsumerStatefulWidget {
   const EditCustomProxyView({super.key});
@@ -530,6 +455,10 @@ class _EditCustomProxyViewState extends ConsumerState<EditCustomProxyView> {
         if (!_shown.contains(field)) field,
     ];
     void handleAdd() => _handleAddOption(remaining);
+    final anchor = SettingsLocation.of(context)?.anchor;
+    final missing = remaining
+        .where((field) => field.name == anchor)
+        .firstOrNull;
     return generateAnimatedSection(
       title: appLocalizations.options,
       items: [
@@ -537,14 +466,31 @@ class _EditCustomProxyViewState extends ConsumerState<EditCustomProxyView> {
           if (_shown.contains(field))
             KeyedSubtree(
               key: ValueKey(field),
-              child: _buildField(
-                proxy,
-                field,
-                leading: EntryButton.remove(
-                  onPressed: () => _handleRemoveOption(field),
+              child: locateSetting(
+                context,
+                field.name,
+                _buildField(
+                  proxy,
+                  field,
+                  leading: EntryButton.remove(
+                    onPressed: () => _handleRemoveOption(field),
+                  ),
                 ),
               ),
             ),
+        if (missing case final field?)
+          locateSetting(
+            context,
+            field.name,
+            FormRow(
+              key: ValueKey(field),
+              leading: EntryButton.add(
+                onPressed: () => _handleAddedOption(field),
+              ),
+              title: field.label(appLocalizations),
+              onPressed: () => _handleAddedOption(field),
+            ),
+          ),
         if (remaining.isNotEmpty)
           FormRow(
             key: const ValueKey(#add),
@@ -686,48 +632,75 @@ class _EditCustomProxyViewState extends ConsumerState<EditCustomProxyView> {
               bottom: 20,
               slivers: [
                 SliverToBoxAdapter(
-                  child: generateSection(
-                    title: appLocalizations.basicInfo,
-                    items: [
-                      _buildTextItem(
-                        title: appLocalizations.name,
-                        key: 'name',
-                        value: proxy.name,
-                        maxLength: TextInputLimits.proxyName,
-                        hintText: appLocalizations.name,
-                        policyName: true,
-                        invalid: nameInvalid,
-                      ),
-                      ProxyPickerFieldRow(
-                        title: appLocalizations.proxyType,
-                        value: proxy.type,
-                        onPressed: _handleSelectType,
-                      ),
-                      if (!easyTier) ...[
-                        _buildTextItem(
-                          title: appLocalizations.server,
-                          key: 'server',
-                          value: proxy.server,
-                          maxLength: TextInputLimits.domain,
-                          hintText: _requiredHint(proxy, 'server'),
+                  child: SettingsSeek(
+                    child: generateSection(
+                      title: appLocalizations.basicInfo,
+                      items: [
+                        locateSetting(
+                          context,
+                          'name',
+                          _buildTextItem(
+                            title: appLocalizations.name,
+                            key: 'name',
+                            value: proxy.name,
+                            maxLength: TextInputLimits.proxyName,
+                            hintText: appLocalizations.name,
+                            policyName: true,
+                            invalid: nameInvalid,
+                          ),
                         ),
-                        _buildTextItem(
-                          title: appLocalizations.port,
-                          key: 'port',
-                          value: proxy.port?.toString(),
-                          maxLength: TextInputLimits.port,
-                          hintText: _requiredHint(proxy, 'port'),
-                          digitsOnly: true,
+                        locateSetting(
+                          context,
+                          'type',
+                          ProxyPickerFieldRow(
+                            title: appLocalizations.proxyType,
+                            value: proxy.type,
+                            onPressed: _handleSelectType,
+                          ),
+                        ),
+                        if (!easyTier) ...[
+                          locateSetting(
+                            context,
+                            'server',
+                            _buildTextItem(
+                              title: appLocalizations.server,
+                              key: 'server',
+                              value: proxy.server,
+                              maxLength: TextInputLimits.domain,
+                              hintText: _requiredHint(proxy, 'server'),
+                            ),
+                          ),
+                          locateSetting(
+                            context,
+                            'port',
+                            _buildTextItem(
+                              title: appLocalizations.port,
+                              key: 'port',
+                              value: proxy.port?.toString(),
+                              maxLength: TextInputLimits.port,
+                              hintText: _requiredHint(proxy, 'port'),
+                              digitsOnly: true,
+                            ),
+                          ),
+                        ],
+                        for (final field in fields)
+                          if (!field.isCredential)
+                            locateSetting(
+                              context,
+                              field.name,
+                              _buildField(proxy, field),
+                            ),
+                        locateSetting(
+                          context,
+                          'udp',
+                          ProxySwitchFieldRow(
+                            title: 'UDP',
+                            value: proxy.definition['udp'] == true,
+                            onChanged: (value) => _update('udp', value),
+                          ),
                         ),
                       ],
-                      for (final field in fields)
-                        if (!field.isCredential) _buildField(proxy, field),
-                      ProxySwitchFieldRow(
-                        title: 'UDP',
-                        value: proxy.definition['udp'] == true,
-                        onChanged: (value) => _update('udp', value),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
                 SliverList.list(
@@ -737,7 +710,12 @@ class _EditCustomProxyViewState extends ConsumerState<EditCustomProxyView> {
                       title: appLocalizations.authentication,
                       items: [
                         for (final field in fields)
-                          if (field.isCredential) _buildField(proxy, field),
+                          if (field.isCredential)
+                            locateSetting(
+                              context,
+                              field.name,
+                              _buildField(proxy, field),
+                            ),
                       ],
                     ),
                     _buildOptions(proxy),

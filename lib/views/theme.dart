@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'config/iris_config_canvas.dart';
 import 'font_family.dart';
 import 'hotkey.dart';
+import 'settings_location.dart';
 import 'theme_preview.dart';
 import 'theme_text_scale.dart';
 
@@ -34,29 +35,37 @@ class ThemeView extends StatelessWidget {
           const ThemeLivePreview(),
           if (includeLanguage)
             generateGroup([
-              const _LocaleItem(),
+              locateSetting(context, 'locale', const _LocaleItem()),
               if (system.isDesktop) const ShortcutItem(),
             ]),
           _SectionLine('01', appLocalizations.general),
-          const _ThemeModeItem(),
+          locateSetting(context, 'themeMode', const _ThemeModeItem()),
           const SizedBox(height: 12),
-          const _PureBlackItem(),
+          locateSetting(context, 'pureBlack', const _PureBlackItem()),
           const SizedBox(height: 12),
-          const _FontFamilyItem(),
+          locateSetting(context, 'systemFontFamily', const _FontFamilyItem()),
           const SizedBox(height: 12),
           const ThemeTextScaleItem(),
           _SectionLine('02', appLocalizations.layout),
-          const _NavigationBarItem(),
+          locateSetting(
+            context,
+            'floatingNavigationBar',
+            const _NavigationBarItem(),
+          ),
           const SizedBox(height: 12),
-          const _TabAnimationItem(),
+          locateSetting(context, 'tabAnimation', const _TabAnimationItem()),
           _SectionLine('03', appLocalizations.style),
-          const _LiquidGlassItem(),
+          locateSetting(context, 'liquidGlass', const _LiquidGlassItem()),
           const SizedBox(height: 12),
-          if (system.isMacOS || system.isWindows) ...const [
-            _SidebarBlurItem(),
-            SizedBox(height: 12),
+          if (system.isMacOS || system.isWindows) ...[
+            locateSetting(context, 'sidebarBlur', const _SidebarBlurItem()),
+            const SizedBox(height: 12),
           ],
-          const _FilledPrefixIconsItem(),
+          locateSetting(
+            context,
+            'filledPrefixIcons',
+            const _FilledPrefixIconsItem(),
+          ),
         ],
       ),
     );

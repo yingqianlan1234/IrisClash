@@ -15,6 +15,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../rule_management.dart';
+import '../settings_location.dart';
 import 'add.dart';
 import 'edit.dart';
 import 'preview.dart';
@@ -40,10 +41,17 @@ double get _profileItemHeight {
 }
 
 class ProfilesView extends ConsumerStatefulWidget {
-  const ProfilesView({super.key, this.picker = false});
+  const ProfilesView({
+    super.key,
+    this.picker = false,
+    this.accepts,
+    this.onPick,
+  });
 
   /// Clears the bar and opens at the top, for switching profiles from a sheet.
   final bool picker;
+  final bool Function(Profile profile)? accepts;
+  final void Function(BuildContext context, int profileId)? onPick;
 
   @override
   ConsumerState<ProfilesView> createState() => _ProfilesViewState();
@@ -114,25 +122,30 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
         final appLocalizations = context.appLocalizations;
         final isLoading = ref.watch(loadingProvider(LoadingTag.profiles));
         final state = ref.watch(profilesStateProvider);
+        final accepts = widget.accepts;
+        final profiles = accepts == null
+            ? state.profiles
+            : state.profiles.where(accepts).toList();
         final spacing = cardSpacingOf(context, ref.watch(viewModeProvider));
         final picker = widget.picker;
         final isMobile =
             getViewMode(MediaQuery.sizeOf(context).width) == ViewMode.mobile;
         final refresh =
             !picker &&
-            state.profiles.any((profile) => profile.type == ProfileType.url);
+            profiles.any((profile) => profile.type == ProfileType.url);
         final refreshing =
             refresh &&
             (ref.watch(loadingProvider(LoadingTag.profilesRefresh)) ||
-                state.profiles.length == 1 &&
+                profiles.length == 1 &&
                     ref.watch(
-                      isUpdatingProvider(state.profiles.single.updatingKey),
+                      isUpdatingProvider(profiles.single.updatingKey),
                     ));
         final grid = _ProfilesGrid(
-          profiles: state.profiles,
+          profiles: profiles,
           currentProfileId: state.currentProfileId,
           spacing: spacing,
           picker: picker,
+          onPick: widget.onPick,
           refreshing: refreshing,
           onRefresh: isMobile && refresh ? _update : null,
         );
@@ -141,13 +154,20 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
           title: picker
               ? appLocalizations.profiles
               : appLocalizations.profileManagement,
+          header: picker && profiles.isNotEmpty
+              ? ListFooter(
+                  text:
+                      '${appLocalizations.searchSelect} · '
+                      '${SettingsLocation.of(context)?.label ?? appLocalizations.profiles}',
+                )
+              : null,
           iconActions: picker
               ? const []
-              : _buildActions(state.profiles, isMobile),
-          actions: state.profiles.isEmpty || picker ? null : [_addButton()],
+              : _buildActions(profiles, isMobile),
+          actions: profiles.isEmpty || picker ? null : [_addButton()],
           body: IrisDotCanvas(
             child: NullStatusSwitcher(
-              isEmpty: state.profiles.isEmpty,
+              isEmpty: profiles.isEmpty,
               nullStatus: NullStatus(
                 label: appLocalizations.nullTip(appLocalizations.profiles),
                 description: appLocalizations.nullProfileDesc,
@@ -176,6 +196,7 @@ class _ProfilesGrid extends ConsumerStatefulWidget {
     required this.currentProfileId,
     required this.spacing,
     required this.picker,
+    required this.onPick,
     required this.onRefresh,
     required this.refreshing,
   });
@@ -184,6 +205,7 @@ class _ProfilesGrid extends ConsumerStatefulWidget {
   final int? currentProfileId;
   final double spacing;
   final bool picker;
+  final void Function(BuildContext context, int profileId)? onPick;
 
   final Future<void> Function()? onRefresh;
   final bool refreshing;
@@ -286,6 +308,10 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
         profile: profile,
         groupValue: widget.currentProfileId,
         onChanged: (profileId) {
+          if (widget.onPick case final pick? when profileId != null) {
+            pick(context, profileId);
+            return;
+          }
           ref.read(currentProfileIdProvider.notifier).value = profileId;
         },
       );

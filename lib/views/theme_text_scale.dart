@@ -2,6 +2,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -169,42 +170,50 @@ class _ThemeTextScaleItemState extends ConsumerState<ThemeTextScaleItem> {
             verticalDirection: VerticalDirection.up,
             spacing: segmentedControlOverhangY,
             children: [
-              Container(
-                padding: EdgeInsets.all(
-                  context.listInsets.leading,
-                ).copyWith(bottom: infoSectionContentGap),
-                decoration: ShapeDecoration(
-                  color: level.colorOf(colorScheme),
-                  shape: AppShape.lg,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildPreviewRow(
-                      context,
-                      scale: scale,
-                      percent: percent,
-                      level: level,
-                    ),
-                    const SizedBox(height: 8),
-                    _buildSliderRow(
-                      context,
-                      textScale: textScale,
-                      scale: scale,
-                      percent: percent,
-                      divisions: divisions,
-                    ),
-                  ],
+              locateSetting(
+                context,
+                'textScale.scale',
+                Container(
+                  padding: EdgeInsets.all(
+                    context.listInsets.leading,
+                  ).copyWith(bottom: infoSectionContentGap),
+                  decoration: ShapeDecoration(
+                    color: level.colorOf(colorScheme),
+                    shape: AppShape.lg,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildPreviewRow(
+                        context,
+                        scale: scale,
+                        percent: percent,
+                        level: level,
+                      ),
+                      const SizedBox(height: 8),
+                      _buildSliderRow(
+                        context,
+                        textScale: textScale,
+                        scale: scale,
+                        percent: percent,
+                        divisions: divisions,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              SegmentedControl<bool>(
-                segments: [
-                  (false, appLocalizations.followSystem),
-                  (true, appLocalizations.custom),
-                ],
-                value: textScale.enable,
-                onChanged: (value) =>
-                    _update((state) => state.copyWith(enable: value)),
+              locateSetting(
+                context,
+                'textScale.enable',
+                SegmentedControl<bool>(
+                  segments: [
+                    (false, appLocalizations.followSystem),
+                    (true, appLocalizations.custom),
+                  ],
+                  value: textScale.enable,
+                  onChanged: (value) =>
+                      _update((state) => state.copyWith(enable: value)),
+                ),
               ),
             ],
           ),

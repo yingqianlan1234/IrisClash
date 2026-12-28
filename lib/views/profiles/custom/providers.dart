@@ -8,6 +8,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/custom/members.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,6 +36,7 @@ class CustomProvidersView extends ConsumerWidget {
     };
     return Scaffold(
       title: appLocalizations.providers,
+      header: proxy.isEmpty && rule.isEmpty ? null : settingsSelection(context),
       body: NullStatusSwitcher(
         isEmpty: proxy.isEmpty && rule.isEmpty,
         nullStatus: NullStatus(
@@ -100,8 +102,10 @@ class _ProxyProviderItem extends ConsumerWidget {
         proxyProviderOptionsProvider.overrideWithBuild((_, _) => options),
       ],
       currentOf: (ref) => ref.read(proxyProviderOptionsProvider),
-      formBuilder: (_) =>
-          _ProxyProviderOptionsView(name: name, onSave: _handleSave),
+      formBuilder: (_) => continueSettings(
+        context,
+        _ProxyProviderOptionsView(name: name, onSave: _handleSave),
+      ),
     );
   }
 
@@ -254,6 +258,19 @@ enum _ProviderOption {
   udp,
   skipCertVerify,
   ipVersion;
+
+  String get anchor => switch (this) {
+    url => 'healthCheck.url',
+    interval => 'healthCheck.interval',
+    timeout => 'healthCheck.timeout',
+    lazy => 'healthCheck.lazy',
+    expectedStatus => 'healthCheck.expectedStatus',
+    additionalPrefix => 'additionalPrefix',
+    additionalSuffix => 'additionalSuffix',
+    udp => 'udp',
+    skipCertVerify => 'skipCertVerify',
+    ipVersion => 'ipVersion',
+  };
 
   String label(AppLocalizations l) => switch (this) {
     url => l.testUrl,
@@ -596,6 +613,10 @@ class _ProxyProviderOptionsViewState
         if (!_shown.contains(option)) option,
     ];
     void handleAdd() => _handleAddOption(remaining);
+    final anchor = SettingsLocation.of(context)?.anchor;
+    final missing = remaining
+        .where((option) => option.anchor == anchor)
+        .firstOrNull;
     return Scaffold(
       title: widget.name,
       confirmationAction: customSaveAction(context, onPressed: _handleSave),
@@ -615,8 +636,25 @@ class _ProxyProviderOptionsViewState
                       if (_shown.contains(option))
                         KeyedSubtree(
                           key: ValueKey(option),
-                          child: _buildOption(option, options),
+                          child: locateSetting(
+                            context,
+                            option.anchor,
+                            _buildOption(option, options),
+                          ),
                         ),
+                    if (missing case final option?)
+                      locateSetting(
+                        context,
+                        option.anchor,
+                        FormRow(
+                          key: ValueKey(option),
+                          leading: EntryButton.add(
+                            onPressed: () => _handleAddedOption(option),
+                          ),
+                          title: option.label(appLocalizations),
+                          onPressed: () => _handleAddedOption(option),
+                        ),
+                      ),
                     if (remaining.isNotEmpty)
                       FormRow(
                         key: const ValueKey(#add),

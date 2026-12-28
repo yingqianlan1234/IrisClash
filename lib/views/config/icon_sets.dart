@@ -9,6 +9,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/custom/icon.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -217,6 +218,7 @@ class _IconSetsViewState extends ConsumerState<IconSetsView> {
     final iconSets = state.value ?? [];
     return Scaffold(
       canSort: iconSets.length > 1,
+      header: iconSets.isEmpty ? null : settingsSelection(context),
       isLoading: ref.watch(loadingProvider(LoadingTag.iconSets)),
       actions: [
         PopupAnchor(

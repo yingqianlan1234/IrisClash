@@ -8,6 +8,7 @@ import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/dashboard/widgets/live_status.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,77 +21,107 @@ class DeveloperView extends ConsumerWidget {
     return generateSection(
       title: appLocalizations.options,
       items: [
-        ListItem(
-          title: Text(appLocalizations.messageTest),
-          onTap: () {
-            for (final level in BannerLevel.values) {
-              dialogs.showBanner(
-                '${level.name}: ${appLocalizations.messageTestTip}',
-                level: level,
-              );
-            }
-          },
+        locateSetting(
+          context,
+          'message',
+          ListItem(
+            title: Text(appLocalizations.messageTest),
+            onTap: () {
+              for (final level in BannerLevel.values) {
+                dialogs.showBanner(
+                  '${level.name}: ${appLocalizations.messageTestTip}',
+                  level: level,
+                );
+              }
+            },
+          ),
         ),
-        ListItem(
-          title: Text(appLocalizations.logsTest),
-          onTap: () {
-            for (int i = 0; i < 1000; i++) {
-              ref
-                  .read(logsProvider.notifier)
-                  .add(
-                    Log.app(
-                      '[$i]${generateRandomString(maxLength: 200, minLength: 20)}',
-                    ),
-                  );
-            }
-          },
+        locateSetting(
+          context,
+          'logs',
+          ListItem(
+            title: Text(appLocalizations.logsTest),
+            onTap: () {
+              for (int i = 0; i < 1000; i++) {
+                ref
+                    .read(logsProvider.notifier)
+                    .add(
+                      Log.app(
+                        '[$i]${generateRandomString(maxLength: 200, minLength: 20)}',
+                      ),
+                    );
+              }
+            },
+          ),
         ),
         if (globalState.canCrashCore)
+          locateSetting(
+            context,
+            'crash',
+            ListItem(
+              title: Text(appLocalizations.crashTest),
+              onTap: () async {
+                final coreAction = ref.read(coreActionProvider.notifier);
+                final res = await dialogs.showMessage(
+                  message: TextSpan(
+                    text: appLocalizations.confirmForceCrashCore,
+                  ),
+                  destructive: true,
+                );
+                if (res != true) {
+                  return;
+                }
+                unawaited(coreAction.crash());
+              },
+            ),
+          ),
+        if (selfUpdateAsset != null)
+          locateSetting(
+            context,
+            'download',
+            ListItem(
+              title: Text(appLocalizations.updateDownloadTest),
+              onTap: () => unawaited(
+                ref.read(updateActionProvider.notifier).testDownload(),
+              ),
+            ),
+          ),
+        locateSetting(
+          context,
+          'status',
           ListItem(
-            title: Text(appLocalizations.crashTest),
+            title: Text(appLocalizations.liveStatusTest),
+            onTap: () => showLiveStatusPreview(context),
+          ),
+        ),
+        locateSetting(
+          context,
+          'clear',
+          ListItem(
+            title: Text(appLocalizations.clearData),
             onTap: () async {
-              final coreAction = ref.read(coreActionProvider.notifier);
+              final storeAction = ref.read(storeActionProvider.notifier);
               final res = await dialogs.showMessage(
-                message: TextSpan(text: appLocalizations.confirmForceCrashCore),
+                message: TextSpan(text: appLocalizations.confirmClearAllData),
                 destructive: true,
+                confirmText: appLocalizations.clearData,
               );
               if (res != true) {
                 return;
               }
-              unawaited(coreAction.crash());
+              await storeAction.handleClear();
             },
           ),
-        if (selfUpdateAsset != null)
+        ),
+        locateSetting(
+          context,
+          'cache',
           ListItem(
-            title: Text(appLocalizations.updateDownloadTest),
-            onTap: () => unawaited(
-              ref.read(updateActionProvider.notifier).testDownload(),
-            ),
+            title: Text(appLocalizations.pruneCache),
+            onTap: () async {
+              await ref.read(storeActionProvider.notifier).shakingStore();
+            },
           ),
-        ListItem(
-          title: Text(appLocalizations.liveStatusTest),
-          onTap: () => showLiveStatusPreview(context),
-        ),
-        ListItem(
-          title: Text(appLocalizations.clearData),
-          onTap: () async {
-            final storeAction = ref.read(storeActionProvider.notifier);
-            final res = await dialogs.showMessage(
-              message: TextSpan(text: appLocalizations.confirmClearAllData),
-              destructive: true,
-              confirmText: appLocalizations.clearData,
-            );
-            if (res != true) {
-              return;
-            }
-            await storeAction.handleClear();
-          },
-        ),
-        ListItem(
-          title: Text(appLocalizations.pruneCache),
-          onTap: () async {
-            await ref.read(storeActionProvider.notifier).shakingStore();
-          },
         ),
       ],
     );
@@ -108,14 +139,18 @@ class DeveloperView extends ConsumerWidget {
         children: [
           generateSection(
             items: [
-              ListItem.toggle(
-                title: Text(appLocalizations.developerMode),
-                value: enable,
-                onChanged: (value) {
-                  ref
-                      .read(appSettingProvider.notifier)
-                      .update((state) => state.copyWith(developerMode: value));
-                },
+              locateSetting(
+                context,
+                'developerMode',
+                ListItem.toggle(
+                  title: Text(appLocalizations.developerMode),
+                  value: enable,
+                  onChanged: (value) {
+                    ref
+                        .read(appSettingProvider.notifier)
+                        .update((state) => state.copyWith(developerMode: value));
+                  },
+                ),
               ),
             ],
           ),

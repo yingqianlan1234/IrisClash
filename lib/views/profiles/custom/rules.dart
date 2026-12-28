@@ -8,6 +8,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/config/profile_scope.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -136,7 +137,7 @@ class _CustomRulesViewState extends ConsumerState<CustomRulesView> {
         ruleProvider.overrideWithBuild((_, _) => rule ?? Rule.init()),
       ],
       currentOf: (ref) => ref.read(ruleProvider),
-      formBuilder: (_) => const _AddOrEditRuleView(),
+      formBuilder: (_) => continueSettings(context, const _AddOrEditRuleView()),
     );
   }
 
@@ -547,20 +548,32 @@ class _AddOrEditRuleViewState extends ConsumerState<_AddOrEditRuleView> {
           generateSection(
             title: appLocalizations.basicInfo,
             items: [
-              _buildTypeItem(rule.ruleAction),
+              locateSetting(context, 'type', _buildTypeItem(rule.ruleAction)),
               if (rule.ruleAction != RuleAction.MATCH)
-                rule.ruleAction == RuleAction.RULE_SET
-                    ? _buildRuleProviderItem(profileId, rule.ruleProvider)
-                    : _buildContentItem(rule.content),
-              _buildTargetItem(profileId, rule.ruleTarget),
+                locateSetting(
+                  context,
+                  'payload',
+                  rule.ruleAction == RuleAction.RULE_SET
+                      ? _buildRuleProviderItem(profileId, rule.ruleProvider)
+                      : _buildContentItem(rule.content),
+                ),
+              locateSetting(
+                context,
+                'target',
+                _buildTargetItem(profileId, rule.ruleTarget),
+              ),
             ],
           ),
           if (rule.ruleAction.hasParams)
             generateSection(
               title: appLocalizations.additionalParameters,
               items: [
-                _buildNoResolveItem(rule.noResolve, rule.src),
-                _buildSrcItem(rule.src),
+                locateSetting(
+                  context,
+                  'no-resolve',
+                  _buildNoResolveItem(rule.noResolve, rule.src),
+                ),
+                locateSetting(context, 'src', _buildSrcItem(rule.src)),
               ],
             ),
           generateSection(

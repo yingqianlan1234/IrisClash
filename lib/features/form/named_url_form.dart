@@ -1,6 +1,7 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -41,12 +42,15 @@ Future<NamedUrl?> showNamedUrlForm(
 }) {
   return showFormSheet<NamedUrl>(
     context: context,
-    builder: (_) => NamedUrlForm(
-      title: title,
-      label: label,
-      url: url,
-      labelValidator: labelValidator,
-      urlValidator: urlValidator,
+    builder: (_) => continueSettings(
+      context,
+      NamedUrlForm(
+        title: title,
+        label: label,
+        url: url,
+        labelValidator: labelValidator,
+        urlValidator: urlValidator,
+      ),
     ),
   );
 }
@@ -64,15 +68,18 @@ Future<UrlSubmission?> showNamedUrlsForm(
 }) {
   return showFormSheet<UrlSubmission>(
     context: context,
-    builder: (_) => NamedUrlForm(
-      title: title,
-      urlLabel: urlLabel,
-      batchTip: batchTip,
-      labelValidator: labelValidator,
-      urlValidator: urlValidator,
-      batch: true,
-      existingUrls: existingUrls,
-      withAgeSecretKey: withAgeSecretKey,
+    builder: (_) => continueSettings(
+      context,
+      NamedUrlForm(
+        title: title,
+        urlLabel: urlLabel,
+        batchTip: batchTip,
+        labelValidator: labelValidator,
+        urlValidator: urlValidator,
+        batch: true,
+        existingUrls: existingUrls,
+        withAgeSecretKey: withAgeSecretKey,
+      ),
     ),
   );
 }
@@ -288,52 +295,64 @@ class _NamedUrlFormState extends State<NamedUrlForm> {
   ) {
     return generateSection(
       items: [
-        FormRow(
-          title: appLocalizations.name,
-          invalid: invalid == _NamedUrlField.label,
-          trailing: FormRowTextField(
-            controller: _labelController,
-            hintText: appLocalizations.optional,
-            textInputAction: TextInputAction.next,
-            inputFormatters: TextInputLimits.limit(TextInputLimits.name),
-            onChanged: _handleChanged,
-            onFieldSubmitted: (_) => _urlFocusNode.requestFocus(),
+        locateAny(
+          context,
+          const ['name', 'label'],
+          FormRow(
+            title: appLocalizations.name,
+            invalid: invalid == _NamedUrlField.label,
+            trailing: FormRowTextField(
+              controller: _labelController,
+              hintText: appLocalizations.optional,
+              textInputAction: TextInputAction.next,
+              inputFormatters: TextInputLimits.limit(TextInputLimits.name),
+              onChanged: _handleChanged,
+              onFieldSubmitted: (_) => _urlFocusNode.requestFocus(),
+            ),
           ),
         ),
-        FormRow(
-          title: _urlLabel,
-          invalid: invalid == _NamedUrlField.url,
-          trailing: FormRowTextField(
-            controller: _urlController,
-            focusNode: _urlFocusNode,
-            autofocus: true,
-            hintText: appLocalizations.required,
-            keyboardType: TextInputType.url,
-            textInputAction: widget.withAgeSecretKey
-                ? TextInputAction.next
-                : TextInputAction.done,
-            autocorrect: false,
-            enableIMEPersonalizedLearning: false,
-            inputFormatters: TextInputLimits.limit(TextInputLimits.url),
-            onChanged: _handleChanged,
-            onFieldSubmitted: (_) {
-              if (widget.withAgeSecretKey) {
-                _ageSecretKeyFocusNode.requestFocus();
-              } else {
-                _handleSubmit();
-              }
-            },
+        locateSetting(
+          context,
+          'url',
+          FormRow(
+            title: _urlLabel,
+            invalid: invalid == _NamedUrlField.url,
+            trailing: FormRowTextField(
+              controller: _urlController,
+              focusNode: _urlFocusNode,
+              autofocus: true,
+              hintText: appLocalizations.required,
+              keyboardType: TextInputType.url,
+              textInputAction: widget.withAgeSecretKey
+                  ? TextInputAction.next
+                  : TextInputAction.done,
+              autocorrect: false,
+              enableIMEPersonalizedLearning: false,
+              inputFormatters: TextInputLimits.limit(TextInputLimits.url),
+              onChanged: _handleChanged,
+              onFieldSubmitted: (_) {
+                if (widget.withAgeSecretKey) {
+                  _ageSecretKeyFocusNode.requestFocus();
+                } else {
+                  _handleSubmit();
+                }
+              },
+            ),
           ),
         ),
         if (widget.withAgeSecretKey)
-          FormRow(
-            title: appLocalizations.ageSecretKey,
-            trailing: FormRowSecretTextField(
-              controller: _ageSecretKeyController,
-              focusNode: _ageSecretKeyFocusNode,
-              hintText: appLocalizations.optional,
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _handleSubmit(),
+          locateSetting(
+            context,
+            'ageSecretKey',
+            FormRow(
+              title: appLocalizations.ageSecretKey,
+              trailing: FormRowSecretTextField(
+                controller: _ageSecretKeyController,
+                focusNode: _ageSecretKeyFocusNode,
+                hintText: appLocalizations.optional,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _handleSubmit(),
+              ),
             ),
           ),
       ],

@@ -4,6 +4,7 @@ import 'package:fl_clash/models/clash_config.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/rule_management.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,8 +57,11 @@ class _AddedRulesContentState extends ConsumerState<AddedRulesContent> {
     final res = await showFormSheet<Rule>(
       context: context,
       props: nestedPagedSheetProps,
-      builder: (_) => NestedPagedSheet(
-        builder: (_) => RuleForm(rule: rule, pickTarget: _pickTarget),
+      builder: (_) => continueSettings(
+        context,
+        NestedPagedSheet(
+          builder: (_) => RuleForm(rule: rule, pickTarget: _pickTarget),
+        ),
       ),
     );
     if (res == null) {
@@ -185,34 +189,38 @@ class _AddedRulesContentState extends ConsumerState<AddedRulesContent> {
           SliverToBoxAdapter(
             child: Padding(
               padding: context.listInsets.page(),
-              child: ListHeader(
-                title: appLocalizations.addedRules,
-                caption: appLocalizations.addedRulesAfterScript,
-                actions: [
-                  if (selectedRules.isNotEmpty) ...[
-                    IconButtonData(
-                      glyph: AppGlyphs.delete,
-                      tooltip: appLocalizations.delete,
-                      onPressed: _handleDelete,
-                    ),
-                    IconButtonData(
-                      glyph: AppGlyphs.selectAll,
-                      tooltip: appLocalizations.selectAll,
-                      onPressed: _handleSelectAll,
-                    ),
-                  ] else ...[
-                    IconButtonData(
-                      glyph: AppGlyphs.rulePresets,
-                      tooltip: appLocalizations.quickActions,
-                      onPressed: _handleQuickActions,
-                    ),
-                    IconButtonData(
-                      glyph: AppGlyphs.addCircle,
-                      tooltip: appLocalizations.add,
-                      onPressed: _handleAddOrUpdate,
-                    ),
+              child: locateAny(
+                context,
+                const ['added', 'routing'],
+                ListHeader(
+                  title: appLocalizations.addedRules,
+                  caption: appLocalizations.addedRulesAfterScript,
+                  actions: [
+                    if (selectedRules.isNotEmpty) ...[
+                      IconButtonData(
+                        glyph: AppGlyphs.delete,
+                        tooltip: appLocalizations.delete,
+                        onPressed: _handleDelete,
+                      ),
+                      IconButtonData(
+                        glyph: AppGlyphs.selectAll,
+                        tooltip: appLocalizations.selectAll,
+                        onPressed: _handleSelectAll,
+                      ),
+                    ] else ...[
+                      IconButtonData(
+                        glyph: AppGlyphs.rulePresets,
+                        tooltip: appLocalizations.quickActions,
+                        onPressed: _handleQuickActions,
+                      ),
+                      IconButtonData(
+                        glyph: AppGlyphs.addCircle,
+                        tooltip: appLocalizations.add,
+                        onPressed: _handleAddOrUpdate,
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -246,12 +254,22 @@ class _AddedRulesContentState extends ConsumerState<AddedRulesContent> {
           SliverPadding(
             padding: context.listInsets.page(),
             sliver: SliverToBoxAdapter(
-              child: generateGroup([_GlobalAddedRulesItem(_profileId)]),
+              child: locateAny(
+                context,
+                const ['global', 'disable'],
+                generateGroup([_GlobalAddedRulesItem(_profileId)]),
+              ),
             ),
           ),
           SliverPadding(
             padding: context.listInsets.page(),
-            sliver: SliverToBoxAdapter(child: ExitsSection(_profileId)),
+            sliver: SliverToBoxAdapter(
+              child: locateSetting(
+                context,
+                'exitTargets',
+                ExitsSection(_profileId),
+              ),
+            ),
           ),
         ],
       ),

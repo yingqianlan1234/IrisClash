@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -110,11 +111,15 @@ class _ExtendViewState extends ConsumerState<ExtendView> {
         isLoading: _applying,
         actions: [
           if (hasChanges || _applying)
-            FilledButton(
-              onPressed: _applying || inputs == null
-                  ? null
-                  : () => _handleApplyNow(inputs),
-              child: Text(appLocalizations.applyNow),
+            locateSetting(
+              context,
+              'apply',
+              FilledButton(
+                onPressed: _applying || inputs == null
+                    ? null
+                    : () => _handleApplyNow(inputs),
+                child: Text(appLocalizations.applyNow),
+              ),
             ),
         ],
         body: IrisDotCanvas(

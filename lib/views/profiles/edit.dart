@@ -8,9 +8,11 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/pages/editor.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/database.dart';
+import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/config/iris_config_canvas.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -18,14 +20,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum _ProfileField { label, url, autoUpdateInterval }
 
-Future<void> showEditProfile(BuildContext context, Profile profile) =>
-    showExtend<void>(
-      context,
-      builder: (context) => SheetProvider.of(context)!.copyWith(
-        onClose: () => Navigator.maybePop(context),
-        child: EditProfileView(profile: profile),
-      ),
-    );
+Future<void> showEditProfile(
+  BuildContext context,
+  Profile profile, {
+  SettingsRequest? location,
+}) => showExtend<void>(
+  context,
+  builder: (context) => SheetProvider.of(context)!.copyWith(
+    onClose: () => Navigator.maybePop(context),
+    child: location == null
+        ? EditProfileView(profile: profile)
+        : location.wrap(
+            Consumer(
+              builder: (context, ref, _) {
+                final live = ref.watch(profileProvider(profile.id));
+                if (live == null || live.type != profile.type) {
+                  return Center(
+                    child: Text(context.appLocalizations.searchUnavailable),
+                  );
+                }
+                return EditProfileView(profile: profile);
+              },
+            ),
+          ),
+  ),
+);
 
 class EditProfileView extends ConsumerStatefulWidget {
   final Profile profile;
@@ -318,45 +337,69 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
     final sections = [
       generateSection(
         items: [
-          _ProfileNameField(
-            controller: _labelController,
-            invalid: issue?.field == _ProfileField.label,
-            onChanged: _handleChanged,
-          ),
-          if (isUrl)
-            _ProfileUrlField(
-              controller: _urlController,
-              invalid: issue?.field == _ProfileField.url,
+          locateSetting(
+            context,
+            'label',
+            _ProfileNameField(
+              controller: _labelController,
+              invalid: issue?.field == _ProfileField.label,
               onChanged: _handleChanged,
             ),
-          _AgeSecretKeyField(controller: _ageSecretKeyController),
+          ),
+          if (isUrl)
+            locateSetting(
+              context,
+              'url',
+              _ProfileUrlField(
+                controller: _urlController,
+                invalid: issue?.field == _ProfileField.url,
+                onChanged: _handleChanged,
+              ),
+            ),
+          locateSetting(
+            context,
+            'ageSecretKey',
+            _AgeSecretKeyField(controller: _ageSecretKeyController),
+          ),
         ],
       ),
       if (isUrl)
         generateSection(
           items: [
-            FormRow(
-              title: appLocalizations.autoUpdate,
-              onPressed: () => _setAutoUpdate(!_autoUpdate),
-              trailing: Switch(value: _autoUpdate, onChanged: _setAutoUpdate),
+            locateSetting(
+              context,
+              'autoUpdate',
+              FormRow(
+                title: appLocalizations.autoUpdate,
+                onPressed: () => _setAutoUpdate(!_autoUpdate),
+                trailing: Switch(value: _autoUpdate, onChanged: _setAutoUpdate),
+              ),
             ),
             if (_autoUpdate)
-              _AutoUpdateIntervalField(
-                controller: _autoUpdateDurationController,
-                invalid: issue?.field == _ProfileField.autoUpdateInterval,
-                onChanged: _handleChanged,
+              locateSetting(
+                context,
+                'autoUpdateDuration',
+                _AutoUpdateIntervalField(
+                  controller: _autoUpdateDurationController,
+                  invalid: issue?.field == _ProfileField.autoUpdateInterval,
+                  onChanged: _handleChanged,
+                ),
               ),
           ],
         ),
       if (isUrl)
         generateSection(
           items: [
-            FormRow(
-              title: appLocalizations.trustSubscription,
-              onPressed: () => _setTrustInbounds(!_trustInbounds),
-              trailing: Switch(
-                value: _trustInbounds,
-                onChanged: _setTrustInbounds,
+            locateSetting(
+              context,
+              'trustInbounds',
+              FormRow(
+                title: appLocalizations.trustSubscription,
+                onPressed: () => _setTrustInbounds(!_trustInbounds),
+                trailing: Switch(
+                  value: _trustInbounds,
+                  onChanged: _setTrustInbounds,
+                ),
               ),
             ),
           ],
@@ -364,10 +407,14 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
         ),
       generateSection(
         items: [
-          _ProfileFileItem(
-            fileInfoNotifier: _fileInfoNotifier,
-            onEdit: _editProfileFile,
-            onUpload: _uploadProfileFile,
+          locateAny(
+            context,
+            const ['yaml', 'upload'],
+            _ProfileFileItem(
+              fileInfoNotifier: _fileInfoNotifier,
+              onEdit: _editProfileFile,
+              onUpload: _uploadProfileFile,
+            ),
           ),
         ],
       ),

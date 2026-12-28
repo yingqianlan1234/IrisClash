@@ -4,6 +4,7 @@ import 'package:fl_clash/models/clash_config.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/rule_page.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,10 +44,13 @@ class _AddedRulesViewState extends ConsumerState<AddedRulesView> {
     final exits = customExitsOf(ref.read(globalRulesProvider).value ?? []);
     final res = await showFormSheet<Rule>(
       context: context,
-      builder: (_) => RuleForm(
-        rule: rule,
-        exits: exits,
-        meshOutbounds: ref.read(meshOutboundsProvider),
+      builder: (_) => continueSettings(
+        context,
+        RuleForm(
+          rule: rule,
+          exits: exits,
+          meshOutbounds: ref.read(meshOutboundsProvider),
+        ),
       ),
     );
     if (res == null || !mounted) {
