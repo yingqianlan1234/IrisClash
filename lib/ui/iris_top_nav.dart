@@ -3,7 +3,6 @@ import 'package:flutter/widgets.dart';
 import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
-import 'fonts.dart';
 import 'iris_motion.dart';
 import 'iris_theme.dart';
 
@@ -63,10 +62,10 @@ class IrisTopNavBrand extends StatelessWidget {
         children: [
           DecoratedBox(
             decoration: ShapeDecoration(
-              color: running ? scheme.onSurface : Colors.transparent,
+              color: running ? scheme.irisAccent : Colors.transparent,
               shape: AppShape.full.copyWith(
                 side: BorderSide(
-                  color: running ? scheme.onSurface : scheme.onSurfaceVariant,
+                  color: running ? scheme.irisAccent : scheme.irisInk3,
                   width: 1.5,
                 ),
               ),
@@ -81,8 +80,7 @@ class IrisTopNavBrand extends StatelessWidget {
               softWrap: false,
               style: AppTextStyle.subheadline
                   .of(context, emphasized: true)
-                  .toJetBrainsMono
-                  .copyWith(color: scheme.onSurface, letterSpacing: 0.4),
+                  .copyWith(color: scheme.irisInk1, letterSpacing: -0.2),
             ),
           ],
         ],
@@ -220,13 +218,13 @@ class _IrisTopNavStripState extends State<IrisTopNavStrip> {
               if (_hasMetrics)
                 AnimatedPositioned(
                   duration: duration,
-                  curve: IrisMotion.shift,
+                  curve: IrisMotion.springCurve,
                   left: _indicatorLeft,
                   bottom: 0,
                   width: _indicatorWidth,
                   height: 2,
                   child: IgnorePointer(
-                    child: ColoredBox(color: scheme.onSurface),
+                    child: ColoredBox(color: scheme.irisAccent),
                   ),
                 ),
             ],
@@ -263,10 +261,10 @@ class _TopNavTabState extends State<_TopNavTab> {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final fg = widget.selected
-        ? scheme.onSurface
+        ? scheme.irisAccent
         : _hovered
-        ? scheme.onSurface
-        : scheme.onSurfaceVariant;
+        ? scheme.irisInk1
+        : scheme.irisInk2;
     final style = AppTextStyle.subheadline
         .of(context, emphasized: widget.selected)
         .copyWith(color: fg);

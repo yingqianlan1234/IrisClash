@@ -3,7 +3,6 @@ import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import 'emoji.dart';
-import 'fonts.dart';
 import 'iris_theme.dart';
 
 final _flagPattern = RegExp(r'[\u{1F1E6}-\u{1F1FF}]{2}', unicode: true);
@@ -181,13 +180,13 @@ class IrisRegionBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final fg = inverted ? scheme.irisSelectedFg : scheme.onSurface;
+    final fg = inverted ? scheme.irisSelectedFg : scheme.irisInk2;
     final border = inverted
         ? scheme.irisSelectedFg.withValues(alpha: 0.45)
-        : scheme.irisHairline;
+        : scheme.irisLineSurface;
     final fill = inverted
         ? scheme.irisSelectedFg.withValues(alpha: 0.12)
-        : scheme.surfaceContainerHigh;
+        : scheme.irisWell;
     return DecoratedBox(
       decoration: ShapeDecoration(
         color: fill,
@@ -201,8 +200,8 @@ class IrisRegionBadge extends StatelessWidget {
           softWrap: false,
           style: AppTextStyle.caption2
               .of(context, emphasized: true)
-              .toJetBrainsMono
-              .copyWith(color: fg, letterSpacing: 0.4),
+              .toTabular
+              .copyWith(color: fg, letterSpacing: 0.3),
         ),
       ),
     );

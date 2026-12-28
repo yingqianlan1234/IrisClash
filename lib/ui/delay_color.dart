@@ -7,7 +7,7 @@ extension DelayColorScheme on ColorScheme {
   Color? delayColor(int? delay, {bool inverted = false}) {
     if (delay == null) return null;
     if (delay < 0) return inverted ? irisSelectedErrorFg : error;
-    if (delay < 200) return inverted ? irisSelectedFg : onSurface;
+    if (delay < 200) return inverted ? irisSelectedFg : primary;
     if (delay < 600) {
       return inverted ? irisSelectedSecondaryFg : onSurfaceVariant;
     }

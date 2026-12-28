@@ -25,22 +25,16 @@ class IrisConfigCanvas extends StatelessWidget {
     final padding = inset ? context.listInsets.page() : EdgeInsets.zero;
     final items = [?banner, ...children];
     return IrisDotCanvas(
-      child: PrismListView(
+      child: IrisScrollShell(
         controller: controller,
-        padding: padding.copyWith(
-          top: context.contentTopPadding,
-          bottom: 32 + context.bottomInset,
-        ),
-        itemCount: items.length + extraCount,
-        itemBuilder: (context, index) {
-          if (index >= items.length) {
-            return extraBuilder!(context, index - items.length);
-          }
-          final item = items[index];
-          return index == 0 && SettingsLocation.of(context) != null
-              ? SettingsSeek(child: item)
-              : item;
-        },
+        padding: padding,
+        extraCount: extraCount,
+        extraBuilder: extraBuilder,
+        itemWrapper: (context, index, item) =>
+            index == 0 && SettingsLocation.of(context) != null
+            ? SettingsSeek(child: item)
+            : item,
+        children: items,
       ),
     );
   }

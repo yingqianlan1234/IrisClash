@@ -1,11 +1,7 @@
-import 'dart:ui' show PointMode;
-
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 
-import 'fonts.dart';
 import 'iris_motion.dart';
-import 'iris_theme.dart';
 
 class IrisDotCanvas extends StatelessWidget {
   const IrisDotCanvas({super.key, required this.child, this.spacing = 18.0});
@@ -16,56 +12,11 @@ class IrisDotCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(color: SurfaceLevel.page.colorOf(scheme)),
-      child: Stack(
-        fit: StackFit.passthrough,
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: _DotGridPainter(
-                    ink: scheme.irisDotInk,
-                    spacing: spacing,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          child,
-        ],
-      ),
+    return ColoredBox(
+      color: SurfaceLevel.page.colorOf(scheme),
+      child: child,
     );
   }
-}
-
-class _DotGridPainter extends CustomPainter {
-  const _DotGridPainter({required this.ink, required this.spacing});
-
-  final Color ink;
-  final double spacing;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty || spacing <= 0) return;
-    final points = <Offset>[];
-    for (var y = spacing / 2; y < size.height; y += spacing) {
-      for (var x = spacing / 2; x < size.width; x += spacing) {
-        points.add(Offset(x, y));
-      }
-    }
-    if (points.isEmpty) return;
-    final paint = Paint()
-      ..color = ink
-      ..strokeWidth = 1.25
-      ..strokeCap = StrokeCap.round;
-    canvas.drawPoints(PointMode.points, points, paint);
-  }
-
-  @override
-  bool shouldRepaint(_DotGridPainter oldDelegate) =>
-      oldDelegate.ink != ink || oldDelegate.spacing != spacing;
 }
 
 class IrisRollingDigits extends StatelessWidget {
@@ -89,15 +40,13 @@ class IrisRollingDigits extends StatelessWidget {
     final parts = value.split(' ');
     final digits = parts.first.split('');
     final digitStyle =
-        (style ?? AppTextStyle.title2.of(context, emphasized: true))
-            .toJetBrainsMono
-            .toTabular;
+        (style ?? AppTextStyle.title2.of(context, emphasized: true)).toTabular;
     final suffixStyle =
         (unitStyle ??
                 AppTextStyle.caption1
                     .of(context)
                     .copyWith(color: context.colorScheme.onSurfaceVariant))
-            .toJetBrainsMono;
+            .toTabular;
     final motionDuration = context.motionDuration(duration);
     return Semantics(
       label: value,

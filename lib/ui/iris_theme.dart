@@ -2,100 +2,188 @@ import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 extension IrisIconColor on ColorScheme {
-  Color get warningIcon =>
-      brightness == Brightness.dark ? const Color(0xffb56862) : warningFill;
-
   bool get _isDark => brightness == Brightness.dark;
 
-  Color get irisHairline =>
-      _isDark ? const Color(0xff2c313a) : const Color(0xffcfd4dc);
+  Color get warningIcon => irisWarn;
 
-  Color get irisSubtleHairline =>
-      _isDark ? const Color(0xff1e2229) : const Color(0xffe0e4eb);
+  Color get irisCanvas =>
+      _isDark ? const Color(0xFF101513) : const Color(0xFFF6F7F4);
 
-  Color get irisDotInk => _isDark
-      ? const Color(0xfff4f5f7).withValues(alpha: 0.085)
-      : const Color(0xff111214).withValues(alpha: 0.09);
+  Color get irisSurface =>
+      _isDark ? const Color(0xFF171F1B) : const Color(0xFFFFFFFF);
 
-  Color get irisSlate =>
-      _isDark ? const Color(0xff8f9cad) : const Color(0xff4c5a6b);
+  Color get irisSurfaceHover =>
+      _isDark ? const Color(0xFF1D2722) : const Color(0xFFF2F5F1);
+
+  Color get irisSurfaceActive =>
+      _isDark ? const Color(0xFF222E28) : const Color(0xFFEAF0EB);
+
+  Color get irisWell =>
+      _isDark ? const Color(0xFF0C110E) : const Color(0xFFEAEFE9);
+
+  Color get irisSheetModal =>
+      _isDark ? const Color(0xFF19221E) : const Color(0xFFFFFFFF);
+
+  Color get irisDockBg => _isDark
+      ? const Color(0xFF171F1B).withValues(alpha: 0.84)
+      : const Color(0xFFFCFDFB).withValues(alpha: 0.84);
+
+  Color get irisHeaderScrolled => _isDark
+      ? const Color(0xFF101513).withValues(alpha: 0.84)
+      : const Color(0xFFF6F7F4).withValues(alpha: 0.84);
+
+  Color get irisInk1 =>
+      _isDark ? const Color(0xFFECF2EE) : const Color(0xFF18201C);
+
+  Color get irisInk2 =>
+      _isDark ? const Color(0xFFA6B6AD) : const Color(0xFF4A5750);
+
+  Color get irisInk3 =>
+      _isDark ? const Color(0xFF83948A) : const Color(0xFF64726A);
+
+  Color get irisOnAccent =>
+      _isDark ? const Color(0xFF0F1713) : const Color(0xFFF7FAF8);
+
+  Color get irisAccent =>
+      _isDark ? const Color(0xFF7FA790) : const Color(0xFF3A5A4A);
+
+  Color get irisAccentTint => _isDark
+      ? const Color(0xFF7FA790).withValues(alpha: 0.16)
+      : const Color(0xFFE5EEE8);
+
+  Color get irisAccent2 =>
+      _isDark ? const Color(0xFF82A0A8) : const Color(0xFF4B6268);
+
+  Color get irisAccent2Tint => _isDark
+      ? const Color(0xFF82A0A8).withValues(alpha: 0.16)
+      : const Color(0xFFE7EEF0);
+
+  Color get irisWarn =>
+      _isDark ? const Color(0xFFC98B6B) : const Color(0xFF94563A);
+
+  Color get irisWarnTint => _isDark
+      ? const Color(0xFFC98B6B).withValues(alpha: 0.15)
+      : const Color(0xFFF5EAE4);
+
+  Color get irisDanger =>
+      _isDark ? const Color(0xFFD46C6C) : const Color(0xFFA63C3C);
+
+  Color get irisDangerTint => _isDark
+      ? const Color(0xFFD46C6C).withValues(alpha: 0.16)
+      : const Color(0xFFF6E6E6);
+
+  Color get irisLineSurface => _isDark
+      ? const Color(0xFFE2F0E8).withValues(alpha: 0.085)
+      : const Color(0xFF18201C).withValues(alpha: 0.085);
+
+  Color get irisLineHairline => _isDark
+      ? const Color(0xFFE2F0E8).withValues(alpha: 0.07)
+      : const Color(0xFF18201C).withValues(alpha: 0.075);
+
+  Color get irisLineDock => _isDark
+      ? const Color(0xFFE2F0E8).withValues(alpha: 0.11)
+      : const Color(0xFF18201C).withValues(alpha: 0.10);
+
+  Color get irisLineThumb => _isDark
+      ? const Color(0xFFE2F0E8).withValues(alpha: 0.10)
+      : const Color(0xFF18201C).withValues(alpha: 0.07);
+
+  Color get irisHairline => irisLineSurface;
+
+  Color get irisSubtleHairline => irisLineHairline;
+
+  Color get irisDotInk => irisLineHairline;
+
+  Color get irisSlate => irisAccent2;
 
   Color get irisSelectedBg => primary;
 
   Color get irisSelectedFg => onPrimary;
 
   Color get irisSelectedSecondaryFg =>
-      _isDark ? const Color(0xff3b414b) : const Color(0xffcbd1da);
+      _isDark ? const Color(0xFF14221B) : const Color(0xFFDCE6E0);
 
   Color get irisSelectedWarningFg =>
-      _isDark ? const Color(0xff7c2d26) : const Color(0xffe8a8a0);
+      _isDark ? const Color(0xFF261209) : const Color(0xFFFFD6BF);
 
   Color get irisSelectedErrorFg =>
-      _isDark ? const Color(0xff722019) : const Color(0xffffb7ac);
+      _isDark ? const Color(0xFF2A0B0B) : const Color(0xFFFFD0CE);
 }
 
 ColorScheme irisScheme(ColorScheme base) {
   final dark = base.brightness == Brightness.dark;
-  final canvas = Color(dark ? 0xff0b0c0e : 0xfff2f3f5);
-  final card = Color(dark ? 0xff15171a : 0xffffffff);
-  final block = Color(dark ? 0xff1d2024 : 0xffe9ecf0);
-  final raised = Color(dark ? 0xff292d33 : 0xffdde1e8);
-  final ink = Color(dark ? 0xfff4f5f7 : 0xff111214);
-  final secondary = Color(dark ? 0xffb9bec7 : 0xff464c56);
-  final muted = Color(dark ? 0xff9ca3af : 0xff505863);
-  final warning = Color(dark ? 0xffe49b91 : 0xff8c3b35);
-  final failure = Color(dark ? 0xffffb7ac : 0xff722820);
-  final selected = Color(dark ? 0xff32363c : 0xffd9dfe6);
-  final alert = Color(dark ? 0xff382424 : 0xfff7e7e4);
-  final outline = Color(dark ? 0xff919aa5 : 0xff646c76);
+  final canvas = Color(dark ? 0xFF101513 : 0xFFF6F7F4);
+  final surface = Color(dark ? 0xFF171F1B : 0xFFFFFFFF);
+  final well = Color(dark ? 0xFF0C110E : 0xFFEAEFE9);
+  final raised = Color(dark ? 0xFF1E2823 : 0xFFE2E9E1);
+  final low = Color(dark ? 0xFF141A17 : 0xFFF2F5F1);
+  final ink1 = Color(dark ? 0xFFECF2EE : 0xFF18201C);
+  final ink2 = Color(dark ? 0xFFA6B6AD : 0xFF4A5750);
+  final ink3 = Color(dark ? 0xFF83948A : 0xFF64726A);
+  final accent = Color(dark ? 0xFF7FA790 : 0xFF3A5A4A);
+  final onAccent = Color(dark ? 0xFF0F1713 : 0xFFF7FAF8);
+  final accentTint = dark
+      ? const Color(0xFF1F3027)
+      : const Color(0xFFE5EEE8);
+  final accent2 = Color(dark ? 0xFF82A0A8 : 0xFF4B6268);
+  final accent2Tint = dark
+      ? const Color(0xFF1F2D31)
+      : const Color(0xFFE7EEF0);
+  final warn = Color(dark ? 0xFFC98B6B : 0xFF94563A);
+  final danger = Color(dark ? 0xFFD46C6C : 0xFFA63C3C);
+  final dangerTint = dark
+      ? const Color(0xFF331D1D)
+      : const Color(0xFFF6E6E6);
+  final outline = Color(dark ? 0xFF56665D : 0xFF8B9991);
+  final outlineVariant = Color(dark ? 0xFF27332C : 0xFFD7DFD9);
   return ColorScheme(
     brightness: base.brightness,
-    primary: ink,
-    onPrimary: canvas,
-    primaryContainer: selected,
-    onPrimaryContainer: ink,
-    primaryFixed: card,
-    secondary: secondary,
-    secondaryContainer: raised,
-    onSecondaryContainer: ink,
-    tertiary: muted,
-    tertiaryContainer: block,
-    onTertiaryContainer: ink,
-    error: failure,
-    onError: canvas,
-    errorContainer: alert,
-    onErrorContainer: failure,
+    primary: accent,
+    onPrimary: onAccent,
+    primaryContainer: accentTint,
+    onPrimaryContainer: dark ? accent : ink1,
+    primaryFixed: surface,
+    secondary: accent2,
+    secondaryContainer: accent2Tint,
+    onSecondaryContainer: dark ? accent2 : ink1,
+    tertiary: ink3,
+    tertiaryContainer: well,
+    onTertiaryContainer: ink1,
+    error: danger,
+    onError: onAccent,
+    errorContainer: dangerTint,
+    onErrorContainer: danger,
     surface: canvas,
-    onSurface: ink,
-    surfaceBright: dark ? raised : card,
-    surfaceContainerLowest: dark ? canvas : card,
-    surfaceContainerLow: dark ? card : block,
-    surfaceContainer: dark ? card : canvas,
-    surfaceContainerHigh: block,
-    surfaceContainerHighest: raised,
-    onSurfaceVariant: muted,
+    onSurface: ink1,
+    surfaceBright: dark ? raised : surface,
+    surfaceContainerLowest: dark ? well : surface,
+    surfaceContainerLow: low,
+    surfaceContainer: dark ? surface : canvas,
+    surfaceContainerHigh: dark ? raised : well,
+    surfaceContainerHighest: well,
+    onSurfaceVariant: ink2,
     outline: outline,
-    outlineVariant: Color(dark ? 0xff353a43 : 0xffc8cdd6),
+    outlineVariant: outlineVariant,
     shadow: base.shadow,
-    scrim: base.scrim,
-    inverseSurface: ink,
+    scrim: dark ? const Color(0x8F040806) : const Color(0x57121A16),
+    inverseSurface: ink1,
     onInverseSurface: canvas,
-    inversePrimary: canvas,
+    inversePrimary: onAccent,
     glyphFills: GlyphFills(
       (tone) => switch (tone) {
-        GlyphTone.connection => (ink, canvas),
-        GlyphTone.data => (secondary, card),
-        GlyphTone.settings => (muted, canvas),
-        GlyphTone.system => (selected, ink),
+        GlyphTone.connection => (accentTint, accent),
+        GlyphTone.data => (accent2Tint, accent2),
+        GlyphTone.settings => (well, ink2),
+        GlyphTone.system => (well, ink2),
       },
     ),
     statusFills: StatusFills(
-      success: secondary,
-      onSuccess: canvas,
-      warning: warning,
-      onWarning: canvas,
-      error: failure,
-      onError: canvas,
+      success: accent,
+      onSuccess: onAccent,
+      warning: warn,
+      onWarning: onAccent,
+      error: danger,
+      onError: onAccent,
     ),
   ).toPureBlack(base.surface == Colors.black);
 }

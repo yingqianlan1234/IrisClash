@@ -89,12 +89,13 @@ class _HomeShellState extends ConsumerState<_HomeShell> {
     final floating = ref.watch(
       appSettingProvider.select((state) => state.floatingNavigationBar),
     );
+    final canvas = context.colorScheme.irisCanvas;
     Widget bar(bool floating) => _NavigationPadding(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          floating ? 12 : 0,
+          floating ? IrisSpace.pageX : 0,
           0,
-          floating ? 12 : 0,
+          floating ? IrisSpace.pageX : 0,
           floating
               ? IrisBottomBar.marginOf(context)
               : MediaQuery.paddingOf(context).bottom,
@@ -133,6 +134,26 @@ class _HomeShellState extends ConsumerState<_HomeShell> {
                     ),
                   ),
                 ),
+                if (showBar && floating)
+                  PositionedDirectional(
+                    start: 0,
+                    end: 0,
+                    bottom: 0,
+                    height:
+                        IrisBottomBar.insetOf(context) + IrisSpace.dockVeilExtra,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            stops: const [0.32, 1.0],
+                            colors: [canvas, canvas.withValues(alpha: 0)],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 PositionedDirectional(
                   start: 0,
                   end: 0,

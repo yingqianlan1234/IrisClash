@@ -7,22 +7,28 @@ abstract final class IrisMotion {
   static double phaseOpacity(double distance) =>
       (1 - 2 * distance.abs()).clamp(0.0, 1.0);
 
-  static const enter = Cubic(.20, .65, .25, 1);
-  static const reveal = Cubic(.24, .10, .20, 1);
-  static const trace = Cubic(.22, 1, .36, 1);
+  static const springCurve = Cubic(0.22, 1, 0.36, 1);
+  static const fast = Duration(milliseconds: 150);
+  static const mid = Duration(milliseconds: 240);
+  static const dock = Duration(milliseconds: 280);
+  static const slow = Duration(milliseconds: 320);
+
+  static const enter = Cubic(0.22, 1, 0.36, 1);
+  static const reveal = Cubic(0.22, 1, 0.36, 1);
+  static const trace = Cubic(0.22, 1, 0.36, 1);
   static const exit = Cubic(0.4, 0, 0.8, 0.4);
-  static const shift = Cubic(0.35, 0, 0.2, 1);
-  static const expand = Duration(milliseconds: 340);
+  static const shift = Cubic(0.22, 1, 0.36, 1);
+  static const expand = Duration(milliseconds: 320);
   static const leave = Duration(milliseconds: 240);
-  static const feedback = Duration(milliseconds: 200);
-  static const peer = Duration(milliseconds: 300);
+  static const feedback = Duration(milliseconds: 150);
+  static const peer = Duration(milliseconds: 260);
   static const scan = Duration(milliseconds: 640);
-  static const arrival = Duration(milliseconds: 360);
+  static const arrival = Duration(milliseconds: 320);
 
   static const spring = _IrisSpring();
-  static const power = Duration(milliseconds: 360);
+  static const power = Duration(milliseconds: 320);
   static const icon = Duration(milliseconds: 280);
-  static const press = Duration(milliseconds: 80);
+  static const press = Duration(milliseconds: 150);
   static const lift = 6.0;
   static Duration arc(double length) =>
       Duration(milliseconds: (200 + length * .5).clamp(200, 400).round());
