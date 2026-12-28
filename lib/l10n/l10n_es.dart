@@ -5938,4 +5938,103 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get aiWait => '正在处理，请稍候…';
+
+  @override
+  String get searchGlobal => 'Global';
+
+  @override
+  String get searchOverrides => 'Sustituciones globales';
+
+  @override
+  String get searchProfile => 'Solo este perfil';
+
+  @override
+  String get searchPlugin => 'Complemento';
+
+  @override
+  String get searchApp => 'Por aplicación';
+
+  @override
+  String get searchResolve => 'Resolución';
+
+  @override
+  String get searchHosts => 'Asignación de dominios';
+
+  @override
+  String get searchRouting => 'Enrutamiento';
+
+  @override
+  String get searchUpgrade => 'Actualizar';
+
+  @override
+  String get searchVersion => 'Versión';
+
+  @override
+  String get searchNight => 'Noche';
+
+  @override
+  String get searchTroubleshoot => 'Solución de problemas';
+
+  @override
+  String get searchDiagnosis => 'Diagnóstico';
+
+  @override
+  String get searchBypass => 'Omitir';
+
+  @override
+  String get searchRoute => 'Ruta';
+
+  @override
+  String get searchUnavailable => 'No disponible';
+
+  @override
+  String get searchDns => 'Ajustes de DNS';
+
+  @override
+  String get searchRules => 'Añadir reglas';
+
+  @override
+  String get searchKeys => 'Atajos';
+
+  @override
+  String get searchNodes => 'Nodos locales';
+
+  @override
+  String get searchBlacklist => 'Lista negra';
+
+  @override
+  String get searchWhitelist => 'Lista blanca';
+
+  @override
+  String get searchTrust => 'Confianza';
+
+  @override
+  String get searchPhone => 'Enviar del teléfono';
+
+  @override
+  String get searchRequires => 'Requisito';
+
+  @override
+  String get searchAppAccess => 'Control de acceso de aplicaciones';
+
+  @override
+  String get searchCapture => 'Captura HTTP';
+
+  @override
+  String get searchProfileDns => 'DNS del perfil personalizado';
+
+  @override
+  String get searchAgents => 'Agentes de usuario';
+
+  @override
+  String get searchBehavior => 'Comportamiento';
+
+  @override
+  String get searchFormat => 'Formato';
+
+  @override
+  String get searchPath => 'Ruta';
+
+  @override
+  String get searchSelect => 'Selecciona un elemento';
 }

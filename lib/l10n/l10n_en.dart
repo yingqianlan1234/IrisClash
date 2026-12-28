@@ -5884,4 +5884,103 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiWait => '正在处理，请稍候…';
+
+  @override
+  String get searchGlobal => 'Global';
+
+  @override
+  String get searchOverrides => 'Global overrides';
+
+  @override
+  String get searchProfile => 'This profile only';
+
+  @override
+  String get searchPlugin => 'Plugin';
+
+  @override
+  String get searchApp => 'Per app';
+
+  @override
+  String get searchResolve => 'Resolution';
+
+  @override
+  String get searchHosts => 'Domain mapping';
+
+  @override
+  String get searchRouting => 'Routing';
+
+  @override
+  String get searchUpgrade => 'Upgrade';
+
+  @override
+  String get searchVersion => 'Version';
+
+  @override
+  String get searchNight => 'Night';
+
+  @override
+  String get searchTroubleshoot => 'Troubleshooting';
+
+  @override
+  String get searchDiagnosis => 'Diagnostics';
+
+  @override
+  String get searchBypass => 'Bypass';
+
+  @override
+  String get searchRoute => 'Route';
+
+  @override
+  String get searchUnavailable => 'Unavailable';
+
+  @override
+  String get searchDns => 'DNS settings';
+
+  @override
+  String get searchRules => 'Add rules';
+
+  @override
+  String get searchKeys => 'Hotkeys';
+
+  @override
+  String get searchNodes => 'Local nodes';
+
+  @override
+  String get searchBlacklist => 'Blacklist';
+
+  @override
+  String get searchWhitelist => 'Whitelist';
+
+  @override
+  String get searchTrust => 'Trust';
+
+  @override
+  String get searchPhone => 'Send from phone';
+
+  @override
+  String get searchRequires => 'Required';
+
+  @override
+  String get searchAppAccess => 'App access control';
+
+  @override
+  String get searchCapture => 'HTTP capture';
+
+  @override
+  String get searchProfileDns => 'Custom profile DNS';
+
+  @override
+  String get searchAgents => 'User agents';
+
+  @override
+  String get searchBehavior => 'Behavior';
+
+  @override
+  String get searchFormat => 'Format';
+
+  @override
+  String get searchPath => 'Path';
+
+  @override
+  String get searchSelect => 'Select an item';
 }

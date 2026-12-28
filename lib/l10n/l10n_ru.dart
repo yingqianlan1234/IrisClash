@@ -5888,4 +5888,103 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get aiWait => '正在处理，请稍候…';
+
+  @override
+  String get searchGlobal => 'Глобальные';
+
+  @override
+  String get searchOverrides => 'Глобальные замены';
+
+  @override
+  String get searchProfile => 'Только этот профиль';
+
+  @override
+  String get searchPlugin => 'Плагин';
+
+  @override
+  String get searchApp => 'По приложениям';
+
+  @override
+  String get searchResolve => 'Разрешение имён';
+
+  @override
+  String get searchHosts => 'Сопоставление доменов';
+
+  @override
+  String get searchRouting => 'Маршрутизация';
+
+  @override
+  String get searchUpgrade => 'Обновление';
+
+  @override
+  String get searchVersion => 'Версия';
+
+  @override
+  String get searchNight => 'Ночь';
+
+  @override
+  String get searchTroubleshoot => 'Устранение неполадок';
+
+  @override
+  String get searchDiagnosis => 'Диагностика';
+
+  @override
+  String get searchBypass => 'Обход';
+
+  @override
+  String get searchRoute => 'Маршрут';
+
+  @override
+  String get searchUnavailable => 'Недоступно';
+
+  @override
+  String get searchDns => 'Настройки DNS';
+
+  @override
+  String get searchRules => 'Добавление правил';
+
+  @override
+  String get searchKeys => 'Горячие клавиши';
+
+  @override
+  String get searchNodes => 'Локальные узлы';
+
+  @override
+  String get searchBlacklist => 'Чёрный список';
+
+  @override
+  String get searchWhitelist => 'Белый список';
+
+  @override
+  String get searchTrust => 'Доверие';
+
+  @override
+  String get searchPhone => 'Отправить с телефона';
+
+  @override
+  String get searchRequires => 'Требуется';
+
+  @override
+  String get searchAppAccess => 'Контроль доступа приложений';
+
+  @override
+  String get searchCapture => 'Перехват HTTP';
+
+  @override
+  String get searchProfileDns => 'DNS своего профиля';
+
+  @override
+  String get searchAgents => 'Список User-Agent';
+
+  @override
+  String get searchBehavior => 'Поведение';
+
+  @override
+  String get searchFormat => 'Формат';
+
+  @override
+  String get searchPath => 'Путь';
+
+  @override
+  String get searchSelect => 'Выберите элемент';
 }

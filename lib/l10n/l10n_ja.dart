@@ -5633,4 +5633,103 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get aiWait => '正在处理，请稍候…';
+
+  @override
+  String get searchGlobal => '全体';
+
+  @override
+  String get searchOverrides => '全体の上書き';
+
+  @override
+  String get searchProfile => 'この構成のみ';
+
+  @override
+  String get searchPlugin => 'プラグイン';
+
+  @override
+  String get searchApp => 'アプリ別';
+
+  @override
+  String get searchResolve => '名前解決';
+
+  @override
+  String get searchHosts => 'ドメインマッピング';
+
+  @override
+  String get searchRouting => '振り分け';
+
+  @override
+  String get searchUpgrade => 'アップグレード';
+
+  @override
+  String get searchVersion => 'バージョン';
+
+  @override
+  String get searchNight => '夜間';
+
+  @override
+  String get searchTroubleshoot => 'トラブルシューティング';
+
+  @override
+  String get searchDiagnosis => '診断';
+
+  @override
+  String get searchBypass => 'バイパス';
+
+  @override
+  String get searchRoute => '経路';
+
+  @override
+  String get searchUnavailable => '利用不可';
+
+  @override
+  String get searchDns => 'DNS 設定';
+
+  @override
+  String get searchRules => 'ルール追加';
+
+  @override
+  String get searchKeys => 'ホットキー';
+
+  @override
+  String get searchNodes => 'ローカルノード';
+
+  @override
+  String get searchBlacklist => 'ブラックリスト';
+
+  @override
+  String get searchWhitelist => 'ホワイトリスト';
+
+  @override
+  String get searchTrust => '信頼';
+
+  @override
+  String get searchPhone => 'スマホから送信';
+
+  @override
+  String get searchRequires => '必要な設定';
+
+  @override
+  String get searchAppAccess => 'アプリのアクセス制御';
+
+  @override
+  String get searchCapture => 'HTTP キャプチャ';
+
+  @override
+  String get searchProfileDns => 'カスタム構成 DNS';
+
+  @override
+  String get searchAgents => 'ユーザーエージェント一覧';
+
+  @override
+  String get searchBehavior => '動作';
+
+  @override
+  String get searchFormat => '形式';
+
+  @override
+  String get searchPath => 'パス';
+
+  @override
+  String get searchSelect => '項目を選択';
 }

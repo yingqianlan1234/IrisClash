@@ -5584,4 +5584,103 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aiWait => '正在处理，请稍候…';
+
+  @override
+  String get searchGlobal => '全局';
+
+  @override
+  String get searchOverrides => '全局覆写';
+
+  @override
+  String get searchProfile => '仅此配置';
+
+  @override
+  String get searchPlugin => '插件';
+
+  @override
+  String get searchApp => '分应用';
+
+  @override
+  String get searchResolve => '解析';
+
+  @override
+  String get searchHosts => '域名映射';
+
+  @override
+  String get searchRouting => '分流';
+
+  @override
+  String get searchUpgrade => '升级';
+
+  @override
+  String get searchVersion => '版本';
+
+  @override
+  String get searchNight => '夜间';
+
+  @override
+  String get searchTroubleshoot => '排错';
+
+  @override
+  String get searchDiagnosis => '诊断';
+
+  @override
+  String get searchBypass => '绕过';
+
+  @override
+  String get searchRoute => '路由';
+
+  @override
+  String get searchUnavailable => '不可用';
+
+  @override
+  String get searchDns => 'DNS 设置';
+
+  @override
+  String get searchRules => '追加规则';
+
+  @override
+  String get searchKeys => '热键';
+
+  @override
+  String get searchNodes => '本地节点';
+
+  @override
+  String get searchBlacklist => '黑名单';
+
+  @override
+  String get searchWhitelist => '白名单';
+
+  @override
+  String get searchTrust => '信任';
+
+  @override
+  String get searchPhone => '手机发送';
+
+  @override
+  String get searchRequires => '前置条件';
+
+  @override
+  String get searchAppAccess => '应用访问控制';
+
+  @override
+  String get searchCapture => 'HTTP 抓包';
+
+  @override
+  String get searchProfileDns => '自定义配置 DNS';
+
+  @override
+  String get searchAgents => '用户代理列表';
+
+  @override
+  String get searchBehavior => '行为';
+
+  @override
+  String get searchFormat => '格式';
+
+  @override
+  String get searchPath => '路径';
+
+  @override
+  String get searchSelect => '请选择对象';
 }

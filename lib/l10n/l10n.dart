@@ -10409,6 +10409,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'正在处理，请稍候…'**
   String get aiWait;
+
+  /// No description provided for @searchGlobal.
+  ///
+  /// In en, this message translates to:
+  /// **'Global'**
+  String get searchGlobal;
+
+  /// No description provided for @searchOverrides.
+  ///
+  /// In en, this message translates to:
+  /// **'Global overrides'**
+  String get searchOverrides;
+
+  /// No description provided for @searchProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile only'**
+  String get searchProfile;
+
+  /// No description provided for @searchPlugin.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugin'**
+  String get searchPlugin;
+
+  /// No description provided for @searchApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Per app'**
+  String get searchApp;
+
+  /// No description provided for @searchResolve.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution'**
+  String get searchResolve;
+
+  /// No description provided for @searchHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain mapping'**
+  String get searchHosts;
+
+  /// No description provided for @searchRouting.
+  ///
+  /// In en, this message translates to:
+  /// **'Routing'**
+  String get searchRouting;
+
+  /// No description provided for @searchUpgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade'**
+  String get searchUpgrade;
+
+  /// No description provided for @searchVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get searchVersion;
+
+  /// No description provided for @searchNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get searchNight;
+
+  /// No description provided for @searchTroubleshoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Troubleshooting'**
+  String get searchTroubleshoot;
+
+  /// No description provided for @searchDiagnosis.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics'**
+  String get searchDiagnosis;
+
+  /// No description provided for @searchBypass.
+  ///
+  /// In en, this message translates to:
+  /// **'Bypass'**
+  String get searchBypass;
+
+  /// No description provided for @searchRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Route'**
+  String get searchRoute;
+
+  /// No description provided for @searchUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get searchUnavailable;
+
+  /// No description provided for @searchDns.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS settings'**
+  String get searchDns;
+
+  /// No description provided for @searchRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Add rules'**
+  String get searchRules;
+
+  /// No description provided for @searchKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Hotkeys'**
+  String get searchKeys;
+
+  /// No description provided for @searchNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Local nodes'**
+  String get searchNodes;
+
+  /// No description provided for @searchBlacklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Blacklist'**
+  String get searchBlacklist;
+
+  /// No description provided for @searchWhitelist.
+  ///
+  /// In en, this message translates to:
+  /// **'Whitelist'**
+  String get searchWhitelist;
+
+  /// No description provided for @searchTrust.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust'**
+  String get searchTrust;
+
+  /// No description provided for @searchPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Send from phone'**
+  String get searchPhone;
+
+  /// No description provided for @searchRequires.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get searchRequires;
+
+  /// No description provided for @searchAppAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'App access control'**
+  String get searchAppAccess;
+
+  /// No description provided for @searchCapture.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTP capture'**
+  String get searchCapture;
+
+  /// No description provided for @searchProfileDns.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom profile DNS'**
+  String get searchProfileDns;
+
+  /// No description provided for @searchAgents.
+  ///
+  /// In en, this message translates to:
+  /// **'User agents'**
+  String get searchAgents;
+
+  /// No description provided for @searchBehavior.
+  ///
+  /// In en, this message translates to:
+  /// **'Behavior'**
+  String get searchBehavior;
+
+  /// No description provided for @searchFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get searchFormat;
+
+  /// No description provided for @searchPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Path'**
+  String get searchPath;
+
+  /// No description provided for @searchSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an item'**
+  String get searchSelect;
 }
 
 class _AppLocalizationsDelegate

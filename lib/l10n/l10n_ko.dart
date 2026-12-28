@@ -5720,4 +5720,103 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get aiWait => '正在处理，请稍候…';
+
+  @override
+  String get searchGlobal => '전체';
+
+  @override
+  String get searchOverrides => '전역 재정의';
+
+  @override
+  String get searchProfile => '이 프로필만';
+
+  @override
+  String get searchPlugin => '플러그인';
+
+  @override
+  String get searchApp => '앱별';
+
+  @override
+  String get searchResolve => '이름 확인';
+
+  @override
+  String get searchHosts => '도메인 매핑';
+
+  @override
+  String get searchRouting => '트래픽 분기';
+
+  @override
+  String get searchUpgrade => '업그레이드';
+
+  @override
+  String get searchVersion => '버전';
+
+  @override
+  String get searchNight => '야간';
+
+  @override
+  String get searchTroubleshoot => '문제 해결';
+
+  @override
+  String get searchDiagnosis => '진단';
+
+  @override
+  String get searchBypass => '우회';
+
+  @override
+  String get searchRoute => '경로';
+
+  @override
+  String get searchUnavailable => '사용 불가';
+
+  @override
+  String get searchDns => 'DNS 설정';
+
+  @override
+  String get searchRules => '규칙 추가';
+
+  @override
+  String get searchKeys => '단축키';
+
+  @override
+  String get searchNodes => '로컬 노드';
+
+  @override
+  String get searchBlacklist => '차단 목록';
+
+  @override
+  String get searchWhitelist => '허용 목록';
+
+  @override
+  String get searchTrust => '신뢰';
+
+  @override
+  String get searchPhone => '휴대폰에서 보내기';
+
+  @override
+  String get searchRequires => '필수 조건';
+
+  @override
+  String get searchAppAccess => '앱 접근 제어';
+
+  @override
+  String get searchCapture => 'HTTP 캡처';
+
+  @override
+  String get searchProfileDns => '사용자 지정 프로필 DNS';
+
+  @override
+  String get searchAgents => '사용자 에이전트 목록';
+
+  @override
+  String get searchBehavior => '동작';
+
+  @override
+  String get searchFormat => '형식';
+
+  @override
+  String get searchPath => '경로';
+
+  @override
+  String get searchSelect => '항목 선택';
 }
