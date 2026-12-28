@@ -440,11 +440,15 @@ void main() {
         .update((s) => s.copyWith(developerMode: true));
     await show(tester, const ToolsView());
     final l = currentAppLocalizations;
-    void checkTones(Map<Glyph, GlyphTone> expected) {
+    void checkBadges(Map<Glyph, GlyphTone> expected) {
       final badges = tester.widgetList<GlyphBadge>(find.byType(GlyphBadge));
       for (final MapEntry(key: glyph, value: tone) in expected.entries) {
         expect(badges.singleWhere((badge) => badge.glyph == glyph).tone, tone);
       }
+    }
+
+    void checkTones(Map<Glyph, GlyphTone> expected) {
+      checkBadges(expected);
       expect(expected.values.toSet().length, greaterThanOrEqualTo(2));
     }
 
@@ -462,10 +466,8 @@ void main() {
     });
     await closeTask(tester);
     await openTask(tester, l.taskPrivacy);
-    checkTones({
-      AppGlyphs.backupRestore: GlyphTone.data,
-      AppGlyphs.eye: GlyphTone.settings,
-    });
+    checkBadges({AppGlyphs.backupRestore: GlyphTone.data});
+    expect(find.byGlyph(AppGlyphs.eye), findsNothing);
     await closeTask(tester);
     await openTask(tester, l.taskProfiles);
     checkTones({
@@ -478,25 +480,36 @@ void main() {
       AppGlyphs.language: GlyphTone.settings,
       AppGlyphs.clock: GlyphTone.system,
     });
-    expectVariedGlyphSections([system.isDesktop ? 6 : 5]);
-    expectVariedGlyphSections([5], hidden: {AppGlyphs.keyboard});
-    await closeTask(tester);
-    await openTask(tester, l.taskLogs);
-    checkTones({
-      AppGlyphs.logs: GlyphTone.system,
-      AppGlyphs.signal: GlyphTone.connection,
-      AppGlyphs.cpu: GlyphTone.settings,
-    });
-    expectVariedGlyphSections([5]);
-    for (final hidden in [AppGlyphs.logs, AppGlyphs.requests]) {
-      expectVariedGlyphSections([4], hidden: {hidden});
-    }
+    checkBadges({AppGlyphs.cpu: GlyphTone.settings});
+    final count = system.isDesktop ? 7 : 6;
+    expectVariedGlyphSections([count]);
+    expectVariedGlyphSections([6], hidden: {AppGlyphs.keyboard});
+    expectVariedGlyphSections([count - 1], hidden: {AppGlyphs.cpu});
     container
         .read(appSettingProvider.notifier)
         .update((s) => s.copyWith(developerMode: false));
     await tester.pumpAndSettle();
-    expectVariedGlyphSections([4]);
+    expectVariedGlyphSections([count - 1]);
+    expectVariedGlyphSections([5], hidden: {AppGlyphs.keyboard});
     expect(find.byGlyph(AppGlyphs.cpu), findsNothing);
+    await closeTask(tester);
+    await tester.tap(find.byGlyph(AppGlyphs.search).first);
+    await tester.pumpAndSettle();
+    for (final (label, glyph, tone) in [
+      (l.httpCapture, AppGlyphs.eye, GlyphTone.settings),
+      (l.logs, AppGlyphs.logs, GlyphTone.system),
+      (l.serviceStatus, AppGlyphs.signal, GlyphTone.connection),
+      (l.memoryInfo, AppGlyphs.memory, GlyphTone.connection),
+      (l.dnsQueries, AppGlyphs.connections, GlyphTone.connection),
+    ]) {
+      await tester.enterText(find.byType(EditableText), label);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListRow, label).hitTestable(), findsOneWidget);
+      checkBadges({glyph: tone});
+      if (label != l.logs) {
+        expect(find.byGlyph(AppGlyphs.logs), findsNothing);
+      }
+    }
     expect(glyphToneOf(AppGlyphs.appsList), GlyphTone.connection);
   });
 

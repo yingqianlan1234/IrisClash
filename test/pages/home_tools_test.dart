@@ -292,15 +292,18 @@ void main() {
       );
       await tester.pump();
 
-      final diagnostics = find.text('Logs and diagnostics');
+      final diagnostics = find.text('Logs and troubleshooting');
       await tester.ensureVisible(diagnostics);
       await tester.pumpAndSettle();
       await tester.tap(diagnostics);
       await tester.pumpAndSettle();
-      final logItem = find.text('Logcat');
-      await tester.ensureVisible(logItem);
-      await tester.pump();
-      await tester.tap(logItem);
+      expect(container.read(appSettingProvider).openLogs, isFalse);
+      await tester.tap(
+        find.descendant(
+          of: find.widgetWithText(ConfigToggleItem, 'Logcat'),
+          matching: find.byType(Switch),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(container.read(appSettingProvider).openLogs, isTrue);
