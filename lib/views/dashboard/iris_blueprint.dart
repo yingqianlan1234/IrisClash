@@ -166,7 +166,7 @@ class IrisHandle extends StatelessWidget {
   void menu(BuildContext context) {
     select();
     final s = context.appLocalizations;
-    showIrisBottomSheet<void>(
+    IrisBottomSheet.show<void>(
       context: context,
       title: slot.module.label(context),
       closeLabel: s.done,
@@ -261,7 +261,6 @@ class IrisHandle extends StatelessWidget {
                                             '${slot.tier.height.toInt()}',
                                             style: AppTextStyle.caption2
                                                 .of(context)
-                                                .toJetBrainsMono
                                                 .toTabular,
                                           ),
                                         ],

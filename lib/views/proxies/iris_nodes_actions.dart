@@ -28,7 +28,7 @@ class _PanelActionRow extends StatelessWidget {
             autofocus: true,
             autocorrect: false,
             hintText: strings.search,
-            fill: NodeInk(context).paper,
+            fill: NodeInk(context).well,
             onChanged: onQueryChanged,
           ),
         ),
@@ -171,10 +171,11 @@ class _RoleContextState extends ConsumerState<_RoleContextBar> {
     };
     return DecoratedBox(
       decoration: ShapeDecoration(
-        color: SurfaceLevel.card.colorOf(scheme),
-        shape: AppShape.xs.copyWith(
-          side: BorderSide(color: scheme.irisSubtleHairline, width: 1),
+        color: scheme.irisSurface,
+        shape: IrisRadius.sheetShape(
+          side: BorderSide(color: scheme.irisLineSurface, width: 1),
         ),
+        shadows: IrisShadows.surface(scheme.brightness),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
@@ -215,8 +216,8 @@ class _RoleContextState extends ConsumerState<_RoleContextBar> {
                           ipInfo.ip,
                           style: AppTextStyle.caption1
                               .of(context, emphasized: true)
-                              .toJetBrainsMono
-                              .copyWith(color: scheme.onSurface),
+                              .toTabular
+                              .copyWith(color: scheme.irisInk1),
                         ),
                         if (org != null)
                           Text(

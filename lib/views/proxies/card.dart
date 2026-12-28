@@ -499,7 +499,6 @@ class _DelayTextState extends ConsumerState<_DelayText> {
                               emphasized: context.colorScheme
                                   .isFastOrErrorDelay(delay),
                             )
-                            .toJetBrainsMono
                             .toTabular
                             .copyWith(
                               overflow: TextOverflow.ellipsis,

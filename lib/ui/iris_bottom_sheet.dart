@@ -10,16 +10,12 @@ Future<T?> showIrisBottomSheet<T>({
   required String title,
   required WidgetBuilder builder,
   String? closeLabel,
-}) {
-  return showSheet<T>(
-    context: context,
-    builder: (sheetContext) => IrisBottomSheet(
-      title: title,
-      closeLabel: closeLabel,
-      child: builder(sheetContext),
-    ),
-  );
-}
+}) => IrisBottomSheet.show<T>(
+  context: context,
+  title: title,
+  builder: builder,
+  closeLabel: closeLabel,
+);
 
 class IrisBottomSheet extends StatelessWidget {
   const IrisBottomSheet({
@@ -28,6 +24,22 @@ class IrisBottomSheet extends StatelessWidget {
     required this.child,
     this.closeLabel,
   });
+
+  static Future<T?> show<T>({
+    required BuildContext context,
+    required String title,
+    required WidgetBuilder builder,
+    String? closeLabel,
+  }) {
+    return showSheet<T>(
+      context: context,
+      builder: (sheetContext) => IrisBottomSheet(
+        title: title,
+        closeLabel: closeLabel,
+        child: builder(sheetContext),
+      ),
+    );
+  }
 
   final String title;
   final Widget child;

@@ -52,14 +52,18 @@ class IrisCalibrationPanel extends StatelessWidget {
               height: 40,
               alignment: Alignment.center,
               decoration: ShapeDecoration(
-                shape: AppShape.sm,
-                color: active ? scheme.primaryContainer : null,
+                shape: IrisRadius.thumbShape(),
+                color: active ? scheme.irisAccentTint : null,
               ),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   title,
-                  style: AppTextStyle.footnote.of(context, emphasized: true),
+                  style: IrisTypography.sm(
+                    context,
+                    emphasized: true,
+                    color: active ? scheme.irisAccent : scheme.irisInk2,
+                  ),
                 ),
               ),
             ),
@@ -67,19 +71,15 @@ class IrisCalibrationPanel extends StatelessWidget {
         );
     return DecoratedBox(
       decoration: ShapeDecoration(
-        shape: AppShape.sm,
-        color: SurfaceLevel.card.colorOf(scheme),
-        shadows: [
-          BoxShadow(
-            color: scheme.onSurface.withValues(alpha: .12),
-            blurRadius: 16,
-            offset: const Offset(0, -3),
-          ),
-        ],
+        shape: IrisRadius.sheetShape(
+          side: BorderSide(color: scheme.irisLineSurface, width: 1),
+        ),
+        color: scheme.irisSurface,
+        shadows: IrisShadows.surface(scheme.brightness),
       ),
       child: AnimatedContainer(
-        duration: context.motionDuration(const Duration(milliseconds: 360)),
-        curve: const Cubic(.22, .8, .23, 1),
+        duration: context.motionDuration(IrisMotion.slow),
+        curve: IrisMotion.springCurve,
         height: height,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         child: Column(
@@ -179,7 +179,7 @@ class IrisComposition extends StatelessWidget {
             builder: (_, point, _) => FittedBox(
               fit: BoxFit.scaleDown,
               child: DefaultTextStyle(
-                style: style.toJetBrainsMono.toTabular,
+                style: style.toTabular,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   textDirection: TextDirection.ltr,
@@ -321,7 +321,7 @@ class _GlobeControlsState extends State<_GlobeControls> {
                     alignment: Alignment.centerRight,
                     child: Text(
                       '${(fog * 100).round()}%',
-                      style: style.toJetBrainsMono.toTabular,
+                      style: style.toTabular,
                     ),
                   ),
                 ),
@@ -337,36 +337,30 @@ class _GlobeControlsState extends State<_GlobeControls> {
     final scheme = context.colorScheme;
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 3),
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(IrisSpace.segTrackPadding),
       decoration: ShapeDecoration(
-        shape: AppShape.sm,
-        color: scheme.surfaceContainerHigh,
+        shape: IrisRadius.trackShape(
+          side: BorderSide(color: scheme.irisLineHairline, width: 1),
+        ),
+        color: scheme.irisWell,
       ),
       child: Stack(
         fit: StackFit.expand,
         children: [
           AnimatedAlign(
-            duration: context.motionDuration(const Duration(milliseconds: 310)),
-            curve: const Cubic(.22, .8, .23, 1),
+            duration: context.motionDuration(IrisMotion.mid),
+            curve: IrisMotion.springCurve,
             alignment: Alignment(density - 2.0, 0),
             child: FractionallySizedBox(
               widthFactor: 1 / 3,
               heightFactor: 1,
               child: DecoratedBox(
                 decoration: ShapeDecoration(
-                  shape: AppShape.sm,
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xff39605c), Color(0xff264945)],
+                  shape: IrisRadius.thumbShape(
+                    side: BorderSide(color: scheme.irisLineThumb, width: 1),
                   ),
-                  shadows: const [
-                    BoxShadow(
-                      color: Color(0x26183b36),
-                      offset: Offset(0, 2),
-                      blurRadius: 4,
-                    ),
-                  ],
+                  color: scheme.irisSurface,
+                  shadows: IrisShadows.thumb(scheme.brightness),
                 ),
               ),
             ),
@@ -387,10 +381,10 @@ class _GlobeControlsState extends State<_GlobeControls> {
                           fit: BoxFit.scaleDown,
                           child: Text(
                             '${densityOption.count}',
-                            style: style.toJetBrainsMono.toTabular.copyWith(
+                            style: style.toTabular.copyWith(
                               color: density == i + 1
-                                  ? const Color(0xffffffff)
-                                  : scheme.onSurfaceVariant,
+                                  ? scheme.irisInk1
+                                  : scheme.irisInk2,
                             ),
                           ),
                         ),

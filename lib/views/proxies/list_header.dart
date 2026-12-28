@@ -268,7 +268,6 @@ class _SelectedProxyName extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
               style: AppTextStyle.caption1
                   .of(context, emphasized: scheme.isFastOrErrorDelay(delay))
-                  .toJetBrainsMono
                   .toTabular
                   .copyWith(
                     color:

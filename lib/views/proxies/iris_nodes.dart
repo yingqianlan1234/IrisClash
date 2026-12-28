@@ -673,66 +673,73 @@ class _Filters extends ConsumerWidget {
         key: const ValueKey('node-filters'),
         onTap: () => showNestedSheet<void>(
           context,
-          builder: (_) => Scaffold(
+          builder: (_) => IrisBottomSheet(
             title: s.nodeFilters,
-            body: Consumer(
+            closeLabel: s.done,
+            child: Consumer(
               builder: (context, ref, _) {
                 final state = ref.watch(proxiesStyleSettingProvider);
                 final notifier = ref.read(proxiesStyleSettingProvider.notifier);
+                final scheme = context.colorScheme;
                 Widget choice(String label, bool selected, VoidCallback tap) =>
-                    Semantics(
+                    IrisListRow(
+                      title: Text(label),
                       selected: selected,
-                      button: true,
-                      child: PressRegion(
-                        onTap: tap,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 52),
-                          child: Row(
-                            children: [
-                              Expanded(child: Text(label)),
-                              if (selected) const GlyphIcon(AppGlyphs.check),
-                            ],
-                          ),
-                        ),
-                      ),
+                      trailing: selected
+                          ? GlyphIcon(
+                              AppGlyphs.check,
+                              size: 16,
+                              color: scheme.irisAccent,
+                            )
+                          : null,
+                      onTap: tap,
                     );
-                return ListView(
-                  padding: context.listInsets.page().copyWith(
-                    top: context.contentTopPadding,
+                return SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      IrisSectionHeader(s.sortMembers, isFirst: true),
+                      IrisGlazedSheet(
+                        indentedDividers: false,
+                        children: [
+                          for (final type in ProxiesSortType.values)
+                            choice(
+                              _sortLabel(context, type),
+                              state.sortType == type,
+                              () => notifier.update(
+                                (v) => v.copyWith(sortType: type),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      IrisGlazedSheet(
+                        indentedDividers: false,
+                        children: [
+                          choice(
+                            s.hideTimeoutProxies,
+                            state.hideTimeoutProxies,
+                            () => notifier.update(
+                              (v) => v.copyWith(
+                                hideTimeoutProxies: !v.hideTimeoutProxies,
+                              ),
+                            ),
+                          ),
+                          choice(
+                            s.reset,
+                            false,
+                            () => notifier.update(
+                              (v) => v.copyWith(
+                                sortType: ProxiesSortType.none,
+                                hideTimeoutProxies: false,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  children: [
-                    Text(
-                      s.sortMembers,
-                      style: AppTextStyle.headline.of(context),
-                    ),
-                    for (final type in ProxiesSortType.values)
-                      choice(
-                        _sortLabel(context, type),
-                        state.sortType == type,
-                        () =>
-                            notifier.update((v) => v.copyWith(sortType: type)),
-                      ),
-                    const SizedBox(height: 12),
-                    choice(
-                      s.hideTimeoutProxies,
-                      state.hideTimeoutProxies,
-                      () => notifier.update(
-                        (v) => v.copyWith(
-                          hideTimeoutProxies: !v.hideTimeoutProxies,
-                        ),
-                      ),
-                    ),
-                    choice(
-                      s.reset,
-                      false,
-                      () => notifier.update(
-                        (v) => v.copyWith(
-                          sortType: ProxiesSortType.none,
-                          hideTimeoutProxies: false,
-                        ),
-                      ),
-                    ),
-                  ],
                 );
               },
             ),

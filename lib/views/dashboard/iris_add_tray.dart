@@ -53,63 +53,59 @@ class IrisBadge extends StatelessWidget {
   final IrisTier? tier;
   final IrisModule module;
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.all(4),
-    padding: const EdgeInsets.all(10),
-    alignment: Alignment.center,
-    decoration: ShapeDecoration(
-      shape: AppShape.sm.copyWith(
-        side: BorderSide(width: 1.5, color: context.colorScheme.onSurface),
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    return Container(
+      margin: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(10),
+      alignment: Alignment.center,
+      decoration: ShapeDecoration(
+        shape: IrisRadius.sheetShape(
+          side: BorderSide(width: 1, color: scheme.irisLineSurface),
+        ),
+        color: scheme.irisSurface,
+        shadows: preview ? null : IrisShadows.surface(scheme.brightness),
       ),
-      color: context.colorScheme.surface,
-      shadows: preview
-          ? null
-          : const [
-              BoxShadow(
-                color: Color(0x20163935),
-                offset: Offset(0, 6),
-                blurRadius: 16,
-              ),
-            ],
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (preview)
-          Flexible(
-            child: FractionallySizedBox(
-              heightFactor: 1,
-              child: Center(
-                child: Container(
-                  width: module.columns * 62,
-                  height: module.initial.height * .55,
-                  decoration: ShapeDecoration(
-                    shape: AppShape.sm.copyWith(
-                      side: BorderSide(color: context.colorScheme.outline),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (preview)
+            Flexible(
+              child: FractionallySizedBox(
+                heightFactor: 1,
+                child: Center(
+                  child: Container(
+                    width: module.columns * 62,
+                    height: module.initial.height * .55,
+                    decoration: ShapeDecoration(
+                      color: scheme.irisWell,
+                      shape: IrisRadius.thumbShape(
+                        side: BorderSide(color: scheme.irisLineHairline),
+                      ),
                     ),
+                    alignment: Alignment.center,
+                    child: Text(switch (module.initial) {
+                      IrisTier.small => 'S',
+                      IrisTier.medium => 'M',
+                      IrisTier.large => 'L',
+                    }, style: AppTextStyle.caption1.of(context)),
                   ),
-                  alignment: Alignment.center,
-                  child: Text(switch (module.initial) {
-                    IrisTier.small => 'S',
-                    IrisTier.medium => 'M',
-                    IrisTier.large => 'L',
-                  }, style: AppTextStyle.caption1.of(context)),
                 ),
               ),
             ),
-          ),
-        Flexible(
-          flex: 2,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              '${(tier ?? module.initial).height.toInt()} dp\n${module.label(context)}',
-              style: AppTextStyle.footnote.of(context, emphasized: true),
+          Flexible(
+            flex: 2,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${(tier ?? module.initial).height.toInt()} dp\n${module.label(context)}',
+                style: AppTextStyle.footnote.of(context, emphasized: true),
+              ),
             ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
