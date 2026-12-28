@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -9,29 +11,51 @@ import 'package:fl_clash/views/access.dart';
 import 'package:fl_clash/views/backup_and_restore.dart';
 import 'package:fl_clash/views/config/general.dart';
 import 'package:fl_clash/widgets/widgets.dart';
-import 'package:flutter/foundation.dart' show TargetPlatform;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'config/dns.dart';
+import 'config/filters.dart';
+import 'config/icon_sets.dart';
 import 'config/iris_config_canvas.dart';
 import 'config/mitm.dart';
 import 'config/mitm_modules.dart';
 import 'config/network.dart';
+import 'config/ntp.dart';
 import 'config/on_demand.dart';
+import 'config/providers.dart';
+import 'config/sniffer.dart';
 import 'config/tailscale.dart';
+import 'config/tun.dart';
+import 'config/user_agents.dart';
 import 'connection/assistant.dart';
 import 'connection/http_capture.dart';
 import 'dashboard/widgets/outbound_mode.dart';
 import 'developer.dart';
 import 'diagnostics.dart';
 import 'disclaimer.dart';
+import 'hotkey.dart';
+import 'profiles/custom/custom.dart';
+import 'profiles/custom/custom_proxies.dart';
+import 'profiles/custom/dialers.dart';
+import 'profiles/custom/providers.dart';
+import 'profiles/custom/rules.dart';
+import 'profiles/edit.dart';
+import 'profiles/extend/extend.dart';
+import 'profiles/profiles.dart';
 import 'rule_management.dart';
+import 'settings_location.dart';
+import 'settings_targets.dart';
 import 'theme.dart';
 
+part 'settings_search.dart';
+
 class ToolsView extends ConsumerStatefulWidget {
-  const ToolsView({super.key, this.platform});
+  const ToolsView({super.key, this.platform, this.locateOnly = false});
   final TargetPlatform? platform;
+  final bool locateOnly;
 
   @override
   ConsumerState<ToolsView> createState() => _ToolViewState();
@@ -40,6 +64,7 @@ class ToolsView extends ConsumerStatefulWidget {
 class _ToolViewState extends ConsumerState<ToolsView> {
   late final ScrollController _controller;
   String _query = '';
+  double _homeOffset = 0;
   final _boundary = FocusNode();
   bool _warned = false;
   bool _expanded = false;
@@ -75,6 +100,15 @@ class _ToolViewState extends ConsumerState<ToolsView> {
   void initState() {
     super.initState();
     _controller = sheetScrollController(context);
+    final request = SettingsLocation.read(context);
+    if (request != null) {
+      _expanded =
+          request.expand.contains('security') || request.anchor == 'security';
+      _more = request.expand.contains('more') || request.anchor == 'more';
+    }
+    if (widget.locateOnly) {
+      return;
+    }
     ref.listenManual(currentPageLabelProvider, (_, next) {
       if (next != PageLabel.profiles &&
           next != PageLabel.logs &&
@@ -117,20 +151,20 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     return (
       l.taskFrequent,
       [
-        if (android) ('VPN', const VPNItem()),
+        if (android) ('vpn.enable', const VPNItem()),
         if (desktop) ...[
-          (l.systemProxy, const SystemProxyItem()),
-          (l.tun, const TUNItem()),
+          ('systemProxy', const SystemProxyItem()),
+          ('tun.enable', const TUNItem()),
         ],
 
         (
-          l.outboundMode,
+          'mode',
           _choice(l.outboundMode, AppGlyphs.split, mode, [
             for (final m in Mode.values) (m, m.label),
           ], (v) => changeOutboundMode(ref, v)),
         ),
         (
-          l.themeMode,
+          'themeMode',
           _choice(
             l.themeMode,
             AppGlyphs.sun,
@@ -140,7 +174,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           ),
         ),
         (
-          '${l.aiHelper} ${l.aiAsk}',
+          'assistant',
           ListItem(
             leading: const NeonIcon(AppGlyphs.sparkle),
             title: Text(l.aiHelper),
@@ -172,28 +206,16 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         [
           for (final item in nav)
             if (item.label != PageLabel.logs)
-              (
-                item.label == PageLabel.profiles
-                    ? '${l.profileManagement} ${l.profiles} ${l.formerTaskProfiles} ${l.taskProfiles}'
-                    : '${l.ruleManagement} ${l.resources} ${l.profileResources} ${l.globalAddedRules} ${l.addedRules}',
-                _navigationItem(context, ref, item),
-              ),
+              ('page.${item.label.name}', _navigationItem(context, ref, item)),
         ],
       ),
       (
         l.networkRouting,
         [
+          ('dns', _DnsItem(overrides: config.dns)),
+          if (android) ('access', const _AccessItem()),
           (
-            '${l.globalDnsTitle} ${l.taskCore}',
-            _DnsItem(overrides: config.dns),
-          ),
-          if (android)
-            (
-              '${l.accessControl} ${l.formerAccessControl} ${l.taskNetwork}',
-              const _AccessItem(),
-            ),
-          (
-            '${l.networkAndCore} ${l.network} ${l.taskNetwork} ${l.taskCore}',
+            'networkAndCore',
             _NetworkItem(overrides: config.tun + config.general),
           ),
         ],
@@ -219,7 +241,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         l.captureTools,
         [
           (
-            '${l.captureModules} ${l.taskPrivacy}',
+            'modules',
             _actionRow(
               ListItem.open(
                 leading: const GlyphIcon(AppGlyphs.eye),
@@ -244,7 +266,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
             ),
           ),
           (
-            '${l.diagnosticsTitle} ${l.taskLogs} ${l.logs}',
+            'diagnostics',
             ListItem.open(
               leading: const NeonIcon(AppGlyphs.logs),
               title: Text(l.diagnosticsTitle),
@@ -265,7 +287,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         l.systemBackup,
         [
           (
-            '${l.appearanceLanguage} ${l.taskAppearance} ${l.theme} ${l.language}',
+            'appearance',
             ListItem.open(
               leading: const NeonIcon(AppGlyphs.paintbrush),
               title: Text(l.appearanceLanguage),
@@ -275,9 +297,9 @@ class _ToolViewState extends ConsumerState<ToolsView> {
               widget: const ThemeView(includeLanguage: true),
             ),
           ),
-          ('${l.backupAndRestore} ${l.taskPrivacy}', const _BackupItem()),
+          ('backup', const _BackupItem()),
           (
-            '${l.aboutUpdates} ${l.about} ${l.checkUpdate}',
+            'about',
             _actionRow(
               ListItem.open(
                 leading: const NeonIcon(AppGlyphs.info),
@@ -301,107 +323,17 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         l.morePreferences,
         [
           (
-            l.startupAndBackground,
+            'startup',
             ListItem.open(
               leading: const GlyphIcon(AppGlyphs.clock),
               title: Text(l.startupAndBackground),
               widget: const _SystemSettings(),
             ),
           ),
-          (l.disclaimer, const _DisclaimerItem()),
-          if (developer)
-            (
-              '${l.developerOptions} ${l.developerMode}',
-              const _DeveloperItem(),
-            ),
+          ('disclaimer', const _DisclaimerItem()),
+          if (developer) ('developer', const _DeveloperItem()),
         ],
       ),
-    ];
-  }
-
-  List<_Section> _search(bool desktop) {
-    final l = context.appLocalizations;
-    return [
-      (
-        l.networkAndCore,
-        [
-          (l.general, const _GeneralItem()),
-          (l.autoRun, autoRunSwitch()),
-          (l.onDemand, const OnDemandEntry()),
-          (l.tailscale, const TailscaleEntry()),
-        ],
-      ),
-      (
-        l.captureModules,
-        [
-          (
-            l.httpCapture,
-            ListItem.open(
-              leading: const GlyphIcon(AppGlyphs.eye),
-              title: Text(l.httpCapture),
-              widget: const MitmModulesView(),
-            ),
-          ),
-          (
-            'MITM ${l.mitmModules} MITM${l.mitmModules}',
-            const MitmModulesItem(),
-          ),
-          (
-            l.options,
-            ListItem.open(
-              title: Text(l.options),
-              widget: const MitmOptionsView(),
-            ),
-          ),
-        ],
-      ),
-      (
-        l.diagnosticsTitle,
-        [
-          (
-            l.logcat,
-            ListItem.open(
-              title: Text(l.logcat),
-              widget: const DiagnosticsView(),
-            ),
-          ),
-          (
-            l.serviceStatus,
-            ListItem.open(
-              leading: const NeonIcon(AppGlyphs.signal),
-              title: Text(l.serviceStatus),
-              widget: const DiagnosticsView(
-                initialTab: DiagnosticTab.status,
-                panel: DiagnosticPanel.service,
-              ),
-            ),
-          ),
-          (
-            l.memoryInfo,
-            ListItem.open(
-              leading: const GlyphIcon(AppGlyphs.memory),
-              title: Text(l.memoryInfo),
-              widget: const DiagnosticsView(
-                initialTab: DiagnosticTab.status,
-                panel: DiagnosticPanel.memory,
-              ),
-            ),
-          ),
-          (
-            l.dnsQueries,
-            ListItem.open(
-              leading: const NeonIcon(AppGlyphs.connections),
-              title: Text(l.dnsQueries),
-              widget: const DiagnosticsView(initialTab: DiagnosticTab.dns),
-            ),
-          ),
-        ],
-      ),
-      if (desktop)
-        (
-          l.appearanceLanguage,
-          [('${l.shortcutTitle} ${l.hotkeyManagement}', const ShortcutItem())],
-        ),
     ];
   }
 
@@ -445,30 +377,39 @@ class _ToolViewState extends ConsumerState<ToolsView> {
               () => setState(() => _expanded = !show),
             ),
           ),
-        if (show) ...[lanSwitch(), controllerSwitch(), const MitmEnableItem()],
+        if (show) ...[
+          locateSetting(context, 'allowLan', lanSwitch()),
+          locateSetting(context, 'externalController', controllerSwitch()),
+          locateSetting(context, 'mitm.enable', const MitmEnableItem()),
+        ],
       ],
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  void _onSearch(String text) {
+    final query = text.trim();
+    if (_query == query) {
+      return;
+    }
+    if (_query.isEmpty && _controller.hasClients) {
+      _homeOffset = _controller.offset;
+    }
+    setState(() => _query = query);
+    if (query.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _query.isEmpty && _controller.hasClients) {
+          _controller.jumpTo(
+            _homeOffset
+                .clamp(0.0, _controller.position.maxScrollExtent)
+                .toDouble(),
+          );
+        }
+      });
+    }
+  }
+
+  Widget _home(bool loading, bool decryption, Widget security) {
     final l = context.appLocalizations;
-    final loading = ref.watch(loadingProvider(LoadingTag.mitm));
-    final flags = ref.watch(
-      patchClashConfigProvider.select(
-        (v) => (
-          active:
-              v.allowLan ||
-              v.externalController == ExternalControllerStatus.open ||
-              v.mitm.enable,
-          decryption: v.mitm.enable,
-        ),
-      ),
-    );
-
-    final controls = [l.allowLan, l.externalController, l.httpsDecryption];
-    bool matches(String label) => label.toLowerCase().contains(_query);
-
     final theme = ref.watch(themeSettingProvider.select((s) => s.themeMode));
     final themes = [
       (ThemeMode.light, l.light),
@@ -490,55 +431,65 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       ..._network(android),
       ..._tools(
         loading,
-        flags.decryption,
+        decryption,
         themes.firstWhere((t) => t.$1 == theme).$2,
       ),
-      if (_query.isNotEmpty) ..._search(desktop),
     ];
     final content = <Widget>[];
-    for (final (title, entries) in sections) {
+    const ids = ['quick', 'profiles', 'network', 'capture', 'system', 'more'];
+    for (final (index, (title, entries)) in sections.indexed) {
       final items = [
-        for (final (name, row) in entries)
-          if (matches(name)) row,
+        for (final (id, row) in entries) locateSetting(context, id, row),
       ];
-      if (title == l.morePreferences && _query.isEmpty) {
-        content.add(
-          generateGroup([
-            _disclosure(title, _more, () => setState(() => _more = !_more)),
-            if (_more) ...items,
-          ]),
-        );
-      } else if (items.isNotEmpty) {
-        content.add(generateSection(title: title, items: items));
-      }
+      final section = title == l.morePreferences
+          ? generateGroup([
+              _disclosure(title, _more, () => setState(() => _more = !_more)),
+              if (_more) ...items,
+            ])
+          : generateSection(title: title, items: items);
+      content.add(locateSetting(context, ids[index], section));
     }
+    return IrisConfigCanvas(
+      key: widget.locateOnly ? null : toolsStoreKey,
+      controller: _controller,
+      children: [security, ...content],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.appLocalizations;
+    final loading = ref.watch(loadingProvider(LoadingTag.mitm));
+    final flags = ref.watch(
+      patchClashConfigProvider.select(
+        (v) => (
+          active:
+              v.allowLan ||
+              v.externalController == ExternalControllerStatus.open ||
+              v.mitm.enable,
+          decryption: v.mitm.enable,
+        ),
+      ),
+    );
+    final security = locateSetting(
+      context,
+      'security',
+      _security(flags.active, loading),
+    );
     return Scaffold(
       title: l.settings,
       isLoading: loading,
-      searchInBar: true,
-      searchState: AppBarSearchState(
-        onSearch: (text) {
-          final query = text.trim().toLowerCase();
-          if (_query == query) return;
-          if (_controller.hasClients) _controller.jumpTo(0);
-          setState(() {
-            _query = query;
-            if (!_warned && query.isNotEmpty && controls.any(matches)) {
-              _expanded = true;
-            }
-          });
-        },
-      ),
-      body: IrisConfigCanvas(
-        key: toolsStoreKey,
-        controller: _controller,
-        children: [
-          _security(flags.active, loading),
-          ...content,
-          if (content.isEmpty && !controls.any(matches))
-            Center(child: Text(l.noSearchResults)),
-        ],
-      ),
+      searchInBar: !widget.locateOnly,
+      searchState: widget.locateOnly
+          ? null
+          : AppBarSearchState(onSearch: _onSearch),
+      body: _query.isNotEmpty && !widget.locateOnly
+          ? _SettingsResults(
+              query: _query,
+              platform: widget.platform,
+              security: security,
+            )
+          : _home(loading, flags.decryption, security),
     );
   }
 }
@@ -623,9 +574,29 @@ class _SystemSettings extends StatelessWidget {
       title: strings.startupAndBackground,
       body: IrisConfigCanvas(
         children: [
-          generateGroup([...launchItems(), ...backgroundItems()]),
+          generateGroup(
+            locatedRows(
+              context,
+              [
+                'autoLaunch',
+                if (system.isDesktop) 'silentLaunch',
+                'minimizeOnExit',
+                if (system.isAndroid) ...[
+                  'hidden',
+                  'showNotificationStopAction',
+                ],
+              ],
+              [...launchItems(), ...backgroundItems()],
+            ),
+          ),
           if (system.isMacOS)
-            generateSection(title: strings.system, items: trayItems()),
+            generateSection(
+              title: strings.system,
+              items: locatedRows(context, const [
+                'showTrayTitle',
+                'monochromeTrayIcon',
+              ], trayItems()),
+            ),
         ],
       ),
     );
@@ -675,19 +646,6 @@ class _AccessItem extends ConsumerWidget {
         ],
       ),
       widget: const AccessView(),
-    );
-  }
-}
-
-class _GeneralItem extends StatelessWidget {
-  const _GeneralItem();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListItem.open(
-      leading: const NeonIcon(AppGlyphs.settings),
-      title: Text(context.appLocalizations.general),
-      widget: const GeneralView(),
     );
   }
 }
