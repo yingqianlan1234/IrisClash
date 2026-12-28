@@ -1,4 +1,5 @@
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/l10n/l10n.dart';
 import 'package:flutter/widgets.dart';
 
 import 'app_localizations.dart';
@@ -76,8 +77,9 @@ extension ProxyCardTypeL10n on ProxyCardType {
 }
 
 extension HotActionL10n on HotAction {
-  String get label {
-    final appLocalizations = currentAppLocalizations;
+  String get label => localizedLabel(currentAppLocalizations);
+
+  String localizedLabel(AppLocalizations appLocalizations) {
     return switch (this) {
       HotAction.start => appLocalizations.actionStart,
       HotAction.view => appLocalizations.actionView,
@@ -96,8 +98,9 @@ extension HotActionL10n on HotAction {
 }
 
 extension MitmListL10n on MitmList {
-  String get label {
-    final appLocalizations = currentAppLocalizations;
+  String get label => localizedLabel(currentAppLocalizations);
+
+  String localizedLabel(AppLocalizations appLocalizations) {
     return switch (this) {
       MitmList.hostname => appLocalizations.hostname,
       MitmList.urlRewrite => appLocalizations.urlRewrite,

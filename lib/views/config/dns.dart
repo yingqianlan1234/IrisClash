@@ -480,7 +480,7 @@ class _PolicyItem extends ConsumerWidget {
   }
 }
 
-const _servers = [
+const dnsServerKeys = [
   DnsOverrideKey.defaultNameserver,
   DnsOverrideKey.nameserver,
   DnsOverrideKey.fallback,
@@ -506,7 +506,9 @@ class _GlobalDnsListState extends ConsumerState<_GlobalDnsList> {
     );
     final selection = _globalDns.target.select((state) => state.keys);
     final picked = ref.watch(selection);
-    final advanced = _globalDns.values.where((key) => !_servers.contains(key));
+    final advanced = _globalDns.values.where(
+      (key) => !dnsServerKeys.contains(key),
+    );
     ref.listen(selection, (previous, next) {
       if (previous != null &&
           next.difference(previous).any(advanced.contains)) {
@@ -531,11 +533,11 @@ class _GlobalDnsListState extends ConsumerState<_GlobalDnsList> {
         generateSection(
           title: l.overrideDnsServers,
           items: [
-            for (final key in _servers)
+            for (final key in dnsServerKeys)
               _ServerRow(server: key, selected: picked.contains(key)),
           ],
         ),
-        _DnsNotes(keys: _servers.where(picked.contains)),
+        _DnsNotes(keys: dnsServerKeys.where(picked.contains)),
         generateSection(
           items: [
             Semantics(

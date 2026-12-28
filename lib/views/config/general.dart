@@ -507,7 +507,7 @@ class _GeneralSections extends ConsumerWidget {
         ),
         OverrideSection(
           title: appLocalizations.core,
-          spec: _generalOverrideSpec,
+          spec: generalOverrideSpec,
         ),
         generateSection(
           title: appLocalizations.hostsAndAuth,
