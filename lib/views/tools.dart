@@ -22,7 +22,6 @@ import 'config/icon_sets.dart';
 import 'config/iris_config_canvas.dart';
 import 'config/mitm.dart';
 import 'config/mitm_modules.dart';
-import 'config/network.dart';
 import 'config/ntp.dart';
 import 'config/on_demand.dart';
 import 'config/providers.dart';
@@ -51,6 +50,7 @@ import 'settings_targets.dart';
 import 'theme.dart';
 
 part 'settings_search.dart';
+part 'tools_rows.dart';
 
 class ToolsView extends ConsumerStatefulWidget {
   const ToolsView({super.key, this.platform, this.locateOnly = false});
@@ -148,36 +148,50 @@ class _ToolViewState extends ConsumerState<ToolsView> {
   ) {
     final l = context.appLocalizations;
     final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
+    final themeLabel = themes.firstWhere((t) => t.$1 == theme).$2;
     return (
       l.taskFrequent,
       [
-        if (android) ('vpn.enable', const VPNItem()),
+        if (android) ('vpn.enable', const _IrisVpnToggleRow()),
         if (desktop) ...[
-          ('systemProxy', const SystemProxyItem()),
-          ('tun.enable', const TUNItem()),
+          ('systemProxy', const _IrisSystemProxyToggleRow()),
+          ('tun.enable', const _IrisTunToggleRow()),
         ],
-
         (
           'mode',
-          _choice(l.outboundMode, AppGlyphs.split, mode, [
-            for (final m in Mode.values) (m, m.label),
-          ], (v) => changeOutboundMode(ref, v)),
+          IrisStackedSegmentedRow<Mode>(
+            leading: const IrisIconWell(
+              glyph: AppGlyphs.split,
+              tone: IrisIconTone.secondary,
+            ),
+            title: l.outboundMode,
+            summary: mode.label,
+            value: mode,
+            segments: [for (final m in Mode.values) (m, m.label)],
+            onChanged: (v) => changeOutboundMode(ref, v),
+          ),
         ),
         (
           'themeMode',
-          _choice(
-            l.themeMode,
-            AppGlyphs.sun,
-            theme,
-            themes,
-            (v) => changeThemeMode(ref, v),
+          IrisStackedSegmentedRow<ThemeMode>(
+            leading: const IrisIconWell(glyph: AppGlyphs.sun),
+            title: l.themeMode,
+            summary: themeLabel,
+            value: theme,
+            segments: themes,
+            onChanged: (v) => changeThemeMode(ref, v),
           ),
         ),
         (
           'assistant',
-          ListItem(
-            leading: const NeonIcon(AppGlyphs.sparkle),
+          IrisListRow(
+            leading: const IrisIconWell(
+              glyph: AppGlyphs.sparkle,
+              tone: IrisIconTone.accent,
+              useNeon: true,
+            ),
             title: Text(l.aiHelper),
+            showChevron: true,
             onTap: () => BaseNavigator.pushOverSheet(
               context,
               const ConnectionAssistant(),
@@ -223,122 +237,141 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     ];
   }
 
-  List<_Section> _tools(bool loading, bool decryption, String theme) {
+  List<_Section> _tools(bool loading, bool decryption, String theme) => [
+    _captureSection(loading, decryption),
+    _systemSection(theme),
+    _moreSection(),
+  ];
+
+  _Section _captureSection(bool loading, bool decryption) {
     final l = context.appLocalizations;
     final capture = ref.watch(
       patchClashConfigProvider.select((s) => s.mitm.capturesHttp),
     );
+    final logs = ref.watch(appSettingProvider.select((s) => s.openLogs));
+    return (
+      l.captureTools,
+      [
+        (
+          'modules',
+          _actionRow(
+            _IrisOpenRow(
+              leading: const IrisIconWell(
+                glyph: AppGlyphs.eye,
+                tone: IrisIconTone.secondary,
+              ),
+              title: Text(l.captureModules),
+              subtitle: Text(
+                !decryption
+                    ? l.captureNeedsDecryption
+                    : capture
+                    ? l.httpCaptureMemoryOnly
+                    : l.httpCaptureOff,
+              ),
+              showChevron: false,
+              widget: const MitmModulesView(),
+            ),
+            Semantics(
+              container: true,
+              label: l.httpCapture,
+              child: Switch(
+                value: capture,
+                onChanged: loading || _capturing ? null : _capture,
+              ),
+            ),
+          ),
+        ),
+        (
+          'diagnostics',
+          _IrisOpenRow(
+            leading: const IrisIconWell(glyph: AppGlyphs.logs, useNeon: true),
+            title: Text(l.diagnosticsTitle),
+            subtitle: Text('${l.logcat} · ${logs ? l.enabled : l.disabled}'),
+            builder: (context) =>
+                ref
+                    .read(moreToolsSelectorStateProvider)
+                    .navigationItems
+                    .where((i) => i.label == PageLabel.logs)
+                    .firstOrNull
+                    ?.builder(context) ??
+                const DiagnosticsView(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  _Section _systemSection(String theme) {
+    final l = context.appLocalizations;
     final version = globalState.installedVersion;
     final updating = ref.watch(
       appUpdateStateProvider.select((s) => s is UpdateChecking),
     );
+    return (
+      l.systemBackup,
+      [
+        (
+          'appearance',
+          _IrisOpenRow(
+            leading: const IrisIconWell(
+              glyph: AppGlyphs.paintbrush,
+              useNeon: true,
+            ),
+            title: Text(l.appearanceLanguage),
+            subtitle: Text('${Localizations.localeOf(context).label} · $theme'),
+            widget: const ThemeView(includeLanguage: true),
+          ),
+        ),
+        ('backup', const _BackupItem()),
+        (
+          'about',
+          _actionRow(
+            _IrisOpenRow(
+              leading: const IrisIconWell(glyph: AppGlyphs.info, useNeon: true),
+              title: Text(l.aboutUpdates),
+              subtitle: Text(
+                version == null ? l.loading : installedVersionLabel(version),
+              ),
+              showChevron: false,
+              widget: const AboutView(),
+            ),
+            TextButton(
+              onPressed: _checking || updating || version == null
+                  ? null
+                  : _check,
+              child: Text(l.checkUpdate),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  _Section _moreSection() {
+    final l = context.appLocalizations;
     final developer = ref.watch(
       appSettingProvider.select((s) => s.developerMode),
     );
-    final logs = ref.watch(appSettingProvider.select((s) => s.openLogs));
-    return [
-      (
-        l.captureTools,
-        [
-          (
-            'modules',
-            _actionRow(
-              ListItem.open(
-                leading: const GlyphIcon(AppGlyphs.eye),
-                title: Text(l.captureModules),
-                subtitle: Text(
-                  !decryption
-                      ? l.captureNeedsDecryption
-                      : capture
-                      ? l.httpCaptureMemoryOnly
-                      : l.httpCaptureOff,
-                ),
-                widget: const MitmModulesView(),
-              ),
-              Semantics(
-                container: true,
-                label: l.httpCapture,
-                child: Switch(
-                  value: capture,
-                  onChanged: loading || _capturing ? null : _capture,
-                ),
-              ),
-            ),
+    return (
+      l.morePreferences,
+      [
+        (
+          'startup',
+          _IrisOpenRow(
+            leading: const IrisIconWell(glyph: AppGlyphs.clock),
+            title: Text(l.startupAndBackground),
+            widget: const _SystemSettings(),
           ),
-          (
-            'diagnostics',
-            ListItem.open(
-              leading: const NeonIcon(AppGlyphs.logs),
-              title: Text(l.diagnosticsTitle),
-              subtitle: Text('${l.logcat} · ${logs ? l.enabled : l.disabled}'),
-              builder: (context) =>
-                  ref
-                      .read(moreToolsSelectorStateProvider)
-                      .navigationItems
-                      .where((i) => i.label == PageLabel.logs)
-                      .firstOrNull
-                      ?.builder(context) ??
-                  const DiagnosticsView(),
-            ),
-          ),
-        ],
-      ),
-      (
-        l.systemBackup,
-        [
-          (
-            'appearance',
-            ListItem.open(
-              leading: const NeonIcon(AppGlyphs.paintbrush),
-              title: Text(l.appearanceLanguage),
-              subtitle: Text(
-                '${Localizations.localeOf(context).label} · $theme',
-              ),
-              widget: const ThemeView(includeLanguage: true),
-            ),
-          ),
-          ('backup', const _BackupItem()),
-          (
-            'about',
-            _actionRow(
-              ListItem.open(
-                leading: const NeonIcon(AppGlyphs.info),
-                title: Text(l.aboutUpdates),
-                subtitle: Text(
-                  version == null ? l.loading : installedVersionLabel(version),
-                ),
-                widget: const AboutView(),
-              ),
-              TextButton(
-                onPressed: _checking || updating || version == null
-                    ? null
-                    : _check,
-                child: Text(l.checkUpdate),
-              ),
-            ),
-          ),
-        ],
-      ),
-      (
-        l.morePreferences,
-        [
-          (
-            'startup',
-            ListItem.open(
-              leading: const GlyphIcon(AppGlyphs.clock),
-              title: Text(l.startupAndBackground),
-              widget: const _SystemSettings(),
-            ),
-          ),
-          ('disclaimer', const _DisclaimerItem()),
-          if (developer) ('developer', const _DeveloperItem()),
-        ],
-      ),
-    ];
+        ),
+        ('disclaimer', const _DisclaimerItem()),
+        if (developer) ('developer', const _DeveloperItem()),
+      ],
+    );
   }
 
   Widget _security(bool active, bool loading) {
     final l = context.appLocalizations;
+    final scheme = context.colorScheme;
     final known = ref.watch(initProvider) && !loading;
     if (active) {
       _warned = true;
@@ -353,36 +386,78 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     }
     final show = _warned || known && _expanded;
     if (!known && !_warned) {
-      return ListItem(title: Text(l.securityTitle), subtitle: Text(l.loading));
+      return Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: IrisGlazedSheet(
+          accentRailColor: scheme.irisAccent,
+          children: [
+            IrisListRow(
+              leading: const IrisIconWell(
+                glyph: AppGlyphs.verified,
+                tone: IrisIconTone.accent,
+              ),
+              title: Text(l.securityTitle),
+              subtitle: Text(l.loading),
+            ),
+          ],
+        ),
+      );
     }
-    return generateSection(
-      footer: show
-          ? [l.lanNote, l.externalControllerDesc, l.mitmEnableTip].join('\n')
-          : null,
-      items: [
-        if (_warned)
-          ListItem(
-            leading: GlyphIcon(
-              AppGlyphs.warning,
-              color: context.colorScheme.error,
-            ),
-            title: Text(l.securityTitle),
-          )
-        else
-          Focus(
-            focusNode: _boundary,
-            child: _disclosure(
-              '${l.securityTitle} · ${l.securityOff}',
-              show,
-              () => setState(() => _expanded = !show),
-            ),
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          IrisGlazedSheet(
+            accentRailColor: _warned ? scheme.irisDanger : scheme.irisAccent,
+            children: [
+              if (_warned)
+                IrisListRow(
+                  leading: const IrisIconWell(
+                    glyph: AppGlyphs.warning,
+                    tone: IrisIconTone.danger,
+                  ),
+                  title: Text(l.securityTitle),
+                )
+              else
+                Focus(
+                  focusNode: _boundary,
+                  child: _disclosureRow(
+                    context,
+                    leading: const IrisIconWell(
+                      glyph: AppGlyphs.verified,
+                      tone: IrisIconTone.accent,
+                    ),
+                    title: '${l.securityTitle} · ${l.securityOff}',
+                    expanded: show,
+                    toggle: () => setState(() => _expanded = !show),
+                  ),
+                ),
+              if (show) ...[
+                locateSetting(context, 'allowLan', lanSwitch()),
+                locateSetting(context, 'externalController', controllerSwitch()),
+                locateSetting(context, 'mitm.enable', const MitmEnableItem()),
+              ],
+            ],
           ),
-        if (show) ...[
-          locateSetting(context, 'allowLan', lanSwitch()),
-          locateSetting(context, 'externalController', controllerSwitch()),
-          locateSetting(context, 'mitm.enable', const MitmEnableItem()),
+          if (show)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                IrisSpace.pageX + 4,
+                8,
+                IrisSpace.pageX + 4,
+                0,
+              ),
+              child: Text(
+                [l.lanNote, l.externalControllerDesc, l.mitmEnableTip].join(
+                  '\n',
+                ),
+                style: IrisTypography.sm(context, color: scheme.irisInk3),
+              ),
+            ),
         ],
-      ],
+      ),
     );
   }
 
@@ -441,18 +516,50 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       final items = [
         for (final (id, row) in entries) locateSetting(context, id, row),
       ];
-      final section = title == l.morePreferences
-          ? generateGroup([
-              _disclosure(title, _more, () => setState(() => _more = !_more)),
+      final Widget section;
+      if (title == l.morePreferences) {
+        section = Padding(
+          padding: const EdgeInsets.only(top: IrisSpace.sectionTop),
+          child: IrisGlazedSheet(
+            children: [
+              _disclosureRow(
+                context,
+                leading: const IrisIconWell(glyph: AppGlyphs.sliders),
+                title: title,
+                expanded: _more,
+                toggle: () => setState(() => _more = !_more),
+              ),
               if (_more) ...items,
-            ])
-          : generateSection(title: title, items: items);
+            ],
+          ),
+        );
+      } else {
+        section = Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            IrisSectionHeader(title),
+            IrisGlazedSheet(children: items),
+          ],
+        );
+      }
       content.add(locateSetting(context, ids[index], section));
     }
+    final version = globalState.installedVersion;
     return IrisConfigCanvas(
       key: widget.locateOnly ? null : toolsStoreKey,
       controller: _controller,
-      children: [security, ...content],
+      inset: false,
+      children: [
+        security,
+        ...content,
+        IrisPageFooter(
+          leading: appDisplayName,
+          trailing: version == null
+              ? globalState.packageInfo.version
+              : installedVersionLabel(version),
+        ),
+      ],
     );
   }
 
@@ -496,225 +603,3 @@ class _ToolViewState extends ConsumerState<ToolsView> {
 
 typedef _Section = (String, List<_Entry>);
 typedef _Entry = (String, Widget);
-Widget _disclosure(String title, bool expanded, VoidCallback toggle) =>
-    Semantics(
-      expanded: expanded,
-      child: ListItem(
-        title: Text(title),
-        trailing: RotatedBox(
-          quarterTurns: expanded ? 1 : 0,
-          child: const GlyphIcon(AppGlyphs.chevronForward),
-        ),
-        onTap: toggle,
-      ),
-    );
-Widget _actionRow(Widget row, Widget action) => Row(
-  children: [
-    Expanded(child: row),
-    ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 144),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(end: 12),
-        child: action,
-      ),
-    ),
-  ],
-);
-Widget _choice<T>(
-  String title,
-  Glyph glyph,
-  T value,
-  List<(T, String)> segments,
-  ValueChanged<T> change,
-) => Column(
-  children: [
-    ListItem(leading: NeonIcon(glyph), title: Text(title)),
-    Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-      child: SegmentedControl<T>(
-        value: value,
-        segments: segments,
-        onChanged: change,
-      ),
-    ),
-  ],
-);
-Widget _navigationItem(
-  BuildContext context,
-  WidgetRef ref,
-  NavigationItem navigationItem,
-) {
-  final profile = navigationItem.label == PageLabel.profiles
-      ? ref.watch(
-          currentProfileProvider.select((profile) => profile?.realLabel),
-        )
-      : null;
-  return ListItem.open(
-    leading: NeonIcon(navigationItem.glyph),
-    title: Text(navigationItem.label.label),
-    subtitle: profile != null
-        ? Text(profile, maxLines: 1, overflow: TextOverflow.ellipsis)
-        : navigationItem.label == PageLabel.resources
-        ? Text(context.appLocalizations.formerResources)
-        : Text(context.appLocalizations.nullProfileDesc),
-    builder: navigationItem.label == PageLabel.resources
-        ? (_) => const RuleManagementView()
-        : navigationItem.builder,
-    forceFull: navigationItem.modes.contains(NavigationItemMode.moreFull),
-  );
-}
-
-class _SystemSettings extends StatelessWidget {
-  const _SystemSettings();
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = context.appLocalizations;
-    return BaseScaffold(
-      title: strings.startupAndBackground,
-      body: IrisConfigCanvas(
-        children: [
-          generateGroup(
-            locatedRows(
-              context,
-              [
-                'autoLaunch',
-                if (system.isDesktop) 'silentLaunch',
-                'minimizeOnExit',
-                if (system.isAndroid) ...[
-                  'hidden',
-                  'showNotificationStopAction',
-                ],
-              ],
-              [...launchItems(), ...backgroundItems()],
-            ),
-          ),
-          if (system.isMacOS)
-            generateSection(
-              title: strings.system,
-              items: locatedRows(context, const [
-                'showTrayTitle',
-                'monochromeTrayIcon',
-              ], trayItems()),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BackupItem extends StatelessWidget {
-  const _BackupItem();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListItem.open(
-      leading: const GlyphIcon(AppGlyphs.backupRestore),
-      title: Text(context.appLocalizations.backupAndRestore),
-      widget: const BackupAndRestore(),
-    );
-  }
-}
-
-class _AccessItem extends ConsumerWidget {
-  const _AccessItem();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final strings = context.appLocalizations;
-    final access = ref.watch(
-      vpnSettingProvider.select((state) => state.accessControlProps),
-    );
-    final mode = access.mode == AccessControlMode.acceptSelected
-        ? strings.whitelistMode
-        : strings.blacklistMode;
-    final status = access.enable
-        ? '$mode · ${access.currentList.length}'
-        : strings.accessControlDisabledDesc;
-    return ListItem.open(
-      leading: const GlyphIcon(AppGlyphs.appsList),
-      title: Text(context.appLocalizations.accessControl),
-      subtitle: Text(strings.formerAccessControl),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 4,
-        children: [
-          Flexible(
-            child: Text(status, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-          const GlyphIcon(AppGlyphs.chevronForward),
-        ],
-      ),
-      widget: const AccessView(),
-    );
-  }
-}
-
-class _NetworkItem extends StatelessWidget {
-  const _NetworkItem({required this.overrides});
-  final int overrides;
-
-  @override
-  Widget build(BuildContext context) {
-    final title = context.appLocalizations.networkAndCore;
-    return ListItem.open(
-      leading: const GlyphIcon(AppGlyphs.key),
-      title: Text(title),
-      subtitle: overrides == 0
-          ? null
-          : Text('${context.appLocalizations.overrideEntries} · $overrides'),
-      widget: const GeneralView(expandCore: false),
-    );
-  }
-}
-
-class _DnsItem extends ConsumerWidget {
-  const _DnsItem({required this.overrides});
-  final int overrides;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.appLocalizations;
-    final custom = ref.watch(
-      currentProfileProvider.select((p) => p?.type == ProfileType.custom),
-    );
-    return ListItem.open(
-      leading: const GlyphIcon(AppGlyphs.dns),
-      title: Text(l.globalDnsTitle),
-      subtitle: Text(
-        [
-          '${l.overrideEntries} · $overrides',
-          if (custom) l.customDnsNotice,
-          l.dnsOverrideDesc,
-        ].join('\n'),
-      ),
-      widget: const DnsView(),
-    );
-  }
-}
-
-class _DisclaimerItem extends StatelessWidget {
-  const _DisclaimerItem();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListItem.open(
-      leading: const GlyphIcon(AppGlyphs.gavel),
-      title: Text(context.appLocalizations.disclaimer),
-      widget: const DisclaimerView(),
-    );
-  }
-}
-
-class _DeveloperItem extends StatelessWidget {
-  const _DeveloperItem();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListItem.open(
-      leading: const NeonIcon(AppGlyphs.cpu),
-      title: Text(context.appLocalizations.developerOptions),
-      widget: const DeveloperView(),
-    );
-  }
-}

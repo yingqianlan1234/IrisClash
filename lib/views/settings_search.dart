@@ -318,9 +318,22 @@ class _SettingsResultsState extends ConsumerState<_SettingsResults> {
     }
     return IrisConfigCanvas(
       controller: _controller,
+      inset: false,
       children: [
         widget.security,
-        if (_results.isEmpty) Center(child: Text(l.noSearchResults)),
+        if (_results.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: IrisSpace.sectionTop),
+            child: Center(
+              child: Text(
+                l.noSearchResults,
+                style: IrisTypography.sm(
+                  context,
+                  color: context.colorScheme.irisInk3,
+                ),
+              ),
+            ),
+          ),
       ],
       extraCount: _results.length,
       extraBuilder: (context, index) {
@@ -336,20 +349,29 @@ class _SettingsResultsState extends ConsumerState<_SettingsResults> {
         };
         return KeyedSubtree(
           key: ValueKey(t.id),
-          child: generateGroup([
-            ListItem(
-              leading: icon == null ? null : NeonIcon(icon),
-              title: Text(t.label),
-              subtitle: Text(
-                [
-                  t.path,
-                  if (t.condition != null)
-                    '${l.searchRequires} · ${t.condition}',
-                ].join('\n'),
-              ),
-              onTap: () => _open(t),
+          child: Padding(
+            padding: EdgeInsets.only(top: index == 0 ? 12 : 8),
+            child: IrisGlazedSheet(
+              indentedDividers: icon != null,
+              children: [
+                IrisListRow(
+                  leading: icon == null
+                      ? null
+                      : IrisIconWell(glyph: icon, useNeon: true),
+                  title: Text(t.label),
+                  subtitle: Text(
+                    [
+                      t.path,
+                      if (t.condition != null)
+                        '${l.searchRequires} · ${t.condition}',
+                    ].join('\n'),
+                  ),
+                  showChevron: true,
+                  onTap: () => _open(t),
+                ),
+              ],
             ),
-          ]),
+          ),
         );
       },
     );
