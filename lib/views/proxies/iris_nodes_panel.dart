@@ -7,13 +7,11 @@ import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../dashboard/widgets/current_outbound.dart' show isBuiltinOutbound;
-import '../iris_motion.dart';
 import 'card.dart' show selectGroupProxy;
 import 'iris_node_deck.dart';
 import 'iris_node_frame.dart';

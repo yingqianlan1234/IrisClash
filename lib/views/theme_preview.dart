@@ -3,12 +3,9 @@ import 'dart:math' as math;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/state.dart';
-import 'package:fl_clash/ui/iris_theme.dart';
-import 'package:fl_clash/views/iris_motion.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:prism_ui/prism_ui.dart';
 
 import 'theme_summary.dart';
 
@@ -710,7 +707,12 @@ class _PageSketch {
     canvas.drawPath(
       Path()
         ..moveTo(from.dx, from.dy)
-        ..quadraticBezierTo(content.center.dx, from.dy - 3 * unit, to.dx, to.dy),
+        ..quadraticBezierTo(
+          content.center.dx,
+          from.dy - 3 * unit,
+          to.dx,
+          to.dy,
+        ),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = .18 * unit

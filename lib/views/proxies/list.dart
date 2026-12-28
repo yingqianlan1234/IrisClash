@@ -5,12 +5,10 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../iris_motion.dart';
 import 'card.dart';
 import 'common.dart';
 import 'unfold.dart';
@@ -34,8 +32,9 @@ class ProxiesListView extends ConsumerWidget {
       proxiesListStateProvider.select((state) => state.groups),
     );
     final isSearching = ref.watch(
-      queryProvider(QueryTag.proxies)
-          .select((query) => SearchQuery(query).isNotEmpty),
+      queryProvider(
+        QueryTag.proxies,
+      ).select((query) => SearchQuery(query).isNotEmpty),
     );
     return NullStatusSwitcher(
       isEmpty: groups.isEmpty,

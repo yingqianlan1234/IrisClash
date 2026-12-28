@@ -7,7 +7,6 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../iris_motion.dart';
 import 'iris_node_frame.dart';
 
 const _upstreamSuffix = '前置';

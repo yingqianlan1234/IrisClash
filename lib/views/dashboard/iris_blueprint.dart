@@ -4,7 +4,6 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
-import '../iris_motion.dart';
 import 'iris_modules.dart';
 import 'iris_add_tray.dart';
 import 'iris_visibility_panel.dart';

@@ -4,7 +4,6 @@ import 'dart:ui' show PathMetric, PointMode;
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
 
-import '../iris_motion.dart';
 import 'globe_geometry.dart';
 
 Offset _project(double lon, double lat) {

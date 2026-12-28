@@ -18,7 +18,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'config/iris_config_canvas.dart';
-import 'iris_motion.dart';
 import 'settings_location.dart';
 
 class BackupAndRestore extends ConsumerStatefulWidget {

@@ -5,7 +5,6 @@ import 'package:fl_clash/models/config.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
-import '../iris_motion.dart';
 import 'globe_calibration.dart';
 import 'globe_geometry.dart';
 import 'iris_add_tray.dart';

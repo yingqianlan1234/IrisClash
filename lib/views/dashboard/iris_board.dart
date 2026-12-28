@@ -10,7 +10,6 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../iris_motion.dart';
 import 'globe_arrival.dart';
 import 'globe_calibration.dart';
 import 'iris_blueprint.dart';

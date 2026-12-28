@@ -1,4 +1,3 @@
-import 'package:fl_clash/ui/iris_theme.dart';
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
