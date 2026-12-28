@@ -28,6 +28,7 @@ import 'dashboard/widgets/outbound_mode.dart';
 import 'dashboard/widgets/service_status_sheet.dart';
 import 'developer.dart';
 import 'disclaimer.dart';
+import 'rule_management.dart';
 import 'theme.dart';
 
 class ToolsView extends ConsumerStatefulWidget {
@@ -197,7 +198,8 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     final results = <Widget>[];
     bool matches(String title) => title.toLowerCase().contains(_query);
     for (final task in tasks) {
-      if (matches(task.title)) {
+      if (matches(task.title) ||
+          (task.id == _TaskId.profiles && matches(l.formerTaskProfiles))) {
         results.add(
           generateSection(title: l.settings, items: [_directory(task)]),
         );
@@ -338,7 +340,16 @@ List<_Task> _tasks(BuildContext context, WidgetRef ref) {
       entries: <_Entry>[
         for (final item in navigation)
           if (item.label != PageLabel.logs)
-            (item.label.label, _navigationItem(context, ref, item)),
+            (
+              switch (item.label) {
+                PageLabel.profiles => '${l.profileManagement} ${l.profiles}',
+                PageLabel.resources =>
+                  '${l.ruleManagement} ${l.resources} ${l.profileResources} '
+                  '${l.globalAddedRules} ${l.addedRules}',
+                _ => item.label.label,
+              },
+              _navigationItem(context, ref, item),
+            ),
       ],
     ),
     (
@@ -493,13 +504,17 @@ Widget _navigationItem(
     title: Text(navigationItem.label.label),
     subtitle: profile != null
         ? Text(profile, maxLines: 1, overflow: TextOverflow.ellipsis)
+        : navigationItem.label == PageLabel.resources
+        ? Text(context.appLocalizations.formerResources)
         : navigationItem.label == PageLabel.logs &&
               !ref.watch(appSettingProvider.select((state) => state.openLogs))
         ? Text(
             '${context.appLocalizations.logcat} · ${context.appLocalizations.disabled}',
           )
         : null,
-    builder: navigationItem.builder,
+    builder: navigationItem.label == PageLabel.resources
+        ? (_) => const RuleManagementView()
+        : navigationItem.builder,
     forceFull: navigationItem.modes.contains(NavigationItemMode.moreFull),
   );
 }

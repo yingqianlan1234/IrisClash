@@ -4,14 +4,13 @@ import 'dart:io';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
-import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
-import 'package:fl_clash/providers/database.dart';
-import 'package:fl_clash/providers/mitm.dart';
-import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/navigation.dart';
+import 'package:fl_clash/views/profiles/resources.dart';
 import 'package:fl_clash/views/resources.dart';
+import 'package:fl_clash/views/rule_management.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -24,24 +23,8 @@ import '../helpers/app_paths.dart';
 import '../helpers/context_menu.dart';
 import '../helpers/glyph_finders.dart';
 import '../helpers/module_reads.dart';
+import '../helpers/resource_fixture.dart';
 import '../helpers/test_app.dart';
-import '../helpers/test_database_providers.dart';
-
-class _UpdatingModule extends MitmModulesAction {
-  _UpdatingModule({this.gate});
-
-  final Completer<void>? gate;
-  final updated = <int>[];
-
-  @override
-  Future<MitmModule> updateModule(MitmModule module) async {
-    if (gate != null) {
-      await gate!.future;
-    }
-    updated.add(module.id);
-    return module.copyWith(enabled: false, accepted: null, scripts: 1);
-  }
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -57,61 +40,15 @@ void main() {
     if (home.existsSync()) home.deleteSync(recursive: true);
   });
 
-  // `getFileInfo` stats the file on the real event loop, outside fake-async.
-  Future<void> settle(WidgetTester tester, {int rounds = 1}) async {
-    for (var i = 0; i < rounds; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
-  ProviderContainer createContainer({
-    List<IconSet> iconSets = const [],
-    List<ClashProvider> ruleProviders = const [],
-    List<Script> scripts = const [],
-    List<MitmModule> modules = const [],
-    MitmModulesAction Function()? mitmModulesAction,
-    MitmModuleDetails? moduleContent,
-  }) {
-    final container = ProviderContainer(
-      overrides: [
-        iconSetsProvider.overrideWith(() => TestIconSets(iconSets)),
-        clashProvidersProvider.overrideWith(
-          () => TestClashProviders(ruleProviders),
-        ),
-        scriptsProvider.overrideWith(() => TestScripts(scripts)),
-        mitmModulesProvider.overrideWith(() => TestMitmModules(modules)),
-        if (mitmModulesAction != null)
-          mitmModulesActionProvider.overrideWith(mitmModulesAction),
-        if (moduleContent != null)
-          for (final module in modules)
-            mitmModuleContentProvider(
-              module.id,
-            ).overrideWithBuild((_, _) async => moduleContent),
-      ],
-    );
-    addTearDown(container.dispose);
-    globalState.container = container;
-    return container;
-  }
-
-  Future<void> pumpUntilFound(WidgetTester tester, Finder finder) async {
-    for (var i = 0; i < 100; i++) {
-      await settle(tester);
-      if (finder.evaluate().isNotEmpty) {
-        return;
-      }
-    }
-    fail('timed out waiting for $finder');
-  }
-
   testWidgets('only a subscribed module is listed among the resources', (
     tester,
   ) async {
+    tester.view
+      ..physicalSize = const Size(1000, 1400)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final date = DateTime(2026);
-    final container = createContainer(
+    final container = resourceContainer(
       modules: [
         MitmModule(
           id: 1,
@@ -122,15 +59,14 @@ void main() {
         MitmModule(id: 2, name: 'Written here', lastUpdateTime: date),
       ],
     );
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const TestApp(child: ResourcesView()),
-      ),
-    );
-    await pumpUntilFound(tester, find.text('Subscribed'));
+    await pumpResources(tester, container);
+    await pumpUntilResource(tester, find.text('Subscribed'));
 
     expect(find.text('Written here'), findsNothing);
+    final l = currentAppLocalizations;
+    expect(find.text(l.profileResources), findsNothing);
+    expect(find.text(l.advancedResources), findsOneWidget);
+    expect(find.byType(ResourceEditors), findsOneWidget);
   });
 
   testWidgets('a geo row opens its link editor without a per-row action', (
@@ -142,16 +78,11 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final container = createContainer();
+    final container = resourceContainer();
     container.read(viewSizeProvider.notifier).update((_) => size);
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const TestApp(child: ResourcesView()),
-      ),
-    );
-    await pumpUntilFound(tester, find.text(GeoResource.MMDB.name));
+    await pumpResources(tester, container);
+    await pumpUntilResource(tester, find.text(GeoResource.MMDB.name));
     await tester.pumpAndSettle();
 
     expect(find.text(currentAppLocalizations.geoResources), findsOneWidget);
@@ -211,17 +142,12 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final container = createContainer();
+    final container = resourceContainer();
     container.read(viewSizeProvider.notifier).update((_) => size);
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const TestApp(child: ResourcesView()),
-      ),
-    );
+    await pumpResources(tester, container);
     final l10n = currentAppLocalizations;
-    await pumpUntilFound(tester, find.text(l10n.autoUpdate));
+    await pumpUntilResource(tester, find.text(l10n.autoUpdate));
     await tester.pumpAndSettle();
 
     bool autoUpdate() => container.read(patchClashConfigProvider).geoAutoUpdate;
@@ -292,23 +218,18 @@ void main() {
       ..setLastModifiedSync(DateTime.now().subtract(const Duration(days: 3)));
     addTearDown(file.deleteSync);
 
-    final container = createContainer();
+    final container = resourceContainer();
     container.read(viewSizeProvider.notifier).update((_) => size);
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const TestApp(child: ResourcesView()),
-      ),
-    );
+    await pumpResources(tester, container);
     final l10n = currentAppLocalizations;
-    await pumpUntilFound(tester, find.text(1.traffic.show));
+    await pumpUntilResource(tester, find.text(1.traffic.show));
     expect(find.text(l10n.daysAgo(3)), findsOneWidget);
 
     final updatingKeys = container.read(updatingKeysProvider.notifier);
     final key = GeoResource.MMDB.updatingKey;
     final operation = updatingKeys.start(key, scope: UpdatingScope.core);
-    await settle(tester);
+    await settleResources(tester);
     await tester.pump(const Duration(seconds: 1));
     final geoItem = find.ancestor(
       of: find.text(GeoResource.MMDB.name),
@@ -321,11 +242,11 @@ void main() {
     expect(find.text(1.traffic.show), findsNothing);
 
     file.writeAsBytesSync(List.filled(2048, 0));
-    await settle(tester, rounds: 5);
+    await settleResources(tester, rounds: 5);
     expect(find.text(l10n.daysAgo(3)), findsOneWidget);
 
     updatingKeys.stop(key, operation);
-    await pumpUntilFound(tester, find.text(2048.traffic.show));
+    await pumpUntilResource(tester, find.text(2048.traffic.show));
     await tester.pump(const Duration(seconds: 1));
 
     expect(find.text(l10n.justNow), findsOneWidget);
@@ -361,16 +282,11 @@ void main() {
       url: 'https://example.com/icons.json',
       lastUpdateTime: DateTime.now(),
     );
-    final container = createContainer(iconSets: [iconSet]);
+    final container = resourceContainer(iconSets: [iconSet]);
     container.read(viewSizeProvider.notifier).update((_) => size);
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const TestApp(child: ResourcesView()),
-      ),
-    );
-    await pumpUntilFound(tester, find.text('Remote icons'));
+    await pumpResources(tester, container);
+    await pumpUntilResource(tester, find.text('Remote icons'));
 
     final l10n = currentAppLocalizations;
     Future<void> openMenu(String title) async {
@@ -444,24 +360,19 @@ void main() {
       lastUpdateTime: DateTime.now(),
     );
 
-    final container = createContainer(
+    final container = resourceContainer(
       iconSets: [remoteIconSet, localIconSet],
       ruleProviders: [remoteProvider, localProvider],
       scripts: [remoteScript, localScript],
     );
     container.read(viewSizeProvider.notifier).update((_) => size);
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const TestApp(child: ResourcesView()),
-      ),
-    );
-    await pumpUntilFound(tester, find.text('Remote script'));
+    await pumpResources(tester, container);
+    await pumpUntilResource(tester, find.text('Remote script'));
 
     final l10n = currentAppLocalizations;
     for (final title in [l10n.iconSets, l10n.ruleProviders, l10n.script]) {
-      expect(find.text(title), findsOneWidget);
+      expect(find.text(title), findsNWidgets(title == l10n.script ? 1 : 2));
     }
     for (final label in ['Remote icons', 'Remote set', 'Remote script']) {
       expect(find.text(label), findsOneWidget);
@@ -483,7 +394,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(remoteIconSet.url), findsNothing);
-    await pumpUntilFound(
+    await pumpUntilResource(
       tester,
       find.descendant(
         of: find.ancestor(
@@ -527,7 +438,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final container = createContainer(
+    final container = resourceContainer(
       scripts: [
         Script(
           id: 1,
@@ -546,7 +457,12 @@ void main() {
           child: Builder(
             builder: (context) => TextButton(
               onPressed: () => Navigator.of(context).push(
-                HostPageRoute<void>(builder: (_) => const ResourcesView()),
+                HostPageRoute<void>(
+                  builder: navigation
+                      .getItems()
+                      .singleWhere((item) => item.label == PageLabel.resources)
+                      .builder,
+                ),
               ),
               child: const Text('open'),
             ),
@@ -559,7 +475,7 @@ void main() {
     expect(find.text(GeoResource.MMDB.name), findsNothing);
 
     final l10n = currentAppLocalizations;
-    await pumpUntilFound(tester, find.text(GeoResource.MMDB.name));
+    await pumpUntilResource(tester, find.text(GeoResource.MMDB.name));
     expect(find.text('Remote script'), findsOneWidget);
     expect(find.text(l10n.unknown), findsNWidgets(GeoResource.values.length));
     await tester.pumpAndSettle();
@@ -577,14 +493,14 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final action = _UpdatingModule();
+    final action = UpdatingModule();
     final module = MitmModule(
       id: 11,
       name: 'Subscribed',
       url: 'https://example.com/a.sgmodule',
       lastUpdateTime: DateTime(2026),
     );
-    final container = createContainer(
+    final container = resourceContainer(
       modules: [module],
       mitmModulesAction: () => action,
       moduleContent: moduleDetails(
@@ -594,13 +510,8 @@ void main() {
     );
     container.read(viewSizeProvider.notifier).update((_) => size);
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const TestApp(child: ResourcesView()),
-      ),
-    );
-    await pumpUntilFound(tester, find.text('Subscribed'));
+    await pumpResources(tester, container);
+    await pumpUntilResource(tester, find.text('Subscribed'));
     await tester.pumpAndSettle();
 
     final l10n = currentAppLocalizations;
@@ -628,14 +539,14 @@ void main() {
     final gate = Completer<void>();
     final visible = ValueNotifier(true);
     addTearDown(visible.dispose);
-    final action = _UpdatingModule(gate: gate);
+    final action = UpdatingModule(gate: gate);
     final module = MitmModule(
       id: 12,
       name: 'Subscribed',
       url: 'https://example.com/a.sgmodule',
       lastUpdateTime: DateTime(2026),
     );
-    final container = createContainer(
+    final container = resourceContainer(
       modules: [module],
       mitmModulesAction: () => action,
       moduleContent: moduleDetails(
@@ -651,13 +562,14 @@ void main() {
         child: TestApp(
           child: ValueListenableBuilder<bool>(
             valueListenable: visible,
-            builder: (_, shown, _) =>
-                shown ? const ResourcesView() : const SizedBox.shrink(),
+            builder: (_, shown, _) => shown
+                ? const RuleManagementView(showResources: true)
+                : const SizedBox.shrink(),
           ),
         ),
       ),
     );
-    await pumpUntilFound(tester, find.text('Subscribed'));
+    await pumpUntilResource(tester, find.text('Subscribed'));
     await tester.pumpAndSettle();
 
     final l10n = currentAppLocalizations;

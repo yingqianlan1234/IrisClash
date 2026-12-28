@@ -18,6 +18,7 @@ import 'package:prism_ui/prism_ui.dart';
 
 import '../helpers/host_scaffold.dart';
 import '../helpers/test_app.dart';
+import '../helpers/test_database_providers.dart';
 import '../helpers/test_profiles.dart';
 
 class _PendingDownload extends ProfilesAction {
@@ -114,6 +115,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       final container = ProviderContainer(
         overrides: [
+          globalRulesProvider.overrideWith(() => TestGlobalRules()),
           if (download != null)
             profilesActionProvider.overrideWith(() => download),
           profilesProvider.overrideWith(
@@ -300,7 +302,7 @@ void main() {
 
       expect(tip('Update'), findsNothing);
       expect(tip('Sort profiles'), findsNothing);
-      expect(tip('Profile resources'), findsOneWidget);
+      expect(tip('Manage rules'), findsOneWidget);
       expect(tip('Add profile'), findsOneWidget);
       expect(find.byType(SliverRefresh, skipOffstage: false), findsOneWidget);
     });
@@ -338,22 +340,20 @@ void main() {
 
       expect(find.byType(SliverRefresh, skipOffstage: false), findsNothing);
       expect(tip('Update'), findsOneWidget);
-      expect(tip('Profile resources'), findsOneWidget);
+      expect(tip('Manage rules'), findsOneWidget);
       expect(tip('Sort profiles'), findsOneWidget);
       expect(tip('Add profile'), findsOneWidget);
       expect(tip('More'), findsNothing);
     });
 
-    testWidgets('the resources button opens the resources page', (
-      tester,
-    ) async {
+    testWidgets('the rules button opens global rules', (tester) async {
       await pump(tester, isMobile: true);
 
-      await tester.tap(tip('Profile resources'));
+      await tester.tap(tip('Manage rules'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Basic'), findsOneWidget);
-      expect(find.text('Added rules'), findsOneWidget);
+      expect(find.text('Advanced resources'), findsOneWidget);
+      expect(find.text('Global added rules'), findsOneWidget);
     });
 
     for (final multiple in [false, true]) {

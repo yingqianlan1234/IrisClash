@@ -3,68 +3,37 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/config/filters.dart';
 import 'package:fl_clash/views/config/icon_sets.dart';
-import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/config/providers.dart';
-import 'package:fl_clash/views/config/rules.dart';
-import 'package:fl_clash/views/config/scripts.dart';
 import 'package:fl_clash/views/profiles/custom/custom_proxies.dart';
 import 'package:flutter/widgets.dart';
 
-class ProfileResourcesView extends StatelessWidget {
-  const ProfileResourcesView({super.key});
+class ResourceEditors extends StatelessWidget {
+  const ResourceEditors({super.key});
 
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    return Scaffold(
-      title: appLocalizations.profileResources,
-      body: IrisConfigCanvas(
-        children: [
-          generateSection(
-            title: appLocalizations.resourcesBasic,
-            items: [
-              ListItem.open(
-                title: Text(appLocalizations.addedRules),
-                subtitle: Text(appLocalizations.editGlobalRules),
-                leading: const NeonIcon(AppGlyphs.rules),
-                widget: const AddedRulesView(),
-              ),
-              ListItem.open(
-                title: Text(appLocalizations.script),
-                leading: const GlyphIcon(AppGlyphs.code),
-                widget: const ScriptsView(),
-              ),
-            ],
-          ),
-          generateSection(
-            title: appLocalizations.resourcesAdvanced,
-            last: true,
-            items: [
-              ListItem.open(
-                title: Text(appLocalizations.proxies),
-                subtitle: Text(appLocalizations.localProxies),
-                leading: const NeonIcon(AppGlyphs.proxies),
-                widget: const CustomProxiesView(),
-              ),
-              ListItem.open(
-                title: Text(appLocalizations.ruleProviders),
-                leading: const GlyphIcon(AppGlyphs.resources),
-                widget: const ClashProvidersView(),
-              ),
-              ListItem.open(
-                title: Text(appLocalizations.filters),
-                leading: const GlyphIcon(AppGlyphs.filter),
-                widget: const FiltersView(),
-              ),
-              ListItem.open(
-                title: Text(appLocalizations.iconSets),
-                leading: const GlyphIcon(AppGlyphs.photos),
-                widget: const IconSetsView(),
-              ),
-            ],
-          ),
-        ],
+    return generateGroup([
+      ListItem.open(
+        title: Text(appLocalizations.localProxies),
+        leading: const NeonIcon(AppGlyphs.proxies),
+        widget: const CustomProxiesView(),
       ),
-    );
+      ListItem.open(
+        title: Text(appLocalizations.ruleProviders),
+        leading: const GlyphIcon(AppGlyphs.resources),
+        widget: const ClashProvidersView(),
+      ),
+      ListItem.open(
+        title: Text(appLocalizations.filters),
+        leading: const GlyphIcon(AppGlyphs.filter),
+        widget: const FiltersView(),
+      ),
+      ListItem.open(
+        title: Text(appLocalizations.iconSets),
+        leading: const GlyphIcon(AppGlyphs.photos),
+        widget: const IconSetsView(),
+      ),
+    ]);
   }
 }

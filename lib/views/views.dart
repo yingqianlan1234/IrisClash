@@ -9,5 +9,6 @@ export 'logs.dart';
 export 'profiles/profiles.dart';
 export 'proxies/proxies.dart';
 export 'resources.dart';
+export 'rule_management.dart';
 export 'tools.dart';
 export 'usage/usage.dart';

@@ -53,7 +53,7 @@ class Navigation implements NavigationPort {
       NavigationItem(
         glyph: AppGlyphs.resources,
         label: PageLabel.resources,
-        builder: (_) => const ResourcesView(),
+        builder: (_) => const RuleManagementView(showResources: true),
         modes: [NavigationItemMode.more],
       ),
     ];

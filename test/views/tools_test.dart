@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/glyph_finders.dart';
 import '../helpers/mitm_fakes.dart';
 import '../helpers/test_app.dart';
+import '../helpers/test_database_providers.dart';
 import '../helpers/test_profiles.dart';
 
 Future<void> _openTask(WidgetTester tester, String name) async {
@@ -96,6 +97,17 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           noMitmCertificate,
+          scriptsProvider.overrideWith(TestScripts.new),
+          globalRulesProvider.overrideWith(
+            () => TestGlobalRules(const [
+              Rule(
+                id: 1,
+                content: 'home.example',
+                ruleTarget: 'DIRECT',
+                order: '1',
+              ),
+            ]),
+          ),
           profilesProvider.overrideWith(TestProfiles.new),
           navigationItemsStateProvider.overrideWithValue(
             NavigationItemsState(value: navigation.getItems()),
@@ -131,6 +143,17 @@ void main() {
       expect(find.text(l.dnsQueries), findsNothing);
       await tester.tap(find.byGlyph(AppGlyphs.search).first);
       await tester.pumpAndSettle();
+      for (final (alias, destination) in [
+        (l.formerTaskProfiles, l.taskProfiles),
+        (l.profiles, l.profileManagement),
+        (l.resources, l.ruleManagement),
+        (l.profileResources, l.ruleManagement),
+        (l.addedRules, l.ruleManagement),
+      ]) {
+        await tester.enterText(find.byType(EditableText), alias);
+        await tester.pumpAndSettle();
+        expect(find.text(destination).hitTestable(), findsOneWidget);
+      }
       await tester.enterText(find.byType(EditableText), 'DNS queries');
       await tester.pumpAndSettle();
       final result = find.descendant(
@@ -139,6 +162,24 @@ void main() {
       );
       expect(result.hitTestable(), findsOneWidget);
       expect(find.text(l.taskNetwork), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await _openTask(tester, l.taskProfiles);
+      expect(find.text(l.formerResources), findsOneWidget);
+      await _openTask(tester, l.ruleManagement);
+      expect(find.text(l.globalAddedRules), findsOneWidget);
+      expect(find.text(l.advancedResources), findsOneWidget);
+      expect(find.text(l.autoUpdate), findsNothing);
+      expect(find.text('home.example'), findsOneWidget);
+      await tester.tap(find.text(l.script));
+      await tester.pumpAndSettle();
+      expect(find.text('home.example'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await _openTask(tester, l.ruleManagement);
+      expect(find.text('home.example'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await _openTask(tester, l.taskLogs);

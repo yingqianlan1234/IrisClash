@@ -359,7 +359,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('direct target'), findsNothing);
       expect(container.read(currentPageLabelProvider), PageLabel.tools);
-      expect(find.text('Profiles and resources'), findsOneWidget);
+      expect(find.text('Profiles and rules'), findsOneWidget);
     });
   }
 

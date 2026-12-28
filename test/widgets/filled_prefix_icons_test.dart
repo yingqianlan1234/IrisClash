@@ -501,7 +501,7 @@ void main() {
   });
 
   testWidgets('long settings sections vary their glyph tones', (tester) async {
-    await show(tester, const ProfileResourcesView());
+    await show(tester, const ResourceEditors());
     expectVariedGlyphSections([4]);
     await show(tester, const HotKeyView());
     expectVariedGlyphSections([3, 4, 3]);

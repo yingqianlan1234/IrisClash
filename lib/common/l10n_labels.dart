@@ -9,11 +9,11 @@ extension PageLabelL10n on PageLabel {
     return switch (this) {
       PageLabel.dashboard => appLocalizations.overview,
       PageLabel.proxies => appLocalizations.nodes,
-      PageLabel.profiles => appLocalizations.profiles,
+      PageLabel.profiles => appLocalizations.profileManagement,
       PageLabel.tools => appLocalizations.settings,
       PageLabel.logs => appLocalizations.logs,
       PageLabel.requests => appLocalizations.connections,
-      PageLabel.resources => appLocalizations.resources,
+      PageLabel.resources => appLocalizations.ruleManagement,
       PageLabel.dns => appLocalizations.dnsQueries,
       PageLabel.usage => appLocalizations.trafficUsage,
     };

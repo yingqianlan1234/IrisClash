@@ -14,6 +14,28 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+void openProviderPreview(
+  BuildContext context,
+  WidgetRef ref,
+  ClashProvider provider,
+) {
+  final core = ref.read(coreHandlerProvider);
+  unawaited(
+    BaseNavigator.push(
+      context,
+      EditorPage(
+        title: provider.label,
+        load: () async => provider.isTextContent
+            ? openEditorFile(await provider.path)
+            : CodeForgeDocument.fromText(
+                await core.api.dumpRules(await provider.path),
+              ),
+        schema: EditorSchema.provider,
+      ),
+    ),
+  );
+}
+
 class ClashProvidersView extends ConsumerStatefulWidget {
   const ClashProvidersView({super.key});
 
@@ -202,24 +224,6 @@ class _ClashProvidersViewState extends ConsumerState<ClashProvidersView> {
     );
   }
 
-  void _handlePreview(ClashProvider provider) {
-    final core = ref.read(coreHandlerProvider);
-    unawaited(
-      BaseNavigator.push(
-        context,
-        EditorPage(
-          title: provider.label,
-          load: () async => provider.isTextContent
-              ? openEditorFile(await provider.path)
-              : CodeForgeDocument.fromText(
-                  await core.api.dumpRules(await provider.path),
-                ),
-          schema: EditorSchema.provider,
-        ),
-      ),
-    );
-  }
-
   Future<void> _handleEditOptions(ClashProvider provider) =>
       _showClashProviderOptions(context, ref, provider);
 
@@ -265,7 +269,7 @@ class _ClashProvidersViewState extends ConsumerState<ClashProvidersView> {
           glyph: AppGlyphs.eye,
           label: appLocalizations.preview,
           onPressed: () {
-            _handlePreview(provider);
+            openProviderPreview(context, ref, provider);
           },
         ),
       if (provider.isRemote)
@@ -327,7 +331,7 @@ class _ClashProvidersViewState extends ConsumerState<ClashProvidersView> {
               if (editable) {
                 _handleToEditor(provider);
               } else {
-                _handlePreview(provider);
+                openProviderPreview(context, ref, provider);
               }
             },
           ),

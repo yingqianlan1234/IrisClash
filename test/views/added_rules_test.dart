@@ -7,7 +7,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/views/config/rules.dart';
+import 'package:fl_clash/views/rule_management.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,7 +65,10 @@ void main() {
 
     rules = _RecordingGlobalRules(initial);
     container = ProviderContainer(
-      overrides: [globalRulesProvider.overrideWith(() => rules)],
+      overrides: [
+        globalRulesProvider.overrideWith(() => rules),
+        scriptsProvider.overrideWith(() => TestScripts()),
+      ],
     );
     addTearDown(container.dispose);
     globalState.container = container;
@@ -83,14 +86,14 @@ void main() {
                     builder: (context) => TextButton(
                       onPressed: () => Navigator.of(context).push(
                         CardPageRoute<void>(
-                          builder: (_) => const AddedRulesView(),
+                          builder: (_) => const RuleManagementView(),
                         ),
                       ),
                       child: const Text('open'),
                     ),
                   ),
                 )
-              : const AddedRulesView(),
+              : const RuleManagementView(),
         ),
       ),
     );
@@ -106,6 +109,34 @@ void main() {
 
     expect(find.byType(NullStatus), findsOneWidget);
     expect(find.byTooltip(currentAppLocalizations.add), findsOneWidget);
+    await tester.tap(find.byTooltip(currentAppLocalizations.add));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(RuleForm), findsOneWidget);
+  });
+
+  testWidgets('switching tabs keeps rule selection and scroll position', (
+    tester,
+  ) async {
+    await pumpRules(tester, [
+      for (var i = 1; i <= 150; i++) _rule(i, 'host$i.com'),
+    ]);
+    final l = currentAppLocalizations;
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+    await tester.drag(find.text('host2.com'), const Offset(0, -700));
+    await tester.pumpAndSettle();
+    final row = find.text('host30.com');
+    final before = tester.getTopLeft(row);
+    expect(find.text(l.advancedResources).hitTestable(), findsOneWidget);
+    await tester.tap(find.text(l.script));
+    await tester.pumpAndSettle();
+    expect(_barAction(l.delete), findsNothing);
+    expect(find.byType(NullStatus), findsOneWidget);
+    await tester.tap(find.text(l.globalAddedRules));
+    await tester.pumpAndSettle();
+    expect(_barAction(l.delete), findsOneWidget);
+    expect(tester.getTopLeft(row), before);
   });
 
   testWidgets('lists every rule when the store is populated', (tester) async {

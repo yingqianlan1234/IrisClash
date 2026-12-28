@@ -12,7 +12,12 @@ import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/config/icon_sets.dart';
+import 'package:fl_clash/views/config/mitm_module_detail.dart';
+import 'package:fl_clash/views/config/providers.dart';
+import 'package:fl_clash/views/config/scripts.dart';
 import 'package:fl_clash/views/profiles/resources.dart';
+import 'package:fl_clash/views/rule_page.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -34,7 +39,8 @@ const _RemoteResources _noResources = (
 );
 
 class ResourcesView extends ConsumerStatefulWidget {
-  const ResourcesView({super.key});
+  const ResourcesView({super.key, required this.header});
+  final RuleHeader header;
 
   @override
   ConsumerState<ResourcesView> createState() => _ResourcesViewState();
@@ -181,8 +187,8 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
       updatingKeysProvider.select((keys) => resourceKeys.any(keys.contains)),
     );
 
-    return Scaffold(
-      title: appLocalizations.resources,
+    return RulePage(
+      header: widget.header,
       iconActions: [
         IconButtonData(
           glyph: AppGlyphs.sync,
@@ -199,18 +205,11 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
               SliverSections(
                 bottom: 16,
                 slivers: [
+                  const SliverToBoxAdapter(child: ResourceEditors()),
                   SliverToBoxAdapter(
                     child: generateSection(
                       title: appLocalizations.app,
                       items: [
-                        ListItem.open(
-                          leading: const NeonIcon(AppGlyphs.rules),
-                          title: Text(appLocalizations.profileResources),
-                          subtitle: Text(
-                            '${appLocalizations.addedRules} · ${appLocalizations.script} · ${appLocalizations.localProxies}',
-                          ),
-                          widget: const ProfileResourcesView(),
-                        ),
                         ListItem.toggle(
                           title: Text(appLocalizations.autoUpdate),
                           value: autoUpdate,
@@ -258,6 +257,7 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
                     items: scripts,
                     itemBuilder: (script) => _ScriptItem(
                       script,
+                      onOpen: () => openScriptEditor(context, ref, script),
                       preloaded: _fileInfos,
                       key: ValueKey(script.id),
                     ),
@@ -287,6 +287,7 @@ class _ResourceItem extends StatelessWidget {
   final bool isUpdating;
   final Future<void> Function() onSync;
   final VoidCallback? onEdit;
+  final VoidCallback? onOpen;
 
   const _ResourceItem({
     required this.title,
@@ -297,6 +298,7 @@ class _ResourceItem extends StatelessWidget {
     required this.isUpdating,
     required this.onSync,
     this.onEdit,
+    this.onOpen,
   });
 
   Future<void> _copyLink(BuildContext context, String url) async {
@@ -366,7 +368,7 @@ class _ResourceItem extends StatelessWidget {
     return ContextMenuRegion(
       menuItems: _menuItems(context),
       child: DecorationListItem(
-        onPressed: onEdit,
+        onPressed: onOpen ?? onEdit,
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: lastUpdateTime != null || pending
             ? LastUpdateTimeText(
@@ -576,6 +578,7 @@ class _IconSetItem extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return _ResourceItem(
       title: iconSet.name,
+      onOpen: () => openIconSetPreview(context, iconSet),
       url: iconSet.url,
       chip: iconSet.icons.length.compact,
       lastUpdateTime: iconSet.lastUpdateTime,
@@ -602,6 +605,7 @@ class _RuleProviderItem extends ConsumerWidget {
       load: () => provider.fileInfo,
       builder: (context, fileInfo, pending) => _ResourceItem(
         title: provider.label,
+        onOpen: () => openProviderPreview(context, ref, provider),
         url: provider.url,
         chip: fileInfo?.size.traffic.show,
         lastUpdateTime: fileInfo?.lastModified,
@@ -619,7 +623,13 @@ class _ScriptItem extends ConsumerWidget {
   final Script script;
   final Map<String, FileInfo?> preloaded;
 
-  const _ScriptItem(this.script, {required this.preloaded, super.key});
+  final VoidCallback onOpen;
+  const _ScriptItem(
+    this.script, {
+    required this.preloaded,
+    required this.onOpen,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -631,6 +641,7 @@ class _ScriptItem extends ConsumerWidget {
       load: () => script.fileInfo,
       builder: (context, fileInfo, _) => _ResourceItem(
         title: script.label,
+        onOpen: onOpen,
         url: script.url,
         chip: fileInfo?.size.traffic.show,
         lastUpdateTime: script.lastUpdateTime,
@@ -651,6 +662,7 @@ class _ModuleItem extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return _ResourceItem(
       title: module.name,
+      onOpen: () => BaseNavigator.push(context, MitmModuleView(id: module.id)),
       url: module.url,
       chip: null,
       lastUpdateTime: module.lastUpdateTime,

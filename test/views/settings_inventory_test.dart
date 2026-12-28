@@ -15,6 +15,7 @@ import 'package:fl_clash/views/config/mitm_modules.dart';
 import 'package:fl_clash/views/config/network.dart';
 import 'package:fl_clash/views/config/ntp.dart';
 import 'package:fl_clash/views/config/on_demand.dart';
+import 'package:fl_clash/views/config/rules.dart';
 import 'package:fl_clash/views/config/sniffer.dart';
 import 'package:fl_clash/views/config/tailscale.dart';
 import 'package:fl_clash/views/config/tun.dart';
@@ -25,8 +26,7 @@ import 'package:fl_clash/views/profiles/custom/custom_proxies.dart';
 import 'package:fl_clash/views/profiles/custom/custom_proxy_edit.dart';
 import 'package:fl_clash/views/profiles/custom/group_options.dart';
 import 'package:fl_clash/views/profiles/profiles.dart';
-import 'package:fl_clash/views/profiles/resources.dart';
-import 'package:fl_clash/views/resources.dart';
+import 'package:fl_clash/views/rule_management.dart';
 import 'package:fl_clash/views/tools.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -35,6 +35,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/mitm_fakes.dart';
 import '../helpers/test_app.dart';
+import '../helpers/test_database_providers.dart';
 import '../helpers/test_profiles.dart';
 
 void main() {
@@ -471,6 +472,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        globalRulesProvider.overrideWith(() => TestGlobalRules()),
         noMitmCertificate,
         profilesProvider.overrideWith(TestProfiles.new),
         navigationItemsStateProvider.overrideWithValue(
@@ -493,10 +495,10 @@ void main() {
     final l = currentAppLocalizations;
     await tester.tap(find.text(l.taskProfiles));
     await tester.pumpAndSettle();
-    expect(find.text(l.profiles), findsWidgets);
-    expect(find.text(l.resources), findsWidgets);
+    expect(find.text(l.profileManagement), findsWidgets);
+    expect(find.text(l.ruleManagement), findsWidgets);
 
-    await tester.tap(find.text(l.profiles).first);
+    await tester.tap(find.text(l.profileManagement).first);
     await tester.pumpAndSettle();
     expect(
       find.descendant(
@@ -511,15 +513,15 @@ void main() {
         container: container,
         child: const TestApp(
           includeNavigatorKey: false,
-          child: ProfileResourcesView(),
+          child: RuleManagementView(),
         ),
       ),
     );
     await tester.pumpAndSettle();
     expect(
       find.descendant(
-        of: find.byType(ProfileResourcesView),
-        matching: find.byType(IrisConfigCanvas),
+        of: find.byType(RuleManagementView),
+        matching: find.byType(AddedRulesView),
       ),
       findsOneWidget,
     );
@@ -529,14 +531,14 @@ void main() {
         container: container,
         child: const TestApp(
           includeNavigatorKey: false,
-          child: ResourcesView(),
+          child: RuleManagementView(key: ValueKey(1), showResources: true),
         ),
       ),
     );
     await tester.pump();
     expect(
       find.descendant(
-        of: find.byType(ResourcesView),
+        of: find.byType(RuleManagementView),
         matching: find.byType(IrisDotCanvas),
       ),
       findsOneWidget,

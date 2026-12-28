@@ -10,12 +10,82 @@ import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/rule_page.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+void openScriptEditor(BuildContext context, WidgetRef ref, [Script? script]) {
+  final action = ref.read(scriptsActionProvider.notifier);
+
+  String? validateName(String? value) {
+    final appLocalizations = context.appLocalizations;
+    final label = value?.trim() ?? '';
+    if (label.isEmpty) {
+      return appLocalizations.emptyTip(appLocalizations.name);
+    }
+    if ((ref.read(scriptsProvider).value ?? <Script>[]).hasLabel(
+      label,
+      except: script,
+    )) {
+      return appLocalizations.existsTip(appLocalizations.name);
+    }
+    return null;
+  }
+
+  Future<String?> showNameDialog() async {
+    final appLocalizations = context.appLocalizations;
+    final res = await dialogs.showCommonDialog<String>(
+      child: InputDialog(
+        title: appLocalizations.save,
+        value: '',
+        hintText: appLocalizations.pleaseEnterScriptName,
+        inputFormatters: TextInputLimits.limit(TextInputLimits.name),
+        validator: validateName,
+      ),
+    );
+    return res?.trim().value;
+  }
+
+  Future<EditorSaved?> save(String title, EditorContent content) async {
+    var label = title.trim();
+    if (label.isEmpty) {
+      final res = await showNameDialog();
+      if (res == null) {
+        return null;
+      }
+      label = res;
+    }
+    if (!context.mounted) return null;
+    if (validateName(label) case final error?) {
+      unawaited(dialogs.showAlert(message: TextSpan(text: error)));
+      return null;
+    }
+    final saved = await globalState.safeRun(
+      () async => action.save(label, await content.readText(), id: script?.id),
+    );
+    return saved == true ? const EditorSaved() : null;
+  }
+
+  unawaited(
+    BaseNavigator.push(
+      context,
+      EditorPage(
+        titleEditable: true,
+        title: script?.label ?? '',
+        onSave: save,
+        language: Language.javaScript,
+        load: () async => script == null
+            ? CodeForgeDocument.fromText(scriptTemplate)
+            : openEditorFile(await script.path, ifMissing: scriptTemplate),
+      ),
+    ),
+  );
+}
+
 class ScriptsView extends ConsumerStatefulWidget {
-  const ScriptsView({super.key});
+  const ScriptsView({super.key, this.header});
+  final RuleHeader? header;
 
   @override
   ConsumerState<ScriptsView> createState() => _ScriptsViewState();
@@ -76,7 +146,7 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
       PopupMenuItem(
         glyph: AppGlyphs.edit,
         label: appLocalizations.edit,
-        onPressed: () => _handleToEditor(script),
+        onPressed: () => openScriptEditor(context, ref, script),
       ),
       if (script.url != null) ...[
         PopupMenuItem(
@@ -130,7 +200,7 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
             ),
             trailing: _ScriptTrailing(script: script),
             onPressed: () {
-              _handleToEditor(script);
+              openScriptEditor(context, ref, script);
             },
           ),
         ),
@@ -161,75 +231,6 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
   }
 
   List<Script> get _scripts => ref.read(scriptsProvider).value ?? [];
-
-  String? _validateName(String? value, {Script? script}) {
-    final appLocalizations = context.appLocalizations;
-    final label = value?.trim() ?? '';
-    if (label.isEmpty) {
-      return appLocalizations.emptyTip(appLocalizations.name);
-    }
-    if (_scripts.hasLabel(label, except: script)) {
-      return appLocalizations.existsTip(appLocalizations.name);
-    }
-    return null;
-  }
-
-  Future<String?> _showNameDialog({Script? script}) async {
-    final appLocalizations = context.appLocalizations;
-    final res = await dialogs.showCommonDialog<String>(
-      child: InputDialog(
-        title: appLocalizations.save,
-        value: '',
-        hintText: appLocalizations.pleaseEnterScriptName,
-        inputFormatters: TextInputLimits.limit(TextInputLimits.name),
-        validator: (value) => _validateName(value, script: script),
-      ),
-    );
-    return res?.trim().value;
-  }
-
-  Future<EditorSaved?> _handleEditorSave(
-    String title,
-    EditorContent content, {
-    Script? script,
-  }) async {
-    var label = title.trim();
-    if (label.isEmpty) {
-      final res = await _showNameDialog(script: script);
-      if (res == null) {
-        return null;
-      }
-      label = res;
-    }
-    if (!mounted) return null;
-    if (_validateName(label, script: script) case final error?) {
-      unawaited(dialogs.showAlert(message: TextSpan(text: error)));
-      return null;
-    }
-    final saved = await globalState.safeRun(
-      () async =>
-          _scriptsAction.save(label, await content.readText(), id: script?.id),
-    );
-    return saved == true ? const EditorSaved() : null;
-  }
-
-  void _handleToEditor([Script? script]) {
-    unawaited(
-      BaseNavigator.push(
-        context,
-        EditorPage(
-          titleEditable: true,
-          title: script?.label ?? '',
-          onSave: (title, content) =>
-              _handleEditorSave(title, content, script: script),
-          language: Language.javaScript,
-          load: () async => script == null
-              ? CodeForgeDocument.fromText(scriptTemplate)
-              : openEditorFile(await script.path, ifMissing: scriptTemplate),
-        ),
-      ),
-    );
-  }
 
   Future<void> _handleImport(
     String content, {
@@ -281,7 +282,7 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
     final scriptsState = ref.watch(scriptsProvider);
     final scripts = scriptsState.value ?? [];
     final isLoading = ref.watch(loadingProvider(LoadingTag.scripts));
-    return Scaffold(
+    return RulePage(
       canSort: scripts.length > 1,
       isLoading: isLoading,
       actions: [
@@ -298,7 +299,7 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
               PopupMenuItem(
                 glyph: AppGlyphs.compose,
                 label: appLocalizations.startFromScratch,
-                onPressed: _handleToEditor,
+                onPressed: () => openScriptEditor(context, ref),
               ),
               PopupMenuItem(
                 glyph: AppGlyphs.cloudDownload,
@@ -314,8 +315,8 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
           ),
         ),
       ],
+      header: widget.header,
       body: _buildContent(scripts, isLoading: scriptsState.isLoading),
-      title: appLocalizations.script,
     );
   }
 }

@@ -3,19 +3,26 @@ import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/models/clash_config.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/rule_page.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class AddedRulesView extends ConsumerStatefulWidget {
-  const AddedRulesView({super.key});
+  const AddedRulesView({
+    super.key,
+    required this.header,
+    required this.selection,
+  });
+  final RuleHeader header;
+  final String selection;
 
   @override
   ConsumerState<AddedRulesView> createState() => _AddedRulesViewState();
 }
 
 class _AddedRulesViewState extends ConsumerState<AddedRulesView> {
-  final _key = uniqueId;
+  String get _key => widget.selection;
   var _query = SearchQuery('');
   final _searchTexts = Expando<String>();
 
@@ -169,8 +176,8 @@ class _AddedRulesViewState extends ConsumerState<AddedRulesView> {
               return false;
             }
           : null,
-      child: Scaffold(
-        title: appLocalizations.addedRules,
+      child: RulePage(
+        header: widget.header,
         searchState: AppBarSearchState(onSearch: _handleSearch),
         actions: [
           if (!isSelecting)

@@ -14,10 +14,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../rule_management.dart';
 import 'add.dart';
 import 'edit.dart';
 import 'preview.dart';
-import 'resources.dart';
 
 Future<void> syncProfile(
   WidgetRef ref,
@@ -66,9 +66,8 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
   List<IconButtonData> _buildActions(List<Profile> profiles, bool mobile) {
     final resources = IconButtonData(
       glyph: AppGlyphs.resourceBox,
-      onPressed: () =>
-          BaseNavigator.push(context, const ProfileResourcesView()),
-      tooltip: context.appLocalizations.profileResources,
+      onPressed: () => BaseNavigator.push(context, const RuleManagementView()),
+      tooltip: context.appLocalizations.ruleManagement,
     );
     if (profiles.isEmpty) {
       return [resources];
@@ -139,7 +138,9 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
         );
         return Scaffold(
           isLoading: isLoading || (!isMobile && refreshing),
-          title: appLocalizations.profiles,
+          title: picker
+              ? appLocalizations.profiles
+              : appLocalizations.profileManagement,
           iconActions: picker
               ? const []
               : _buildActions(state.profiles, isMobile),

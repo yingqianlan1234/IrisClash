@@ -108,7 +108,7 @@ void main() {
 
     expect(
       find.text(
-        'No icon sets yet. Add them in Custom profile resources → Icon sets',
+        'No icon sets yet. Add them in Manage rules → Advanced resources → Icon sets',
       ),
       findsOne,
     );

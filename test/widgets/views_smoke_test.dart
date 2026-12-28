@@ -13,7 +13,6 @@ import 'package:fl_clash/views/config/general.dart';
 import 'package:fl_clash/views/config/network.dart';
 import 'package:fl_clash/views/config/ntp.dart';
 import 'package:fl_clash/views/config/on_demand.dart';
-import 'package:fl_clash/views/config/rules.dart';
 import 'package:fl_clash/views/config/scripts.dart';
 import 'package:fl_clash/views/config/sniffer.dart';
 import 'package:fl_clash/views/config/tun.dart';
@@ -51,7 +50,7 @@ void main() {
     'profiles': const ProfilesView(),
     'requests': const RequestsView(),
     'dns queries': const RequestsView(entry: RequestsEntry.dns),
-    'resources': const ResourcesView(),
+    'resources': const RuleManagementView(showResources: true),
     'logs': const LogsView(),
     'tools': const ToolsView(),
     'general settings': const GeneralView(),
@@ -60,13 +59,13 @@ void main() {
     'sniffer config': SnifferView(1),
     'tun config': TunView(1),
     'network config': const HostScaffold(body: NetworkListView()),
-    'profile resources': const ProfileResourcesView(),
+    'profile resources': const HostScaffold(body: ResourceEditors()),
     'on demand config': const OnDemandView(),
     'theme': const ThemeView(),
     'backup and restore': const BackupAndRestore(),
     'hotkeys': const HotKeyView(),
     'access control': const AccessView(),
-    'added rules': const AddedRulesView(),
+    'added rules': const RuleManagementView(),
     'scripts': const ScriptsView(),
     'user agents': const UserAgentsView(),
     'filters': const FiltersView(),
@@ -137,13 +136,13 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const TestApp(child: ProfileResourcesView()),
+        child: const TestApp(child: HostScaffold(body: ResourceEditors())),
       ),
     );
     await tester.pump();
 
-    expect(find.text('Basic'), findsOneWidget);
-    expect(find.text('Advanced'), findsOneWidget);
+    expect(find.text('Local proxies'), findsOneWidget);
+    expect(find.text('Rule providers'), findsOneWidget);
 
     await tester.tap(find.text('Filters'));
     await tester.pumpAndSettle();

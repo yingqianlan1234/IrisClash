@@ -13,6 +13,10 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+void openIconSetPreview(BuildContext context, IconSet iconSet) {
+  unawaited(BaseNavigator.push(context, _IconSetPreviewView(iconSet.id)));
+}
+
 class IconSetsView extends ConsumerStatefulWidget {
   const IconSetsView({super.key});
 
@@ -106,10 +110,6 @@ class _IconSetsViewState extends ConsumerState<IconSetsView> {
     }
   }
 
-  void _handlePreview(IconSet iconSet) {
-    unawaited(BaseNavigator.push(context, _IconSetPreviewView(iconSet.id)));
-  }
-
   List<PopupMenuItem> _buildMenuItems(IconSet iconSet) {
     final appLocalizations = context.appLocalizations;
     return [
@@ -172,7 +172,7 @@ class _IconSetsViewState extends ConsumerState<IconSetsView> {
             ),
             trailing: const DisclosureIndicator(),
             onPressed: () {
-              _handlePreview(iconSet);
+              openIconSetPreview(context, iconSet);
             },
           ),
         ),
