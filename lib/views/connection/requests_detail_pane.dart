@@ -198,13 +198,19 @@ class _DetailCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final level = context.raisedSurfaceLevel;
-    return ClipRSuperellipse(
-      borderRadius: AppRadius.all(AppCorner.xxl),
-      child: ColoredBox(
-        color: level.colorOf(context.colorScheme),
+    final scheme = context.colorScheme;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: scheme.irisSurface,
+        shape: IrisRadius.sheetShape(
+          side: BorderSide(color: scheme.irisLineSurface, width: 1),
+        ),
+        shadows: IrisShadows.surface(scheme.brightness),
+      ),
+      child: ClipRSuperellipse(
+        borderRadius: IrisRadius.sheetRadius,
         child: SurfaceScope(
-          level: level,
+          level: SurfaceLevel.card,
           child: MediaQuery.removePadding(
             context: context,
             removeTop: true,

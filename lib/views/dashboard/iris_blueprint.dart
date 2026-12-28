@@ -76,8 +76,8 @@ class IrisEditBar extends StatelessWidget {
             if (onAdd case final toggle?)
               DecoratedBox(
                 decoration: ShapeDecoration(
-                  shape: AppShape.sm,
-                  color: adding ? context.colorScheme.primaryContainer : null,
+                  shape: IrisRadius.thumbShape(),
+                  color: adding ? context.colorScheme.irisAccentTint : null,
                 ),
                 child: IrisTool(
                   label: s.add,
@@ -94,8 +94,8 @@ class IrisEditBar extends StatelessWidget {
                     onTap: onSave,
                     child: DecoratedBox(
                       decoration: ShapeDecoration(
-                        shape: AppShape.sm,
-                        color: context.colorScheme.onSurface,
+                        shape: IrisRadius.thumbShape(),
+                        color: context.colorScheme.irisAccent,
                       ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
@@ -104,9 +104,11 @@ class IrisEditBar extends StatelessWidget {
                         ),
                         child: Text(
                           s.done,
-                          style: AppTextStyle.footnote
-                              .of(context, emphasized: true)
-                              .copyWith(color: context.colorScheme.surface),
+                          style: IrisTypography.sm(
+                            context,
+                            emphasized: true,
+                            color: context.colorScheme.irisOnAccent,
+                          ),
                         ),
                       ),
                     ),
@@ -164,20 +166,17 @@ class IrisHandle extends StatelessWidget {
   void menu(BuildContext context) {
     select();
     final s = context.appLocalizations;
-    showSheet<void>(
+    showIrisBottomSheet<void>(
       context: context,
+      title: slot.module.label(context),
+      closeLabel: s.done,
       builder: (context) {
-        Widget action(String name, VoidCallback run) => PressRegion(
+        Widget action(String name, VoidCallback run) => IrisListRow(
+          title: Text(name),
           onTap: () {
             Navigator.of(context).pop();
             run();
           },
-          child: SizedBox(
-            height: 48,
-            child: Center(
-              child: Text(name, style: AppTextStyle.body.of(context)),
-            ),
-          ),
         );
         return SingleChildScrollView(
           child: Column(
@@ -435,16 +434,20 @@ class _IrisFrameState extends State<IrisFrame> {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final duration = context.motionDuration(IrisMotion.feedback);
+    final glazed = widget.index != 0;
     final content = DecoratedBox(
       key: _contentKey,
-      decoration: ShapeDecoration(
-        color: widget.editing && widget.index != 0
-            ? SurfaceLevel.card.colorOf(scheme)
-            : null,
-        shape: AppShape.sm,
-      ),
+      decoration: glazed
+          ? ShapeDecoration(
+              color: scheme.irisSurface,
+              shape: IrisRadius.sheetShape(
+                side: BorderSide(color: scheme.irisLineSurface, width: 1),
+              ),
+              shadows: IrisShadows.surface(scheme.brightness),
+            )
+          : ShapeDecoration(shape: IrisRadius.sheetShape()),
       child: ClipRSuperellipse(
-        borderRadius: AppRadius.sm,
+        borderRadius: IrisRadius.sheetRadius,
         child: Padding(
           padding: EdgeInsets.only(
             top: widget.controls == null ? 0 : _handleHeight(context),

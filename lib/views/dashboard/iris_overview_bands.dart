@@ -45,12 +45,12 @@ class IrisPrimaryExitCard extends StatelessWidget {
         child: Row(
           spacing: 12,
           children: [
-            NeonIcon(
-              isDirect || delay == null || delay! <= 0
+            IrisIconWell(
+              glyph: isDirect || delay == null || delay! <= 0
                   ? AppGlyphs.proxies
                   : AppGlyphs.signal,
-              size: 18,
-              color: scheme.onSurface,
+              tone: isDirect ? IrisIconTone.secondary : IrisIconTone.accent,
+              useNeon: true,
             ),
             Expanded(
               child: Column(
@@ -86,9 +86,11 @@ class IrisPrimaryExitCard extends StatelessWidget {
                     : '$delay ms',
                 style: AppTextStyle.caption1
                     .of(context, emphasized: scheme.isFastOrErrorDelay(delay))
-                    .toJetBrainsMono
                     .toTabular
-                    .copyWith(color: scheme.onSurfaceVariant),
+                    .copyWith(
+                      color:
+                          scheme.delayColor(delay) ?? scheme.irisInk3,
+                    ),
               ),
           ],
         ),
@@ -429,9 +431,11 @@ class _GroupQuickCell extends ConsumerWidget {
                             context,
                             emphasized: scheme.isFastOrErrorDelay(delay),
                           )
-                          .toJetBrainsMono
                           .toTabular
-                          .copyWith(color: scheme.onSurfaceVariant),
+                          .copyWith(
+                            color:
+                                scheme.delayColor(delay) ?? scheme.irisInk3,
+                          ),
                     ),
                   ),
                 ),
@@ -535,9 +539,7 @@ class _StatusMetaBar extends ConsumerWidget {
       ] else if (vpnEnabled)
         'VPN',
     ];
-    final dotColor = active && !paused
-        ? scheme.onSurface
-        : scheme.onSurfaceVariant;
+    final dotColor = active && !paused ? scheme.irisAccent : scheme.irisInk3;
     return Semantics(
       button: true,
       label: strings.liveStatus,
@@ -563,9 +565,8 @@ class _StatusMetaBar extends ConsumerWidget {
                 getTimeText(runTime),
                 style: AppTextStyle.caption1
                     .of(context, emphasized: active)
-                    .toJetBrainsMono
                     .toTabular
-                    .copyWith(color: scheme.onSurfaceVariant),
+                    .copyWith(color: scheme.irisInk3),
               ),
               Text('·', style: DashboardText.label(context)),
               Text(mode.label, style: DashboardText.label(context)),

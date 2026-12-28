@@ -281,7 +281,7 @@ class _IrisNodesExpandedPanelState
               ),
               ..._memberSections(sections),
               SliverToBoxAdapter(
-                child: SizedBox(height: context.bottomInset + 24),
+                child: SizedBox(height: irisScrollBottomClearance(context)),
               ),
             ],
           ),
@@ -315,7 +315,7 @@ class _IrisNodesExpandedPanelState
               duration: context.motionDuration(IrisMotion.feedback),
               style: AppTextStyle.footnote
                   .of(context, emphasized: selected)
-                  .copyWith(color: selected ? c.ink : c.muted),
+                  .copyWith(color: selected ? c.block : c.muted),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 spacing: 4,
@@ -323,7 +323,7 @@ class _IrisNodesExpandedPanelState
                   AnimatedOpacity(
                     duration: context.motionDuration(IrisMotion.feedback),
                     opacity: selected ? 1 : 0,
-                    child: StatusDot(color: c.ink, hollow: false),
+                    child: StatusDot(color: c.block, hollow: false),
                   ),
                   Flexible(child: Text(label)),
                 ],

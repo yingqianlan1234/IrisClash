@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' show PointMode;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -39,8 +38,9 @@ class IrisSpeed extends ConsumerWidget {
                   ))
                     (down ? sample.down : sample.up).toDouble(),
                 ],
-                stroke: down ? scheme.onSurface : scheme.irisSlate,
-                dotInk: scheme.irisSlate.withValues(alpha: .24),
+                stroke: down ? scheme.irisAccent : scheme.irisAccent2,
+                dotInk: (down ? scheme.irisAccent : scheme.irisAccent2)
+                    .withValues(alpha: 0.09),
                 dashed: !down,
               ),
             ),
@@ -86,7 +86,7 @@ class IrisTraffic extends ConsumerWidget {
       foot: Center(
         child: _GrowingTrack(
           ratio: bytes == 0 ? 0 : total.down / bytes,
-          active: context.colorScheme.onSurface,
+          active: context.colorScheme.irisAccent,
         ),
       ),
     );
@@ -190,16 +190,14 @@ class _TelemetryCell extends StatelessWidget {
                               if (split >= 0)
                                 TextSpan(
                                   text: text.substring(split),
-                                  style: DashboardText.label(
-                                    context,
-                                  ).toJetBrainsMono,
+                                  style: DashboardText.label(context).toTabular,
                                 ),
                             ],
                           ),
                           style: DashboardText.figure(
                             context,
                             AppTextStyle.title2,
-                          ).toJetBrainsMono.toTabular,
+                          ).toTabular,
                         );
                       },
                     ),
@@ -305,29 +303,6 @@ class _HalftoneWavePainter extends CustomPainter {
         ),
     ];
 
-    final dots = <Offset>[];
-    const dotStep = 5.0;
-    for (var x = 2.0; x < size.width - 1; x += dotStep) {
-      final pos = (x / stepX).clamp(0.0, (series.length - 1).toDouble());
-      final idx = pos.floor();
-      final next = math.min(idx + 1, series.length - 1);
-      final t = pos - idx;
-      final curveY = points[idx].dy + (points[next].dy - points[idx].dy) * t;
-      for (var y = baselineY - 2; y >= curveY + 2; y -= dotStep) {
-        dots.add(Offset(x, y));
-      }
-    }
-    if (dots.isNotEmpty) {
-      canvas.drawPoints(
-        PointMode.points,
-        dots,
-        Paint()
-          ..color = dotInk
-          ..strokeWidth = 1.4
-          ..strokeCap = StrokeCap.round,
-      );
-    }
-
     final path = Path()..moveTo(points.first.dx, points.first.dy);
     for (var i = 1; i < points.length; i++) {
       final prev = points[i - 1];
@@ -336,7 +311,7 @@ class _HalftoneWavePainter extends CustomPainter {
       path.cubicTo(midX, prev.dy, midX, cur.dy, cur.dx, cur.dy);
     }
 
-    if (calibration) {
+    if (!dashed) {
       final wash = Path.from(path)
         ..lineTo(size.width, size.height)
         ..lineTo(0, size.height)
@@ -344,26 +319,22 @@ class _HalftoneWavePainter extends CustomPainter {
       final gradient = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [stroke.withValues(alpha: .24), stroke.withValues(alpha: 0)],
+        colors: [
+          calibration ? stroke.withValues(alpha: 0.20) : dotInk,
+          stroke.withValues(alpha: 0),
+        ],
       );
       canvas.drawPath(
         wash,
         Paint()..shader = gradient.createShader(Offset.zero & size),
       );
-      canvas.drawPoints(
-        PointMode.points,
-        [for (var x = 1.0; x < size.width; x += 4) Offset(x, size.height / 2)],
-        Paint()
-          ..color = stroke.withValues(alpha: .36)
-          ..strokeWidth = 1
-          ..strokeCap = StrokeCap.round,
-      );
     }
     final linePaint = Paint()
-      ..color = stroke
-      ..strokeWidth = 1.5
+      ..color = dashed ? stroke.withValues(alpha: 0.82) : stroke
+      ..strokeWidth = dashed ? 1.25 : 1.75
       ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
 
     if (!dashed) {
       canvas.drawPath(path, linePaint);
@@ -419,16 +390,15 @@ class IrisQuotaRuler extends StatelessWidget {
           height: 10,
           child: _GrowingTrack(
             ratio: clamped,
-            active: warn ? scheme.error : scheme.onSurface,
+            active: warn ? scheme.irisDanger : scheme.irisAccent,
           ),
         ),
         Text(
           '$usedLabel / $totalLabel',
           style: AppTextStyle.caption1
               .of(context, emphasized: warn)
-              .toJetBrainsMono
               .toTabular
-              .copyWith(color: warn ? scheme.error : scheme.onSurfaceVariant),
+              .copyWith(color: warn ? scheme.irisDanger : scheme.irisInk3),
         ),
       ],
     );
@@ -452,7 +422,7 @@ class _GrowingTrack extends StatelessWidget {
           painter: _QuotaTrackPainter(
             ratio: value,
             active: active,
-            track: context.colorScheme.outline,
+            track: context.colorScheme.irisWell,
           ),
         ),
       ),
@@ -473,16 +443,24 @@ class _QuotaTrackPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const count = 20;
-    final gap = size.width / count;
-    final filled = (ratio * count).round();
-    final midY = size.height / 2;
-    for (var i = 0; i < count; i++) {
-      final isFilled = i < filled;
-      canvas.drawCircle(
-        Offset(i * gap + gap / 2, midY),
-        isFilled ? 2.0 : 1.4,
-        Paint()..color = isFilled ? active : track,
+    if (size.isEmpty) return;
+    const barHeight = 5.0;
+    final top = (size.height - barHeight) / 2;
+    const radius = Radius.circular(barHeight / 2);
+    final trackRect = Rect.fromLTWH(0, top, size.width, barHeight);
+    canvas.drawRSuperellipse(
+      RSuperellipse.fromRectAndRadius(trackRect, radius),
+      Paint()..color = track,
+    );
+    final fillWidth = (size.width * ratio.clamp(0.0, 1.0)).clamp(
+      0.0,
+      size.width,
+    );
+    if (fillWidth > 0) {
+      final fillRect = Rect.fromLTWH(0, top, fillWidth, barHeight);
+      canvas.drawRSuperellipse(
+        RSuperellipse.fromRectAndRadius(fillRect, radius),
+        Paint()..color = active,
       );
     }
   }

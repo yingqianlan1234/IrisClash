@@ -75,7 +75,7 @@ class _SearchState extends ConsumerState<NodeSearch> {
                 autofocus: true,
                 autocorrect: false,
                 hintText: s.nodeFind,
-                fill: c.paper,
+                fill: c.well,
                 height: 44,
                 onChanged: _change,
               ),
@@ -91,7 +91,7 @@ class _SearchState extends ConsumerState<NodeSearch> {
               else
                 ..._results(q, c),
               SliverToBoxAdapter(
-                child: SizedBox(height: context.bottomInset + 24),
+                child: SizedBox(height: irisScrollBottomClearance(context)),
               ),
             ],
           ),

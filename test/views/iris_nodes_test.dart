@@ -273,10 +273,10 @@ void main() {
           },
         );
         final dark = brightness == Brightness.dark;
-        final paper = Color(dark ? 0xff08121a : 0xfff6f8f9);
-        final block = Color(dark ? 0xffebf3f7 : 0xff0e1f2c);
-        final ink = Color(dark ? 0xffeef5f8 : 0xff0c1b26);
-        final inverse = Color(dark ? 0xff08121a : 0xfff4f8fa);
+        final paper = Color(dark ? 0xFF101513 : 0xFFF6F7F4);
+        final block = Color(dark ? 0xFF7FA790 : 0xFF3A5A4A);
+        final ink = Color(dark ? 0xFFECF2EE : 0xFF18201C);
+        final inverse = Color(dark ? 0xFF0F1713 : 0xFFF7FAF8);
         Color surface(Finder owner) {
           final frame = find.descendant(
             of: owner,
@@ -343,7 +343,7 @@ void main() {
             .style!
             .color!;
         expect(nameColor, inverse);
-        expect(protoColor, Color(dark ? 0xff3a5260 : 0xff9eb4c2));
+        expect(protoColor, Color(dark ? 0xFF14221B : 0xFFDCE6E0));
         expect(delayColor, inverse);
         expect(_contrastRatio(cellBg, nameColor), greaterThanOrEqualTo(4.5));
         expect(_contrastRatio(cellBg, protoColor), greaterThanOrEqualTo(4.5));

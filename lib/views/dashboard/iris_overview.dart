@@ -438,12 +438,12 @@ class _PrimaryControlAxis extends ConsumerWidget {
         running: active,
         suspended: paused,
         accent: isDirect
-            ? scheme.onSurface
+            ? scheme.irisInk1
             : (delay ?? 0) >= GlobeMotion.slowDelay
-            ? const Color(0xffb9c0c8)
+            ? scheme.irisWarn
             : mode == Mode.global
-            ? const Color(0xffa3c6ce)
-            : null,
+            ? scheme.irisAccent2
+            : scheme.irisAccent,
       ),
     );
     final modes = GlobeArrival(
@@ -506,51 +506,66 @@ class _HairlineModeSwitcher extends ConsumerWidget {
         style: DashboardText.label(context),
       );
     }
+    final scheme = context.colorScheme;
     return Semantics(
       label: strings.outboundMode,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Positioned.fill(
-            child: AnimatedAlign(
-              duration: context.motionDuration(
-                const Duration(milliseconds: 280),
-              ),
-              curve: Curves.easeInOut,
-              alignment: AlignmentDirectional(
-                Mode.values.indexOf(mode) - 1.0,
-                0,
-              ),
-              child: FractionallySizedBox(
-                widthFactor: 1 / 3,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      radius: 1.2,
-                      colors: [
-                        context.colorScheme.onSurface.withValues(alpha: .16),
-                        context.colorScheme.onSurface.withValues(alpha: 0),
-                      ],
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: scheme.irisWell,
+          shape: IrisRadius.trackShape(
+            side: BorderSide(color: scheme.irisLineHairline, width: 1),
+          ),
+        ),
+        child: SizedBox(
+          height: IrisSpace.segTrackHeight,
+          child: Padding(
+            padding: const EdgeInsets.all(IrisSpace.segTrackPadding),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                IgnorePointer(
+                  child: AnimatedAlign(
+                    duration: context.motionDuration(IrisMotion.mid),
+                    curve: IrisMotion.springCurve,
+                    alignment: AlignmentDirectional(
+                      Mode.values.indexOf(mode) - 1.0,
+                      0,
+                    ),
+                    child: FractionallySizedBox(
+                      widthFactor: 1 / 3,
+                      heightFactor: 1,
+                      child: DecoratedBox(
+                        decoration: ShapeDecoration(
+                          color: scheme.irisSurface,
+                          shape: IrisRadius.thumbShape(
+                            side: BorderSide(
+                              color: scheme.irisLineThumb,
+                              width: 1,
+                            ),
+                          ),
+                          shadows: IrisShadows.thumb(scheme.brightness),
+                        ),
+                      ),
                     ),
                   ),
-                  child: const SizedBox.expand(),
                 ),
-              ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final item in Mode.values)
+                      Expanded(
+                        child: _ModeSegmentButton(
+                          label: item.label,
+                          selected: item == mode,
+                          onTap: () => changeOutboundMode(ref, item),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
-          Row(
-            children: [
-              for (final item in Mode.values)
-                Expanded(
-                  child: _ModeSegmentButton(
-                    label: item.label,
-                    selected: item == mode,
-                    onTap: () => changeOutboundMode(ref, item),
-                  ),
-                ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -578,8 +593,10 @@ class _ModeSegmentButtonState extends State<_ModeSegmentButton> {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final bg = _hovered ? scheme.surfaceContainerHigh : Colors.transparent;
-    final fg = widget.selected ? scheme.onSurface : scheme.onSurfaceVariant;
+    final bg = _hovered && !widget.selected
+        ? scheme.irisSurfaceHover
+        : Colors.transparent;
+    final fg = widget.selected ? scheme.irisInk1 : scheme.irisInk2;
     return Semantics(
       button: true,
       selected: widget.selected,
@@ -591,7 +608,7 @@ class _ModeSegmentButtonState extends State<_ModeSegmentButton> {
         child: DecoratedBox(
           decoration: ShapeDecoration(
             color: bg,
-            shape: AppShape.none.copyWith(
+            shape: IrisRadius.thumbShape(
               side: _focused
                   ? focusRingSide(
                       scheme,
@@ -600,16 +617,15 @@ class _ModeSegmentButtonState extends State<_ModeSegmentButton> {
                   : BorderSide.none,
             ),
           ),
-          child: SizedBox(
-            height: 36,
-            child: Center(
-              child: Text(
-                widget.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.subheadline
-                    .of(context, emphasized: widget.selected)
-                    .copyWith(color: fg),
+          child: Center(
+            child: Text(
+              widget.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: IrisTypography.sm(
+                context,
+                emphasized: widget.selected,
+                color: fg,
               ),
             ),
           ),
@@ -641,28 +657,28 @@ class _AnomalyStrip extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              scheme.onSurface.withValues(alpha: .06),
-              scheme.onSurface.withValues(alpha: 0),
-            ],
+        decoration: ShapeDecoration(
+          color: scheme.irisWarnTint,
+          shape: IrisRadius.trackShape(
+            side: BorderSide(color: scheme.irisLineSurface, width: 1),
           ),
         ),
         child: PressRegion(
           onTap: () => showLiveStatus(context, watchLiveStatuses),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             child: Row(
               spacing: 8,
               children: [
-                NeonIcon(AppGlyphs.warning, size: 16, color: scheme.onSurface),
+                NeonIcon(AppGlyphs.warning, size: 16, color: scheme.irisWarn),
                 Expanded(
                   child: Text(
                     issue.pillOf(context).label,
-                    style: AppTextStyle.footnote
-                        .of(context, emphasized: true)
-                        .copyWith(color: scheme.onSurface),
+                    style: IrisTypography.sm(
+                      context,
+                      emphasized: true,
+                      color: scheme.irisWarn,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

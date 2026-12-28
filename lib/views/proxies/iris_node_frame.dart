@@ -7,26 +7,27 @@ import '../iris_motion.dart';
 
 class NodeInk {
   NodeInk(BuildContext context, [bool selected = false])
-    : dark = context.colorScheme.brightness == Brightness.dark,
+    : scheme = context.colorScheme,
+      dark = context.colorScheme.brightness == Brightness.dark,
       inverted = selected;
+  final ColorScheme scheme;
   final bool dark, inverted;
-  Color get paper => Color(dark ? 0xff08121a : 0xfff6f8f9);
-  Color get block => Color(dark ? 0xffebf3f7 : 0xff0e1f2c);
-  Color get ink => inverted
-      ? Color(dark ? 0xff08121a : 0xfff4f8fa)
-      : Color(dark ? 0xffeef5f8 : 0xff0c1b26);
-  Color get muted => inverted
-      ? Color(dark ? 0xff3a5260 : 0xff9eb4c2)
-      : Color(dark ? 0xff94aab7 : 0xff506675);
-  Color get line => Color(dark ? 0x2494aab7 : 0x170c1b26);
-  Color get down => Color(dark != inverted ? 0xffb59891 : 0xff7a5c55);
+  Color get paper => scheme.irisCanvas;
+  Color get surface => scheme.irisSurface;
+  Color get well => scheme.irisWell;
+  Color get block => scheme.irisAccent;
+  Color get ink => inverted ? scheme.irisOnAccent : scheme.irisInk1;
+  Color get muted =>
+      inverted ? scheme.irisSelectedSecondaryFg : scheme.irisInk3;
+  Color get line => scheme.irisLineHairline;
+  Color get down => inverted ? scheme.irisSelectedErrorFg : scheme.irisDanger;
   Color latency(int? delay) {
     if (delay == null || delay == 0) return muted;
     if (delay < 0) return down;
     if (delay > 120) {
-      return inverted ? muted : Color(dark ? 0xff8ea4b2 : 0xff59707e);
+      return inverted ? scheme.irisSelectedWarningFg : scheme.irisWarn;
     }
-    return inverted ? ink : Color(dark ? 0xffd6e6ee : 0xff1f3d4d);
+    return inverted ? ink : scheme.irisAccent;
   }
 }
 
@@ -91,8 +92,8 @@ class _NodeFrameState extends State<NodeFrame>
           ),
         ]).animate(_pulse),
         child: TweenAnimationBuilder<double>(
-          duration: context.motionDuration(IrisMotion.feedback),
-          curve: Curves.easeInOut,
+          duration: context.motionDuration(IrisMotion.mid),
+          curve: IrisMotion.springCurve,
           tween: Tween(begin: end, end: end),
           builder: (context, t, _) {
             final colors = NodeInk(context, t >= .5);
@@ -103,9 +104,9 @@ class _NodeFrameState extends State<NodeFrame>
                   color: Color.lerp(
                     colors.block.withValues(alpha: 0),
                     colors.block,
-                    Curves.easeInOut.transform(t),
+                    IrisMotion.springCurve.transform(t),
                   )!,
-                  shape: AppShape.md,
+                  shape: IrisRadius.sheetShape(),
                 ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 64),
@@ -180,8 +181,9 @@ class NodeDelay extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  style: (down ? style : style.toJetBrainsMono.toTabular)
-                      .copyWith(color: color),
+                  style: (down ? style : style.toTabular).copyWith(
+                    color: color,
+                  ),
                 ),
               ),
               if (large && value > 0 && !busy)

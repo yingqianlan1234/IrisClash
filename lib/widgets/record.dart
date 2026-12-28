@@ -157,7 +157,7 @@ class RecordSelectedRow extends StatelessWidget {
               width: 3,
               height: 16,
               decoration: ShapeDecoration(
-                color: context.colorScheme.primary,
+                color: context.colorScheme.irisAccent,
                 shape: AppShape.full,
               ),
             ),
@@ -235,7 +235,7 @@ class LabelWell extends StatelessWidget {
       <= 3 => large ? AppTextStyle.title3 : AppTextStyle.subheadline,
       4 => large ? AppTextStyle.callout : AppTextStyle.caption1,
       _ => large ? AppTextStyle.footnote : AppTextStyle.caption2,
-    }.of(context, emphasized: true).toJetBrainsMono;
+    }.of(context, emphasized: true).toTabular;
   }
 
   @override
@@ -270,8 +270,8 @@ class InsetWell extends StatelessWidget {
       dimension: size,
       child: DecoratedBox(
         decoration: ShapeDecoration(
-          color: SurfaceLevel.inset.colorOf(colorScheme),
-          shape: AppShape.all(AppCorner.fit(size)),
+          color: colorScheme.irisWell,
+          shape: IrisRadius.iconShape(),
         ),
         child: Padding(
           padding: padding,
@@ -429,7 +429,9 @@ class FigureCard extends StatelessWidget {
       style: caption,
     );
     return Card(
-      shape: AppShape.all(AppCorner.lg),
+      shape: IrisRadius.sheetShape(
+        side: BorderSide(color: context.colorScheme.irisLineSurface, width: 1),
+      ),
       child: Padding(
         padding: figureCardPadding,
         child: Column(

@@ -594,23 +594,24 @@ class _LiveRates extends ConsumerWidget {
   const _LiveRates();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = context.colorScheme;
     final sample = ref.watch(
       trafficsProvider.select((state) => state.list.safeLast(const Traffic())),
     );
-    final style = AppTextStyle.caption1
-        .of(context)
-        .toTabular
-        .copyWith(color: context.colorScheme.onSurfaceVariant);
+    final style = IrisTypography.sm(
+      context,
+      color: scheme.irisInk3,
+    ).toTabular;
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 4,
         children: [
-          const NeonIcon(AppGlyphs.trafficDown, size: 14),
+          NeonIcon(AppGlyphs.trafficDown, size: 14, color: scheme.irisAccent),
           Text('${sample.down.traffic.show}/s', style: style),
           const SizedBox(width: 4),
-          const NeonIcon(AppGlyphs.trafficUp, size: 14),
+          NeonIcon(AppGlyphs.trafficUp, size: 14, color: scheme.irisAccent2),
           Text('${sample.up.traffic.show}/s', style: style),
         ],
       ),

@@ -320,15 +320,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.only(left: 6),
-                child: Text(
-                  s.nodes,
-                  style: AppTextStyle.custom(
-                    context,
-                    size: 26,
-                    leading: 34,
-                    weight: FontWeight.w600,
-                  ).copyWith(color: c.ink),
-                ),
+                child: Text(s.nodes, style: IrisTypography.h1(context)),
               ),
             ),
             _icon(
@@ -401,7 +393,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
                 ),
               ),
               SliverToBoxAdapter(
-                child: SizedBox(height: context.bottomInset + 24),
+                child: SizedBox(height: irisScrollBottomClearance(context)),
               ),
             ],
           ),
@@ -626,7 +618,7 @@ class _GroupTabsState extends State<_GroupTabs> {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     border: g.name == widget.selected
-                        ? Border(bottom: BorderSide(color: c.ink, width: 2))
+                        ? Border(bottom: BorderSide(color: c.block, width: 2))
                         : null,
                   ),
                   child: Padding(
@@ -642,7 +634,9 @@ class _GroupTabsState extends State<_GroupTabs> {
                                 ? FontWeight.w600
                                 : FontWeight.w400,
                           ).copyWith(
-                            color: g.name == widget.selected ? c.ink : c.muted,
+                            color: g.name == widget.selected
+                                ? c.block
+                                : c.muted,
                           ),
                     ),
                   ),

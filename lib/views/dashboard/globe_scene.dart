@@ -316,13 +316,13 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
 
   Color _accent(Color ink) {
     final dark = ink.computeLuminance() > .5;
-    return _direct || !widget.data.active
-        ? ink
-        : Color.lerp(
-            ink,
-            _slow ? const Color(0xffb9c0c8) : const Color(0xff7fa6ae),
-            dark ? .8 : .58,
-          )!;
+    if (_direct || !widget.data.active) return ink;
+    final target = _slow
+        ? Color(dark ? 0xFFC98B6B : 0xFF94563A)
+        : _global
+        ? Color(dark ? 0xFF82A0A8 : 0xFF4B6268)
+        : Color(dark ? 0xFF7FA790 : 0xFF3A5A4A);
+    return Color.lerp(ink, target, dark ? 0.85 : 0.72)!;
   }
 
   @override
@@ -467,14 +467,14 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
                       focal: const Alignment(-.19, -.39),
                       colors: ink.computeLuminance() > .5
                           ? const [
-                              Color(0xff122725),
-                              Color(0x83284441),
-                              Color(0x358ca9a3),
+                              Color(0xFF14211B),
+                              Color(0x8323382E),
+                              Color(0x357FA790),
                             ]
                           : const [
-                              Color(0xffecf4ef),
-                              Color(0x83dae7e2),
-                              Color(0x358ca9a3),
+                              Color(0xFFEEF3EF),
+                              Color(0x83DCE7E0),
+                              Color(0x353A5A4A),
                             ],
                       stops: const [0, .77, 1],
                     ),

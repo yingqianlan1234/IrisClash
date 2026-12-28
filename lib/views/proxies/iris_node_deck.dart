@@ -160,63 +160,88 @@ class GroupSign extends ConsumerWidget {
           ? AppTextStyle.pageTitle.of(context).copyWith(color: c.ink)
           : small,
     );
+    final inner = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 70),
+      child: Padding(
+        padding: hero
+            ? const EdgeInsets.fromLTRB(16, 16, 16, 18)
+            : const EdgeInsets.symmetric(horizontal: 6, vertical: 13),
+        child: hero
+            ? _hero(context, title, nested, delay, busy, label, reading)
+            : _row(context, c, title, label, reading),
+      ),
+    );
     return Semantics(
       button: true,
       selected: active,
       label: '${s.enterGroup} $title',
       child: PressRegion(
         onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 70),
-          child: Padding(
-            padding: hero
-                ? const EdgeInsets.fromLTRB(6, 18, 6, 24)
-                : const EdgeInsets.symmetric(horizontal: 6, vertical: 13),
-            child: hero
-                ? _hero(context, title, nested, delay, busy, label, reading)
-                : Row(
-                    spacing: 8,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 3,
-                          children: [
-                            Text(
-                              prefix == null ? title : '$prefix · $title',
-                              style: AppTextStyle.callout
-                                  .of(context, emphasized: active)
-                                  .copyWith(color: c.ink),
-                            ),
-                            NodePolicy(
-                              group: group,
-                              upstream: isUpstream,
-                              singleLine: true,
-                            ),
-                            label,
-                          ],
-                        ),
-                      ),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 104),
-                        child: reading,
-                      ),
-                      AnimatedSlide(
-                        duration: context.motionDuration(IrisMotion.feedback),
-                        offset: active ? const Offset(.2, 0) : Offset.zero,
-                        child: GlyphIcon(
-                          AppGlyphs.chevronForward,
-                          size: 14,
-                          color: active ? c.ink : c.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-        ),
+        child: hero ? _heroFrame(context, c, inner) : inner,
       ),
     );
   }
+
+  Widget _heroFrame(BuildContext context, NodeInk c, Widget child) => Padding(
+    padding: const EdgeInsets.only(top: 6, bottom: 16),
+    child: DecoratedBox(
+      decoration: ShapeDecoration(
+        color: c.surface,
+        shape: IrisRadius.sheetShape(
+          side: BorderSide(
+            color: context.colorScheme.irisLineSurface,
+            width: 1,
+          ),
+        ),
+        shadows: IrisShadows.surface(context.colorScheme.brightness),
+      ),
+      child: ClipRSuperellipse(
+        borderRadius: IrisRadius.sheetRadius,
+        child: child,
+      ),
+    ),
+  );
+
+  Widget _row(
+    BuildContext context,
+    NodeInk c,
+    String title,
+    Widget label,
+    Widget reading,
+  ) => Row(
+    spacing: 8,
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 3,
+          children: [
+            Text(
+              prefix == null ? title : '$prefix · $title',
+              style: AppTextStyle.callout
+                  .of(context, emphasized: active)
+                  .copyWith(color: c.ink),
+            ),
+            NodePolicy(group: group, upstream: isUpstream, singleLine: true),
+            label,
+          ],
+        ),
+      ),
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 104),
+        child: reading,
+      ),
+      AnimatedSlide(
+        duration: context.motionDuration(IrisMotion.feedback),
+        offset: active ? const Offset(.2, 0) : Offset.zero,
+        child: GlyphIcon(
+          AppGlyphs.chevronForward,
+          size: 14,
+          color: active ? c.block : c.muted,
+        ),
+      ),
+    ],
+  );
 
   Widget _hero(
     BuildContext context,
@@ -278,10 +303,11 @@ class DotRule extends CustomPainter {
   final Color color;
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color.withValues(alpha: .26);
-    for (var x = 0.0; x < size.width; x += 6) {
-      canvas.drawCircle(Offset(x, size.height / 2), .86, paint);
-    }
+    final paint = Paint()
+      ..color = color.withValues(alpha: 0.14)
+      ..strokeWidth = 1;
+    final y = size.height / 2;
+    canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
   }
 
   @override

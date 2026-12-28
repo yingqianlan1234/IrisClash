@@ -424,6 +424,8 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
                                   height + 10,
                                   size.height - grid.height + grid.hero.bottom,
                                 )
+                              : context.bottomInset > 0
+                              ? IrisSpace.dockBreathing
                               : 0,
                         ),
                         child: SizedBox(
