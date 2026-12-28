@@ -165,7 +165,10 @@ void main() {
       ]) {
         await tester.enterText(find.byType(EditableText), alias);
         await tester.pumpAndSettle();
-        expect(find.text(destination).hitTestable(), findsOneWidget);
+        final title = destination == l.globalDnsTitle
+            ? destination
+            : '$destination · ${l.searchGlobal}';
+        expect(find.text(title).hitTestable(), findsOneWidget);
       }
       await tester.enterText(find.byType(EditableText), l.httpCapture);
       await tester.pumpAndSettle();
@@ -173,7 +176,7 @@ void main() {
         find
             .descendant(
               of: find.byType(IrisConfigCanvas),
-              matching: find.text(l.httpCapture),
+              matching: find.text('${l.httpCapture} · ${l.searchGlobal}'),
             )
             .hitTestable(),
         findsOneWidget,
@@ -182,7 +185,7 @@ void main() {
       await tester.pumpAndSettle();
       final result = find.descendant(
         of: find.byType(IrisConfigCanvas),
-        matching: find.text(l.dnsQueries),
+        matching: find.text('${l.dnsQueries} · ${l.searchGlobal}'),
       );
       expect(result.hitTestable(), findsOneWidget);
       expect(find.text(l.taskNetwork), findsNothing);
@@ -303,8 +306,8 @@ void main() {
       await tester.enterText(find.byType(EditableText), l.themeMode);
       await tester.pumpAndSettle();
       expect(
-        find.byWidgetPredicate((w) => w is Text && w.data == l.themeMode),
-        findsOneWidget,
+        find.text('${l.themeMode} · ${l.searchGlobal}').hitTestable(),
+        findsNWidgets(2),
       );
       expect(find.text(l.externalController).hitTestable(), findsOneWidget);
       await tester.enterText(find.byType(EditableText), 'no-match');
@@ -448,6 +451,7 @@ void main() {
           : find.descendant(
               of: find.byType(IrisConfigCanvas),
               matching: find.text(switch (entry.key) {
+                'General' => '${l.coreAndGeneral} · ${l.searchGlobal}',
                 'DNS' => l.globalDnsTitle,
                 'Network' => l.networkAndCore,
                 'Theme' => l.appearanceLanguage,
@@ -511,7 +515,9 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byType(IrisConfigCanvas),
-          matching: find.text(label),
+          matching: find.text(
+            '$label · ${currentAppLocalizations.searchGlobal}',
+          ),
         ),
       );
       await tester.pumpAndSettle();

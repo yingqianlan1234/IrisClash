@@ -505,7 +505,11 @@ void main() {
         find
             .widgetWithText(
               ListRow,
-              label == l.logs ? l.diagnosticsTitle : label,
+              '${label == l.logs
+                  ? l.diagnosticsTitle
+                  : label == l.general
+                  ? l.coreAndGeneral
+                  : label} · ${l.searchGlobal}',
             )
             .hitTestable(),
         findsOneWidget,
