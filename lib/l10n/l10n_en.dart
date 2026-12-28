@@ -359,7 +359,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'With TLS verification off, subscriptions and backups are open to man-in-the-middle attacks.';
 
   @override
-  String get accessControl => 'Access control';
+  String get accessControl => 'Per-app proxy';
 
   @override
   String get edit => 'Edit';
@@ -514,7 +514,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelSelectAll => 'Deselect all';
 
   @override
-  String get appAccessControl => 'App access control';
+  String get appAccessControl => 'Per-app proxy';
 
   @override
   String get accessControlAllowDesc => 'Only selected apps go through the VPN';
@@ -524,7 +524,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Selected apps are excluded from the VPN';
 
   @override
-  String get accessControlDisabledDesc => 'App access control is disabled';
+  String get accessControlDisabledDesc => 'Per-app proxy is disabled';
 
   @override
   String accessControlSelectedCount(num count) {
@@ -1324,8 +1324,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addOverrideEntry => 'Add override entry';
 
   @override
+  String get networkAndCore => 'Network and core';
+
+  @override
+  String get vpnAndTun => 'VPN and TUN';
+
+  @override
+  String get runtimeAndMesh => 'Startup and networking';
+
+  @override
+  String get coreAndGeneral => 'Core and general';
+
+  @override
+  String get portsAndConnections => 'Ports and connections';
+
+  @override
+  String get behaviorAndPrivacy => 'Behavior and privacy';
+
+  @override
+  String get hostsAndAuth => 'Hosts and authentication';
+
+  @override
+  String get globalDnsTitle => 'DNS servers · Global overrides';
+
+  @override
+  String get customDnsNotice => 'This profile ignores global DNS overrides';
+
+  @override
+  String get overrideDnsServers => 'Override DNS';
+
+  @override
+  String get notOverridden => 'Not overridden';
+
+  @override
+  String get advancedDns => 'Advanced DNS';
+
+  @override
+  String get dnsListening => 'Listening and addresses';
+
+  @override
+  String get dnsResolution => 'Resolution and cache';
+
+  @override
+  String get dnsEnhanced => 'Enhanced mode and Fake-IP';
+
+  @override
+  String get profileDnsTitle => 'DNS · This profile only';
+
+  @override
+  String get profileRulesTitle => 'Rules · This profile only';
+
+  @override
+  String get profileScope =>
+      'Changes apply only to this custom profile. Other profiles are unaffected.';
+
+  @override
+  String get formerAccessControl => 'Formerly Access control';
+
+  @override
   String get dnsOverrideDesc =>
-      'Added entries replace the DNS of URL and file profiles.';
+      'Only selected fields in subscriptions and local files are overridden. Custom profiles use their own DNS.';
 
   @override
   String get settingEntries => 'settings';

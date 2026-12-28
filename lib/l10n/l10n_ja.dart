@@ -357,7 +357,7 @@ class AppLocalizationsJa extends AppLocalizations {
       'TLS 証明書の検証を無効にすると、サブスクリプションとバックアップが中間者攻撃にさらされます。';
 
   @override
-  String get accessControl => 'アクセス制御';
+  String get accessControl => 'アプリ別プロキシ';
 
   @override
   String get edit => '編集';
@@ -505,7 +505,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cancelSelectAll => 'すべて選択解除';
 
   @override
-  String get appAccessControl => 'アプリアクセス制御';
+  String get appAccessControl => 'アプリ別プロキシ';
 
   @override
   String get accessControlAllowDesc => '選択したアプリのみVPNを経由します';
@@ -514,7 +514,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get accessControlNotAllowDesc => '選択したアプリはVPNから除外されます';
 
   @override
-  String get accessControlDisabledDesc => 'アプリアクセス制御は無効です';
+  String get accessControlDisabledDesc => 'アプリ別プロキシは無効です';
 
   @override
   String accessControlSelectedCount(num count) {
@@ -1292,7 +1292,65 @@ class AppLocalizationsJa extends AppLocalizations {
   String get addOverrideEntry => '上書き項目を追加';
 
   @override
-  String get dnsOverrideDesc => '追加した項目は URL・ファイルプロファイルの DNS を上書きします。';
+  String get networkAndCore => 'ネットワークとコア';
+
+  @override
+  String get vpnAndTun => 'VPN と TUN';
+
+  @override
+  String get runtimeAndMesh => '起動とネットワーク接続';
+
+  @override
+  String get coreAndGeneral => 'コアと一般設定';
+
+  @override
+  String get portsAndConnections => 'ポートと接続';
+
+  @override
+  String get behaviorAndPrivacy => '動作とプライバシー';
+
+  @override
+  String get hostsAndAuth => 'Hosts と認証';
+
+  @override
+  String get globalDnsTitle => 'DNS サーバー · 全体の上書き';
+
+  @override
+  String get customDnsNotice => 'この構成には全体の DNS 上書きは適用されません';
+
+  @override
+  String get overrideDnsServers => 'DNS を上書き';
+
+  @override
+  String get notOverridden => '上書きなし';
+
+  @override
+  String get advancedDns => 'DNS の詳細設定';
+
+  @override
+  String get dnsListening => '待ち受けとアドレス';
+
+  @override
+  String get dnsResolution => '名前解決とキャッシュ';
+
+  @override
+  String get dnsEnhanced => '拡張モードと Fake-IP';
+
+  @override
+  String get profileDnsTitle => 'DNS · この構成のみ';
+
+  @override
+  String get profileRulesTitle => 'ルール · この構成のみ';
+
+  @override
+  String get profileScope => 'このカスタム構成のみ変更します。他の構成には影響しません。';
+
+  @override
+  String get formerAccessControl => '旧アクセス制御';
+
+  @override
+  String get dnsOverrideDesc =>
+      'サブスクリプションとローカルファイルの選択項目のみ上書きします。カスタム構成は独自の DNS を使います。';
 
   @override
   String get settingEntries => '設定項目';

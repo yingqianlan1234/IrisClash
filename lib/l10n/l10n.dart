@@ -789,7 +789,7 @@ abstract class AppLocalizations {
   /// No description provided for @accessControl.
   ///
   /// In en, this message translates to:
-  /// **'Access control'**
+  /// **'Per-app proxy'**
   String get accessControl;
 
   /// No description provided for @edit.
@@ -1077,7 +1077,7 @@ abstract class AppLocalizations {
   /// No description provided for @appAccessControl.
   ///
   /// In en, this message translates to:
-  /// **'App access control'**
+  /// **'Per-app proxy'**
   String get appAccessControl;
 
   /// No description provided for @accessControlAllowDesc.
@@ -1095,7 +1095,7 @@ abstract class AppLocalizations {
   /// No description provided for @accessControlDisabledDesc.
   ///
   /// In en, this message translates to:
-  /// **'App access control is disabled'**
+  /// **'Per-app proxy is disabled'**
   String get accessControlDisabledDesc;
 
   /// No description provided for @accessControlSelectedCount.
@@ -2592,10 +2592,124 @@ abstract class AppLocalizations {
   /// **'Add override entry'**
   String get addOverrideEntry;
 
+  /// No description provided for @networkAndCore.
+  ///
+  /// In en, this message translates to:
+  /// **'Network and core'**
+  String get networkAndCore;
+
+  /// No description provided for @vpnAndTun.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN and TUN'**
+  String get vpnAndTun;
+
+  /// No description provided for @runtimeAndMesh.
+  ///
+  /// In en, this message translates to:
+  /// **'Startup and networking'**
+  String get runtimeAndMesh;
+
+  /// No description provided for @coreAndGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'Core and general'**
+  String get coreAndGeneral;
+
+  /// No description provided for @portsAndConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'Ports and connections'**
+  String get portsAndConnections;
+
+  /// No description provided for @behaviorAndPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Behavior and privacy'**
+  String get behaviorAndPrivacy;
+
+  /// No description provided for @hostsAndAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts and authentication'**
+  String get hostsAndAuth;
+
+  /// No description provided for @globalDnsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS servers · Global overrides'**
+  String get globalDnsTitle;
+
+  /// No description provided for @customDnsNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile ignores global DNS overrides'**
+  String get customDnsNotice;
+
+  /// No description provided for @overrideDnsServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Override DNS'**
+  String get overrideDnsServers;
+
+  /// No description provided for @notOverridden.
+  ///
+  /// In en, this message translates to:
+  /// **'Not overridden'**
+  String get notOverridden;
+
+  /// No description provided for @advancedDns.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced DNS'**
+  String get advancedDns;
+
+  /// No description provided for @dnsListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening and addresses'**
+  String get dnsListening;
+
+  /// No description provided for @dnsResolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution and cache'**
+  String get dnsResolution;
+
+  /// No description provided for @dnsEnhanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Enhanced mode and Fake-IP'**
+  String get dnsEnhanced;
+
+  /// No description provided for @profileDnsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS · This profile only'**
+  String get profileDnsTitle;
+
+  /// No description provided for @profileRulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules · This profile only'**
+  String get profileRulesTitle;
+
+  /// No description provided for @profileScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes apply only to this custom profile. Other profiles are unaffected.'**
+  String get profileScope;
+
+  /// No description provided for @formerAccessControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Formerly Access control'**
+  String get formerAccessControl;
+
   /// No description provided for @dnsOverrideDesc.
   ///
   /// In en, this message translates to:
-  /// **'Added entries replace the DNS of URL and file profiles.'**
+  /// **'Only selected fields in subscriptions and local files are overridden. Custom profiles use their own DNS.'**
   String get dnsOverrideDesc;
 
   /// No description provided for @settingEntries.

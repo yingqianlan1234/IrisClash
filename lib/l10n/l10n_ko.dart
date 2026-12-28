@@ -356,7 +356,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get checkCertificateDesc => 'TLS 검증을 끄면 구독과 백업이 중간자 공격에 노출됩니다.';
 
   @override
-  String get accessControl => '접근 제어';
+  String get accessControl => '앱별 프록시';
 
   @override
   String get edit => '편집';
@@ -504,7 +504,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get cancelSelectAll => '모두 선택 해제';
 
   @override
-  String get appAccessControl => '앱 접근 제어';
+  String get appAccessControl => '앱별 프록시';
 
   @override
   String get accessControlAllowDesc => '선택한 앱만 VPN을 거칩니다';
@@ -513,7 +513,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get accessControlNotAllowDesc => '선택한 앱은 VPN에서 제외됩니다';
 
   @override
-  String get accessControlDisabledDesc => '앱 접근 제어가 꺼져 있습니다';
+  String get accessControlDisabledDesc => '앱별 프록시가 꺼져 있습니다';
 
   @override
   String accessControlSelectedCount(num count) {
@@ -1292,7 +1292,65 @@ class AppLocalizationsKo extends AppLocalizations {
   String get addOverrideEntry => '덮어쓰기 항목 추가';
 
   @override
-  String get dnsOverrideDesc => '추가한 항목은 URL 및 파일 프로필의 DNS를 대체합니다.';
+  String get networkAndCore => '네트워크 및 코어';
+
+  @override
+  String get vpnAndTun => 'VPN 및 TUN';
+
+  @override
+  String get runtimeAndMesh => '실행 및 네트워크 연결';
+
+  @override
+  String get coreAndGeneral => '코어 및 일반';
+
+  @override
+  String get portsAndConnections => '포트 및 연결';
+
+  @override
+  String get behaviorAndPrivacy => '동작 및 개인정보 보호';
+
+  @override
+  String get hostsAndAuth => 'Hosts 및 인증';
+
+  @override
+  String get globalDnsTitle => 'DNS 서버 · 전역 재정의';
+
+  @override
+  String get customDnsNotice => '이 프로필에는 전역 DNS 재정의가 적용되지 않습니다';
+
+  @override
+  String get overrideDnsServers => 'DNS 재정의';
+
+  @override
+  String get notOverridden => '재정의 안 함';
+
+  @override
+  String get advancedDns => '고급 DNS';
+
+  @override
+  String get dnsListening => '수신 및 주소';
+
+  @override
+  String get dnsResolution => '이름 확인 및 캐시';
+
+  @override
+  String get dnsEnhanced => '향상 모드 및 Fake-IP';
+
+  @override
+  String get profileDnsTitle => 'DNS · 이 프로필만';
+
+  @override
+  String get profileRulesTitle => '규칙 · 이 프로필만';
+
+  @override
+  String get profileScope => '현재 사용자 지정 프로필만 변경하며 다른 프로필에는 영향을 주지 않습니다.';
+
+  @override
+  String get formerAccessControl => '이전 명칭은 접근 제어';
+
+  @override
+  String get dnsOverrideDesc =>
+      '구독 및 로컬 파일에서 선택한 필드만 재정의합니다. 사용자 지정 프로필은 자체 DNS를 사용합니다.';
 
   @override
   String get settingEntries => '설정';

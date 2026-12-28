@@ -356,7 +356,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get checkCertificateDesc => '关闭证书校验后，订阅和备份可能遭中间人攻击。';
 
   @override
-  String get accessControl => '访问控制';
+  String get accessControl => '分应用代理';
 
   @override
   String get edit => '编辑';
@@ -503,7 +503,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cancelSelectAll => '取消全选';
 
   @override
-  String get appAccessControl => '应用访问控制';
+  String get appAccessControl => '分应用代理';
 
   @override
   String get accessControlAllowDesc => '只允许选中应用进入VPN';
@@ -512,7 +512,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get accessControlNotAllowDesc => '选中应用将会被排除在VPN之外';
 
   @override
-  String get accessControlDisabledDesc => '应用访问控制已关闭';
+  String get accessControlDisabledDesc => '分应用代理已关闭';
 
   @override
   String accessControlSelectedCount(num count) {
@@ -1289,7 +1289,64 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addOverrideEntry => '添加覆写项';
 
   @override
-  String get dnsOverrideDesc => '添加的项覆写 URL 和文件配置的 DNS。';
+  String get networkAndCore => '网络与内核';
+
+  @override
+  String get vpnAndTun => 'VPN 与 TUN';
+
+  @override
+  String get runtimeAndMesh => '运行与组网';
+
+  @override
+  String get coreAndGeneral => '核心与通用';
+
+  @override
+  String get portsAndConnections => '端口与连接';
+
+  @override
+  String get behaviorAndPrivacy => '行为与隐私';
+
+  @override
+  String get hostsAndAuth => 'Hosts 与认证';
+
+  @override
+  String get globalDnsTitle => 'DNS 服务器 · 全局覆写';
+
+  @override
+  String get customDnsNotice => '此配置不使用全局 DNS 覆写';
+
+  @override
+  String get overrideDnsServers => '覆写 DNS';
+
+  @override
+  String get notOverridden => '未覆写';
+
+  @override
+  String get advancedDns => '高级 DNS';
+
+  @override
+  String get dnsListening => '监听与地址';
+
+  @override
+  String get dnsResolution => '解析与缓存';
+
+  @override
+  String get dnsEnhanced => '增强模式与 Fake-IP';
+
+  @override
+  String get profileDnsTitle => 'DNS · 仅此配置';
+
+  @override
+  String get profileRulesTitle => '规则 · 仅此配置';
+
+  @override
+  String get profileScope => '只修改当前自定义配置，不影响其他配置。';
+
+  @override
+  String get formerAccessControl => '原访问控制';
+
+  @override
+  String get dnsOverrideDesc => '仅覆盖订阅和本地文件配置中选中的字段。自定义配置使用自己的 DNS。';
 
   @override
   String get settingEntries => '设置项';

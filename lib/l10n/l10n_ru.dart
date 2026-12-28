@@ -361,7 +361,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Без проверки TLS-сертификатов подписки и резервные копии уязвимы для атаки «человек посередине».';
 
   @override
-  String get accessControl => 'Контроль доступа';
+  String get accessControl => 'Прокси для приложений';
 
   @override
   String get edit => 'Редактировать';
@@ -516,7 +516,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get cancelSelectAll => 'Снять выделение';
 
   @override
-  String get appAccessControl => 'Контроль доступа приложений';
+  String get appAccessControl => 'Прокси для приложений';
 
   @override
   String get accessControlAllowDesc =>
@@ -527,8 +527,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Выбранные приложения исключаются из VPN';
 
   @override
-  String get accessControlDisabledDesc =>
-      'Контроль доступа приложений отключён';
+  String get accessControlDisabledDesc => 'Прокси для приложений отключён';
 
   @override
   String accessControlSelectedCount(num count) {
@@ -1325,8 +1324,67 @@ class AppLocalizationsRu extends AppLocalizations {
   String get addOverrideEntry => 'Добавить параметр';
 
   @override
+  String get networkAndCore => 'Сеть и ядро';
+
+  @override
+  String get vpnAndTun => 'VPN и TUN';
+
+  @override
+  String get runtimeAndMesh => 'Запуск и подключение';
+
+  @override
+  String get coreAndGeneral => 'Ядро и общие настройки';
+
+  @override
+  String get portsAndConnections => 'Порты и соединения';
+
+  @override
+  String get behaviorAndPrivacy => 'Поведение и приватность';
+
+  @override
+  String get hostsAndAuth => 'Hosts и аутентификация';
+
+  @override
+  String get globalDnsTitle => 'Серверы DNS · Глобальные замены';
+
+  @override
+  String get customDnsNotice =>
+      'Этот профиль не использует глобальные замены DNS';
+
+  @override
+  String get overrideDnsServers => 'Замена DNS';
+
+  @override
+  String get notOverridden => 'Без замены';
+
+  @override
+  String get advancedDns => 'Расширенные настройки DNS';
+
+  @override
+  String get dnsListening => 'Прослушивание и адреса';
+
+  @override
+  String get dnsResolution => 'Разрешение имён и кеш';
+
+  @override
+  String get dnsEnhanced => 'Расширенный режим и Fake-IP';
+
+  @override
+  String get profileDnsTitle => 'DNS · Только этот профиль';
+
+  @override
+  String get profileRulesTitle => 'Правила · Только этот профиль';
+
+  @override
+  String get profileScope =>
+      'Изменения касаются только этого пользовательского профиля и не влияют на остальные.';
+
+  @override
+  String get formerAccessControl => 'Ранее «Контроль доступа»';
+
+  @override
   String get dnsOverrideDesc =>
-      'Добавленные параметры заменяют DNS профилей из URL и файлов.';
+      'Заменяются только выбранные поля подписок и локальных файлов. Пользовательские профили используют свой DNS.';
 
   @override
   String get settingEntries => 'параметры';

@@ -360,7 +360,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Con la verificación TLS desactivada, las suscripciones y las copias de seguridad quedan expuestas a ataques de intermediario.';
 
   @override
-  String get accessControl => 'Control de acceso';
+  String get accessControl => 'Proxy por aplicación';
 
   @override
   String get edit => 'Editar';
@@ -517,7 +517,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cancelSelectAll => 'Deseleccionar todo';
 
   @override
-  String get appAccessControl => 'Control de acceso de apps';
+  String get appAccessControl => 'Proxy por aplicación';
 
   @override
   String get accessControlAllowDesc =>
@@ -529,7 +529,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accessControlDisabledDesc =>
-      'El control de acceso de apps está desactivado';
+      'El proxy por aplicación está desactivado';
 
   @override
   String accessControlSelectedCount(num count) {
@@ -1338,8 +1338,67 @@ class AppLocalizationsEs extends AppLocalizations {
   String get addOverrideEntry => 'Añadir entrada de sobrescritura';
 
   @override
+  String get networkAndCore => 'Red y núcleo';
+
+  @override
+  String get vpnAndTun => 'VPN y TUN';
+
+  @override
+  String get runtimeAndMesh => 'Inicio y conexiones';
+
+  @override
+  String get coreAndGeneral => 'Núcleo y ajustes generales';
+
+  @override
+  String get portsAndConnections => 'Puertos y conexiones';
+
+  @override
+  String get behaviorAndPrivacy => 'Comportamiento y privacidad';
+
+  @override
+  String get hostsAndAuth => 'Hosts y autenticación';
+
+  @override
+  String get globalDnsTitle => 'Servidores DNS · Sustituciones globales';
+
+  @override
+  String get customDnsNotice =>
+      'Este perfil ignora las sustituciones globales de DNS';
+
+  @override
+  String get overrideDnsServers => 'Sustituir DNS';
+
+  @override
+  String get notOverridden => 'Sin sustituir';
+
+  @override
+  String get advancedDns => 'DNS avanzado';
+
+  @override
+  String get dnsListening => 'Escucha y direcciones';
+
+  @override
+  String get dnsResolution => 'Resolución y caché';
+
+  @override
+  String get dnsEnhanced => 'Modo mejorado y Fake-IP';
+
+  @override
+  String get profileDnsTitle => 'DNS · Solo este perfil';
+
+  @override
+  String get profileRulesTitle => 'Reglas · Solo este perfil';
+
+  @override
+  String get profileScope =>
+      'Solo se modifica este perfil personalizado. Los demás perfiles no se ven afectados.';
+
+  @override
+  String get formerAccessControl => 'Antes Control de acceso';
+
+  @override
   String get dnsOverrideDesc =>
-      'Las entradas añadidas sustituyen el DNS de los perfiles de URL y de archivo.';
+      'Solo se sustituyen los campos seleccionados en suscripciones y archivos locales. Los perfiles personalizados usan su propio DNS.';
 
   @override
   String get settingEntries => 'ajustes';
