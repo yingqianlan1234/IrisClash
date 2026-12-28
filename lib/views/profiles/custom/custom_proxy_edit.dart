@@ -598,6 +598,82 @@ class _EditCustomProxyViewState extends ConsumerState<EditCustomProxyView> {
     }
   }
 
+  Widget _buildBasicInfoSection(
+    BuildContext context,
+    CustomProxy proxy, {
+    required bool easyTier,
+    required bool nameInvalid,
+    required List<ProxyField> fields,
+  }) {
+    final appLocalizations = context.appLocalizations;
+    return SettingsSeek(
+      child: generateSection(
+        title: appLocalizations.basicInfo,
+        items: [
+          locateSetting(
+            context,
+            'name',
+            _buildTextItem(
+              title: appLocalizations.name,
+              key: 'name',
+              value: proxy.name,
+              maxLength: TextInputLimits.proxyName,
+              hintText: appLocalizations.name,
+              policyName: true,
+              invalid: nameInvalid,
+            ),
+          ),
+          locateSetting(
+            context,
+            'type',
+            ProxyPickerFieldRow(
+              title: appLocalizations.proxyType,
+              value: proxy.type,
+              onPressed: _handleSelectType,
+            ),
+          ),
+          if (!easyTier) ...[
+            locateSetting(
+              context,
+              'server',
+              _buildTextItem(
+                title: appLocalizations.server,
+                key: 'server',
+                value: proxy.server,
+                maxLength: TextInputLimits.domain,
+                hintText: _requiredHint(proxy, 'server'),
+              ),
+            ),
+            locateSetting(
+              context,
+              'port',
+              _buildTextItem(
+                title: appLocalizations.port,
+                key: 'port',
+                value: proxy.port?.toString(),
+                maxLength: TextInputLimits.port,
+                hintText: _requiredHint(proxy, 'port'),
+                digitsOnly: true,
+              ),
+            ),
+          ],
+          for (final field in fields)
+            if (!field.isCredential)
+              locateSetting(context, field.name, _buildField(proxy, field)),
+          locateSetting(
+            context,
+            'udp',
+            ProxySwitchFieldRow(
+              title: 'UDP',
+              value: proxy.definition['udp'] == true,
+              onChanged: (value) => _update('udp', value),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
@@ -632,75 +708,12 @@ class _EditCustomProxyViewState extends ConsumerState<EditCustomProxyView> {
               bottom: 20,
               slivers: [
                 SliverToBoxAdapter(
-                  child: SettingsSeek(
-                    child: generateSection(
-                      title: appLocalizations.basicInfo,
-                      items: [
-                        locateSetting(
-                          context,
-                          'name',
-                          _buildTextItem(
-                            title: appLocalizations.name,
-                            key: 'name',
-                            value: proxy.name,
-                            maxLength: TextInputLimits.proxyName,
-                            hintText: appLocalizations.name,
-                            policyName: true,
-                            invalid: nameInvalid,
-                          ),
-                        ),
-                        locateSetting(
-                          context,
-                          'type',
-                          ProxyPickerFieldRow(
-                            title: appLocalizations.proxyType,
-                            value: proxy.type,
-                            onPressed: _handleSelectType,
-                          ),
-                        ),
-                        if (!easyTier) ...[
-                          locateSetting(
-                            context,
-                            'server',
-                            _buildTextItem(
-                              title: appLocalizations.server,
-                              key: 'server',
-                              value: proxy.server,
-                              maxLength: TextInputLimits.domain,
-                              hintText: _requiredHint(proxy, 'server'),
-                            ),
-                          ),
-                          locateSetting(
-                            context,
-                            'port',
-                            _buildTextItem(
-                              title: appLocalizations.port,
-                              key: 'port',
-                              value: proxy.port?.toString(),
-                              maxLength: TextInputLimits.port,
-                              hintText: _requiredHint(proxy, 'port'),
-                              digitsOnly: true,
-                            ),
-                          ),
-                        ],
-                        for (final field in fields)
-                          if (!field.isCredential)
-                            locateSetting(
-                              context,
-                              field.name,
-                              _buildField(proxy, field),
-                            ),
-                        locateSetting(
-                          context,
-                          'udp',
-                          ProxySwitchFieldRow(
-                            title: 'UDP',
-                            value: proxy.definition['udp'] == true,
-                            onChanged: (value) => _update('udp', value),
-                          ),
-                        ),
-                      ],
-                    ),
+                  child: _buildBasicInfoSection(
+                    context,
+                    proxy,
+                    easyTier: easyTier,
+                    nameInvalid: nameInvalid,
+                    fields: fields,
                   ),
                 ),
                 SliverList.list(

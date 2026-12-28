@@ -100,6 +100,61 @@ class MitmModulesView extends ConsumerWidget {
     }
   }
 
+  Widget _buildHeader(
+    BuildContext context,
+    Mitm mitm,
+    List<MitmModule> modules,
+  ) {
+    final appLocalizations = context.appLocalizations;
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: context.listInsets.margin),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const MitmSection(),
+          if (mitm.capturesHttp)
+            locateAny(
+              context,
+              const ['capture', 'captureEntries'],
+              ListItem.open(
+                title: Text(appLocalizations.httpCapture),
+                subtitle: Text(appLocalizations.httpCaptureMemoryOnly),
+                widget: const RequestsView(openCapture: true),
+              ),
+            )
+          else
+            locateAny(
+              context,
+              const ['capture', 'captureEntries'],
+              ListFooter(
+                text: mitm.enable
+                    ? appLocalizations.httpCaptureOff
+                    : appLocalizations.captureNeedsDecryption,
+                last: true,
+              ),
+            ),
+          if (modules.isNotEmpty) ?settingsSelection(context),
+          locateAny(
+            context,
+            const [
+              'modules',
+              'enable',
+              'sort',
+              'update',
+              'delete',
+              'detail',
+              'import',
+              'new',
+              'file',
+              'url',
+            ],
+            Text(appLocalizations.mitmModules),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
@@ -113,53 +168,7 @@ class MitmModulesView extends ConsumerWidget {
       menuItems: mitm.enable
           ? httpCaptureMenuItems(ref, appLocalizations, mitm: mitm)
           : const [],
-      header: Padding(
-        padding: EdgeInsets.symmetric(horizontal: context.listInsets.margin),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const MitmSection(),
-            if (mitm.capturesHttp)
-              locateAny(
-                context,
-                const ['capture', 'captureEntries'],
-                ListItem.open(
-                  title: Text(appLocalizations.httpCapture),
-                  subtitle: Text(appLocalizations.httpCaptureMemoryOnly),
-                  widget: const RequestsView(openCapture: true),
-                ),
-              )
-            else
-              locateAny(
-                context,
-                const ['capture', 'captureEntries'],
-                ListFooter(
-                  text: mitm.enable
-                      ? appLocalizations.httpCaptureOff
-                      : appLocalizations.captureNeedsDecryption,
-                  last: true,
-                ),
-              ),
-            if (modules.isNotEmpty) ?settingsSelection(context),
-            locateAny(
-              context,
-              const [
-                'modules',
-                'enable',
-                'sort',
-                'update',
-                'delete',
-                'detail',
-                'import',
-                'new',
-                'file',
-                'url',
-              ],
-              Text(appLocalizations.mitmModules),
-            ),
-          ],
-        ),
-      ),
+      header: _buildHeader(context, mitm, modules),
       canSort: modules.length > 1,
       isLoading: ref.watch(loadingProvider(LoadingTag.mitm)),
       actions: [

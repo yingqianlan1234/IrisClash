@@ -265,6 +265,69 @@ class _AssistantState extends ConsumerState<ConnectionAssistant> {
     ];
   }
 
+  List<Widget> _compose(
+    BuildContext context,
+    AppLocalizations s,
+    bool active,
+  ) {
+    return [
+      if (active) ...[
+        if (_receipt != null) Text(s.aiSaved),
+        if (widget.visible == null)
+          Text(s.aiSettingsScope)
+        else ...[
+          Text(s.aiScope),
+          TextButton(
+            onPressed: () => setState(() {
+              _list = !_list;
+            }),
+            child: Text(_list ? s.aiSingle : s.aiList),
+          ),
+        ],
+      ],
+      locateAny(
+        context,
+        active
+            ? const ['assistant', 'question']
+            : const [
+                'assistant',
+                'activation',
+                'quota',
+                'question',
+                'preview',
+                'send',
+                'confirm',
+                'receipt',
+              ],
+        FilledInputTheme(
+          borderRadius: AppRadius.lg,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 12,
+          ),
+          child: TextField(
+            controller: _input,
+            obscureText: !active,
+            autocorrect: false,
+            enableIMEPersonalizedLearning: false,
+            maxLines: active ? 4 : 1,
+            decoration: InputDecoration(
+              hintText: active ? s.aiPrompt : s.aiCode,
+            ),
+          ),
+        ),
+      ),
+      if (active)
+        locateAny(
+          context,
+          const ['preview', 'send', 'confirm', 'receipt'],
+          _action(_receipt == null ? s.aiPreview : s.aiReceipt, _prepare),
+        )
+      else
+        _action(s.aiActivate, _activate),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.appLocalizations;
@@ -326,65 +389,8 @@ class _AssistantState extends ConsumerState<ConnectionAssistant> {
                     ],
                     if (change != null)
                       ..._review(s, change)
-                    else ...[
-                      if (active) ...[
-                        if (_receipt != null) Text(s.aiSaved),
-                        if (widget.visible == null)
-                          Text(s.aiSettingsScope)
-                        else ...[
-                          Text(s.aiScope),
-                          TextButton(
-                            onPressed: () => setState(() {
-                              _list = !_list;
-                            }),
-                            child: Text(_list ? s.aiSingle : s.aiList),
-                          ),
-                        ],
-                      ],
-                      locateAny(
-                        context,
-                        active
-                            ? const ['assistant', 'question']
-                            : const [
-                                'assistant',
-                                'activation',
-                                'quota',
-                                'question',
-                                'preview',
-                                'send',
-                                'confirm',
-                                'receipt',
-                              ],
-                        FilledInputTheme(
-                          borderRadius: AppRadius.lg,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          child: TextField(
-                            controller: _input,
-                            obscureText: !active,
-                            autocorrect: false,
-                            enableIMEPersonalizedLearning: false,
-                            maxLines: active ? 4 : 1,
-                            decoration: InputDecoration(
-                              hintText: active ? s.aiPrompt : s.aiCode,
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (active)
-                        locateAny(
-                          context,
-                          const ['preview', 'send', 'confirm', 'receipt'],
-                          _action(
-                            _receipt == null ? s.aiPreview : s.aiReceipt,
-                            _prepare,
-                          ),
-                        )
-                      else
-                        _action(s.aiActivate, _activate),
-                    ],
+                    else
+                      ..._compose(context, s, active),
                   ],
                 ],
               ),

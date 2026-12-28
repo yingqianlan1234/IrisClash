@@ -165,6 +165,63 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
         .update((state) => state.copyWith(geoAutoUpdate: value));
   }
 
+  List<Widget> _buildAppAndGeoSlivers(
+    BuildContext context, {
+    required bool autoUpdate,
+    required int updateInterval,
+  }) {
+    final appLocalizations = context.appLocalizations;
+    return [
+      SliverToBoxAdapter(
+        child: locateSetting(
+          context,
+          'app',
+          generateSection(
+            title: appLocalizations.app,
+            items: [
+              locateSetting(
+                context,
+                'geoAutoUpdate',
+                ListItem.toggle(
+                  title: Text(appLocalizations.autoUpdate),
+                  value: autoUpdate,
+                  onChanged: _updateAutoUpdate,
+                ),
+              ),
+              if (autoUpdate)
+                locateSetting(
+                  context,
+                  'geoUpdateInterval',
+                  ListItem(
+                    title: Text(appLocalizations.resourceUpdateInterval),
+                    subtitle: Text('$updateInterval ${appLocalizations.hours}'),
+                    onTap: _updateInterval,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: locateAny(
+          context,
+          const ['geoXUrl', 'update', 'reset', 'copy', 'sync', 'file'],
+          generateSection(
+            title: appLocalizations.geoResources,
+            items: [
+              for (final geoResource in GeoResource.values)
+                locateSetting(
+                  context,
+                  'geoXUrl.${geoResource.name.toLowerCase()}',
+                  _GeoResourceItem(geoResource, preloaded: _fileInfos),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
@@ -209,59 +266,10 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
                   const SliverToBoxAdapter(
                     child: SettingsSeek(child: ResourceEditors()),
                   ),
-                  SliverToBoxAdapter(
-                    child: locateSetting(
-                      context,
-                      'app',
-                      generateSection(
-                        title: appLocalizations.app,
-                        items: [
-                          locateSetting(
-                            context,
-                            'geoAutoUpdate',
-                            ListItem.toggle(
-                              title: Text(appLocalizations.autoUpdate),
-                              value: autoUpdate,
-                              onChanged: _updateAutoUpdate,
-                            ),
-                          ),
-                          if (autoUpdate)
-                            locateSetting(
-                              context,
-                              'geoUpdateInterval',
-                              ListItem(
-                                title: Text(
-                                  appLocalizations.resourceUpdateInterval,
-                                ),
-                                subtitle: Text(
-                                  '$updateInterval ${appLocalizations.hours}',
-                                ),
-                                onTap: _updateInterval,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: locateAny(
-                      context,
-                      const ['geoXUrl', 'update', 'reset', 'copy', 'sync', 'file'],
-                      generateSection(
-                        title: appLocalizations.geoResources,
-                        items: [
-                          for (final geoResource in GeoResource.values)
-                            locateSetting(
-                              context,
-                              'geoXUrl.${geoResource.name.toLowerCase()}',
-                              _GeoResourceItem(
-                                geoResource,
-                                preloaded: _fileInfos,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
+                  ..._buildAppAndGeoSlivers(
+                    context,
+                    autoUpdate: autoUpdate,
+                    updateInterval: updateInterval,
                   ),
                   generateSliverSection(
                     title: appLocalizations.iconSets,

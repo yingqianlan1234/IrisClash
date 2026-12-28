@@ -531,6 +531,55 @@ class _EditProxyGroupViewState extends ConsumerState<EditProxyGroupView> {
     );
   }
 
+  Widget _buildGeneralSection(
+    BuildContext context, {
+    required bool nameInvalid,
+  }) {
+    final appLocalizations = context.appLocalizations;
+    return SettingsSeek(
+      child: generateSection(
+        title: appLocalizations.general,
+        items: [
+          locateSetting(
+            context,
+            'name',
+            _field(
+              (state) => state.name,
+              (value) => GroupNameFieldRow(
+                name: value,
+                invalid: nameInvalid,
+                onSubmitted: _handleSave,
+              ),
+            ),
+          ),
+          locateSetting(
+            context,
+            'type',
+            _field(
+              (state) => state.type,
+              (value) => GroupTypeFieldRow(
+                type: value,
+                onPressed: () => showGroupTypeOptions(context, ref),
+              ),
+            ),
+          ),
+          locateSetting(
+            context,
+            'icon',
+            _field(
+              (state) => state.icon,
+              (value) => GroupIconFieldRow(
+                icon: value,
+                onPressed: () =>
+                    showGroupIconPicker(context, ref, value?.value),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
@@ -565,52 +614,7 @@ class _EditProxyGroupViewState extends ConsumerState<EditProxyGroupView> {
                 padding: context.listInsets.page(),
                 sliver: SliverList.list(
                   children: [
-                    SettingsSeek(
-                      child: generateSection(
-                        title: appLocalizations.general,
-                        items: [
-                          locateSetting(
-                            context,
-                            'name',
-                            _field(
-                              (state) => state.name,
-                              (value) => GroupNameFieldRow(
-                                name: value,
-                                invalid: nameInvalid,
-                                onSubmitted: _handleSave,
-                              ),
-                            ),
-                          ),
-                          locateSetting(
-                            context,
-                            'type',
-                            _field(
-                              (state) => state.type,
-                              (value) => GroupTypeFieldRow(
-                                type: value,
-                                onPressed: () =>
-                                    showGroupTypeOptions(context, ref),
-                              ),
-                            ),
-                          ),
-                          locateSetting(
-                            context,
-                            'icon',
-                            _field(
-                              (state) => state.icon,
-                              (value) => GroupIconFieldRow(
-                                icon: value,
-                                onPressed: () => showGroupIconPicker(
-                                  context,
-                                  ref,
-                                  value?.value,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    _buildGeneralSection(context, nameInvalid: nameInvalid),
                   ],
                 ),
               ),

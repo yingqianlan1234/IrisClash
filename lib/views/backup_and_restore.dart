@@ -191,6 +191,117 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
     );
   }
 
+  Widget _remoteSection(BuildContext context, DAVProps? dav) {
+    final appLocalizations = context.appLocalizations;
+    return generateSection(
+      items: [
+        ListItem(
+          title: Text('${appLocalizations.remote} · WebDAV'),
+          trailing: AnimatedRotation(
+            turns: _remote ? 0 : -0.25,
+            duration: context.motionDuration(IrisMotion.feedback),
+            curve: IrisMotion.enter,
+            child: const GlyphIcon(Glyphs.caretDown),
+          ),
+          onTap: () {
+            setState(() => _remote = !_remote);
+            if (_remote) _updateDAVClient();
+          },
+        ),
+        if (_remote && dav == null)
+          locateSetting(
+            context,
+            'bind',
+            ListItem(
+              leading: const GlyphIcon(AppGlyphs.account),
+              title: Text(appLocalizations.noInfo),
+              subtitle: Text(appLocalizations.pleaseBindWebDAV),
+              trailing: TonalButton(
+                label: appLocalizations.bind,
+                onPressed: () {
+                  _showAddWebDAV(dav);
+                },
+              ),
+            ),
+          )
+        else if (_remote && dav != null) ...[
+          locateAny(
+            context,
+            const [
+              'bind',
+              'connectivity',
+              'WebDAV.address',
+              'WebDAV.account',
+              'WebDAV.password',
+              'delete',
+            ],
+            ListItem(
+              leading: const GlyphIcon(AppGlyphs.account),
+              title: TooltipText(
+                text: Text(
+                  dav.user,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              subtitle: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(appLocalizations.connectivity),
+                    _DavConnectionIndicator(connection: _davConnection),
+                  ],
+                ),
+              ),
+              trailing: TonalButton(
+                label: appLocalizations.edit,
+                onPressed: () {
+                  _showAddWebDAV(dav);
+                },
+              ),
+            ),
+          ),
+          locateSetting(
+            context,
+            'WebDAV.fileName',
+            ListItem.input(
+              title: Text(appLocalizations.file),
+              subtitle: Text(dav.fileName),
+              dialogTitle: appLocalizations.file,
+              value: dav.fileName,
+              resetValue: defaultDavFileName,
+              maxLength: TextInputLimits.fileName,
+              onChanged: (value) {
+                _handleChange(value, ref);
+              },
+            ),
+          ),
+          locateSetting(
+            context,
+            'remoteBackup',
+            ListItem(
+              onTap: () {
+                _backupOnWebDAV();
+              },
+              title: Text(appLocalizations.backup),
+            ),
+          ),
+          locateSetting(
+            context,
+            'remoteRestore',
+            ListItem(
+              onTap: () {
+                _restoreOnWebDAV();
+              },
+              title: Text(appLocalizations.restore),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
@@ -226,113 +337,7 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
               ),
             ],
           ),
-          generateSection(
-            items: [
-              ListItem(
-                title: Text('${appLocalizations.remote} · WebDAV'),
-                trailing: AnimatedRotation(
-                  turns: _remote ? 0 : -0.25,
-                  duration: context.motionDuration(IrisMotion.feedback),
-                  curve: IrisMotion.enter,
-                  child: const GlyphIcon(Glyphs.caretDown),
-                ),
-                onTap: () {
-                  setState(() => _remote = !_remote);
-                  if (_remote) _updateDAVClient();
-                },
-              ),
-              if (_remote && dav == null)
-                locateSetting(
-                  context,
-                  'bind',
-                  ListItem(
-                    leading: const GlyphIcon(AppGlyphs.account),
-                    title: Text(appLocalizations.noInfo),
-                    subtitle: Text(appLocalizations.pleaseBindWebDAV),
-                    trailing: TonalButton(
-                      label: appLocalizations.bind,
-                      onPressed: () {
-                        _showAddWebDAV(dav);
-                      },
-                    ),
-                  ),
-                )
-              else if (_remote && dav != null) ...[
-                locateAny(
-                  context,
-                  const [
-                    'bind',
-                    'connectivity',
-                    'WebDAV.address',
-                    'WebDAV.account',
-                    'WebDAV.password',
-                    'delete',
-                  ],
-                  ListItem(
-                    leading: const GlyphIcon(AppGlyphs.account),
-                    title: TooltipText(
-                      text: Text(
-                        dav.user,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    subtitle: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Text(appLocalizations.connectivity),
-                          _DavConnectionIndicator(connection: _davConnection),
-                        ],
-                      ),
-                    ),
-                    trailing: TonalButton(
-                      label: appLocalizations.edit,
-                      onPressed: () {
-                        _showAddWebDAV(dav);
-                      },
-                    ),
-                  ),
-                ),
-                locateSetting(
-                  context,
-                  'WebDAV.fileName',
-                  ListItem.input(
-                    title: Text(appLocalizations.file),
-                    subtitle: Text(dav.fileName),
-                    dialogTitle: appLocalizations.file,
-                    value: dav.fileName,
-                    resetValue: defaultDavFileName,
-                    maxLength: TextInputLimits.fileName,
-                    onChanged: (value) {
-                      _handleChange(value, ref);
-                    },
-                  ),
-                ),
-                locateSetting(
-                  context,
-                  'remoteBackup',
-                  ListItem(
-                    onTap: () {
-                      _backupOnWebDAV();
-                    },
-                    title: Text(appLocalizations.backup),
-                  ),
-                ),
-                locateSetting(
-                  context,
-                  'remoteRestore',
-                  ListItem(
-                    onTap: () {
-                      _restoreOnWebDAV();
-                    },
-                    title: Text(appLocalizations.restore),
-                  ),
-                ),
-              ],
-            ],
-          ),
+          _remoteSection(context, dav),
           _restoreOptions(context),
         ],
       ),

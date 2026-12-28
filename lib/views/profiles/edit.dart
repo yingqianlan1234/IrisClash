@@ -329,12 +329,13 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
     _setupAction.autoApplyProfile();
   }
 
-  @override
-  Widget build(BuildContext context) {
+  List<Widget> _buildSections(
+    BuildContext context,
+    _ProfileField? invalidField,
+  ) {
     final appLocalizations = context.appLocalizations;
     final isUrl = widget.profile.type == ProfileType.url;
-    final issue = _attempted ? _issue(appLocalizations) : null;
-    final sections = [
+    return [
       generateSection(
         items: [
           locateSetting(
@@ -342,7 +343,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
             'label',
             _ProfileNameField(
               controller: _labelController,
-              invalid: issue?.field == _ProfileField.label,
+              invalid: invalidField == _ProfileField.label,
               onChanged: _handleChanged,
             ),
           ),
@@ -352,7 +353,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
               'url',
               _ProfileUrlField(
                 controller: _urlController,
-                invalid: issue?.field == _ProfileField.url,
+                invalid: invalidField == _ProfileField.url,
                 onChanged: _handleChanged,
               ),
             ),
@@ -381,7 +382,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
                 'autoUpdateDuration',
                 _AutoUpdateIntervalField(
                   controller: _autoUpdateDurationController,
-                  invalid: issue?.field == _ProfileField.autoUpdateInterval,
+                  invalid: invalidField == _ProfileField.autoUpdateInterval,
                   onChanged: _handleChanged,
                 ),
               ),
@@ -419,6 +420,13 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
         ],
       ),
     ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final issue = _attempted ? _issue(appLocalizations) : null;
+    final sections = _buildSections(context, issue?.field);
     final page = FocusTraversalGroup(
       policy: PageTraversalPolicy(),
       child: PageFocusScope(
