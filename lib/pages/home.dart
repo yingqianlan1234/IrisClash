@@ -155,6 +155,7 @@ class _HomeShellState extends ConsumerState<_HomeShell> {
                     ),
                   ),
                 PositionedDirectional(
+                  key: const ValueKey('floatingNavigation'),
                   start: 0,
                   end: 0,
                   bottom: 0,
