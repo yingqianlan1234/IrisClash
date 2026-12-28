@@ -29,6 +29,7 @@ final _glyphTones = <Glyph, GlyphTone>{
   AppGlyphs.lockOpen: GlyphTone.system,
   AppGlyphs.close: GlyphTone.system,
   AppGlyphs.clock: GlyphTone.system,
+  AppGlyphs.sun: GlyphTone.system,
   AppGlyphs.block: GlyphTone.system,
   AppGlyphs.eyeOff: GlyphTone.system,
   AppGlyphs.devices: GlyphTone.system,

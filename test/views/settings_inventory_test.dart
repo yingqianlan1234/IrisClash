@@ -186,10 +186,9 @@ void main() {
 
     final l = currentAppLocalizations;
     expect(find.text(l.outboundMode), findsOneWidget);
-    await tester.tap(find.text(l.taskCore));
-    await tester.pumpAndSettle();
+    expect(find.text(l.taskCore), findsNothing);
     expect(find.text(l.globalDnsTitle), findsOneWidget);
-    expect(find.text(l.general), findsOneWidget);
+    expect(find.text(l.networkAndCore), findsOneWidget);
 
     await tester.tap(find.text(l.globalDnsTitle));
     await tester.pumpAndSettle();
@@ -209,9 +208,11 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(l.general));
+    await tester.tap(find.text(l.networkAndCore));
     await tester.pumpAndSettle();
     expect(find.byType(GeneralView), findsOneWidget);
+    await tester.tap(find.text(l.coreAndGeneral));
+    await tester.pumpAndSettle();
     expect(find.byType(NetworkListView), findsOneWidget);
     expect(find.text(l.networkAndCore), findsOneWidget);
     expect(find.text(l.coreAndGeneral), findsOneWidget);
@@ -294,23 +295,15 @@ void main() {
     ]) {
       expect(find.text(label), findsOneWidget);
     }
-    await tester.tap(find.text(l.taskNetwork));
-    await tester.pumpAndSettle();
-    for (final label in [
-      l.network,
-      l.autoRun,
-      l.onDemand,
-      l.tailscale,
-      if (system.isAndroid) l.accessControl,
-    ]) {
-      expect(find.text(label), findsWidgets, reason: label);
-    }
-
     if (system.isAndroid) {
+      expect(find.text(l.accessControl), findsOneWidget);
       expect(find.text(l.formerAccessControl), findsOneWidget);
     }
-    await tester.tap(find.text(l.network));
+    await tester.tap(find.text(l.networkAndCore));
     await tester.pumpAndSettle();
+    for (final label in [l.autoRun, l.onDemand, l.tailscale]) {
+      expect(find.text(label), findsOneWidget);
+    }
     expect(find.text(l.vpnAndTun), findsOneWidget);
     expect(find.text(l.runtimeAndMesh), findsOneWidget);
     expect(find.text(l.portsAndConnections), findsNothing);
@@ -396,8 +389,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final l = currentAppLocalizations;
-    await tester.tap(find.text(l.taskPrivacy));
-    await tester.pumpAndSettle();
+    expect(find.text(l.taskPrivacy), findsNothing);
     expect(find.text(l.backupAndRestore), findsOneWidget);
 
     await tester.tap(find.text(l.backupAndRestore));
@@ -412,8 +404,6 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
     await tester.tap(find.text(l.captureModules));
     await tester.pumpAndSettle();
     expect(find.byType(MitmSection), findsOneWidget);
@@ -450,9 +440,9 @@ void main() {
     expect(find.text(l.memoryInfo), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tester.tap(find.text(l.taskAppearance));
+    await tester.tap(find.text(l.morePreferences));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(l.developerMode));
+    await tester.tap(find.text(l.developerOptions));
     await tester.pumpAndSettle();
     expect(
       find.descendant(
@@ -495,8 +485,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final l = currentAppLocalizations;
-    await tester.tap(find.text(l.taskProfiles));
-    await tester.pumpAndSettle();
+    expect(find.text(l.taskProfiles), findsOneWidget);
     expect(find.text(l.profileManagement), findsWidgets);
     expect(find.text(l.ruleManagement), findsWidgets);
 

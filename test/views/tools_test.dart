@@ -18,6 +18,7 @@ import 'package:fl_clash/views/diagnostics.dart';
 import 'package:fl_clash/views/navigation.dart';
 import 'package:fl_clash/views/theme.dart';
 import 'package:fl_clash/views/views.dart';
+import 'package:fl_clash/widgets/widgets.dart' show Switch;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +31,12 @@ import '../helpers/test_profiles.dart';
 
 Future<void> _openTask(WidgetTester tester, String name) async {
   final row = find.text(name);
+  if (row.evaluate().isEmpty)
+    await tester.scrollUntilVisible(
+      row,
+      280,
+      scrollable: find.byType(Scrollable).first,
+    );
   await tester.ensureVisible(row);
   await tester.pumpAndSettle();
   await tester.tap(row);
@@ -84,7 +91,7 @@ void main() {
   );
 
   testWidgets(
-    'task pages retain the legacy entries and isolate startup preferences',
+    'direct settings retain the legacy entries and isolate startup preferences',
     (tester) async {
       const size = Size(420, 2400);
       tester.view
@@ -128,13 +135,15 @@ void main() {
       expect(find.textContaining('Security boundary'), findsOneWidget);
       final l = currentAppLocalizations;
       for (final name in [
-        l.taskNetwork,
-        l.taskCore,
-        l.taskProfiles,
-        l.taskPrivacy,
+        l.networkRouting,
+        l.globalDnsTitle,
+        l.networkAndCore,
+        l.profileManagement,
+        l.ruleManagement,
+        l.backupAndRestore,
         l.captureModules,
         l.diagnosticsTitle,
-        l.taskAppearance,
+        l.appearanceLanguage,
       ]) {
         expect(find.text(name).hitTestable(), findsOneWidget);
       }
@@ -142,8 +151,13 @@ void main() {
       await tester.tap(find.byGlyph(AppGlyphs.search).first);
       await tester.pumpAndSettle();
       for (final (alias, destination) in [
-        (l.formerTaskProfiles, l.taskProfiles),
+        (l.formerTaskProfiles, l.profileManagement),
         (l.taskLogs, l.diagnosticsTitle),
+        (l.taskPrivacy, l.captureModules),
+        (l.taskPrivacy, l.backupAndRestore),
+        (l.taskAppearance, l.appearanceLanguage),
+        (l.taskNetwork, l.networkAndCore),
+        (l.taskCore, l.globalDnsTitle),
         (l.profiles, l.profileManagement),
         (l.resources, l.ruleManagement),
         (l.profileResources, l.ruleManagement),
@@ -174,7 +188,7 @@ void main() {
       expect(find.text(l.taskNetwork), findsNothing);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      await _openTask(tester, l.taskProfiles);
+      expect(find.text(l.taskProfiles), findsOneWidget);
       expect(find.text(l.formerResources), findsOneWidget);
       await _openTask(tester, l.ruleManagement);
       expect(find.text(l.globalAddedRules), findsOneWidget);
@@ -188,8 +202,6 @@ void main() {
       await tester.pumpAndSettle();
       await _openTask(tester, l.ruleManagement);
       expect(find.text('home.example'), findsOneWidget);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await _openTask(tester, l.diagnosticsTitle);
@@ -206,8 +218,10 @@ void main() {
       }
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      await _openTask(tester, l.taskAppearance);
-      expect(find.text(l.developerMode).hitTestable(), findsOneWidget);
+      await _openTask(tester, l.morePreferences);
+      await tester.ensureVisible(find.text(l.developerOptions));
+      await tester.pumpAndSettle();
+      expect(find.text(l.developerOptions).hitTestable(), findsOneWidget);
       await tester.tap(find.text('Startup and background'));
       await tester.pumpAndSettle();
       expect(find.text('Auto run'), findsNothing);
@@ -249,8 +263,26 @@ void main() {
       await tester.pumpAndSettle();
       final l = currentAppLocalizations;
       expect(find.textContaining(l.securityOff), findsNothing);
+      final loading = container.read(loadingProvider(LoadingTag.mitm).notifier);
+      loading.start();
       container.read(initProvider.notifier).value = true;
+      await tester.pump();
+      expect(find.textContaining(l.securityOff), findsNothing);
+      await loading.stop();
+      await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
+      await tester.tap(find.textContaining(l.securityOff));
+      await tester.pumpAndSettle();
+      for (final name in [
+        l.allowLan,
+        l.externalController,
+        l.httpsDecryption,
+      ]) {
+        expect(find.text(name).hitTestable(), findsOneWidget);
+      }
+      await tester.tap(find.textContaining(l.securityOff));
+      await tester.pumpAndSettle();
+      expect(find.text(l.allowLan), findsNothing);
       expect(find.textContaining(l.securityOff), findsOneWidget);
       config.update(
         (v) => v.copyWith(
@@ -263,11 +295,90 @@ void main() {
       expect(find.text(l.externalController), findsOneWidget);
       await tester.tap(find.text(l.allowLan));
       await tester.pumpAndSettle();
-      expect(find.text(l.allowLan), findsNothing);
+      expect(find.text(l.allowLan), findsOneWidget);
+      expect(container.read(patchClashConfigProvider).allowLan, isFalse);
+      expect(find.text(l.httpsDecryption), findsOneWidget);
+      await tester.tap(find.byGlyph(AppGlyphs.search).first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText), l.themeMode);
+      await tester.pumpAndSettle();
+      expect(find.text(l.themeMode), findsOneWidget);
+      expect(find.text(l.externalController).hitTestable(), findsOneWidget);
+      await tester.enterText(find.byType(EditableText), 'no-match');
+      await tester.pumpAndSettle();
+      expect(find.text(l.allowLan).hitTestable(), findsOneWidget);
+      expect(find.text(l.httpsDecryption).hitTestable(), findsOneWidget);
       expect(find.text(l.externalController), findsOneWidget);
       await tester.tap(find.text(l.externalController));
       await tester.pumpAndSettle();
       expect(find.textContaining(l.securityOff), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'capture switch changes only capture and keeps the module route closed',
+    (tester) async {
+      const size = Size(390, 2400);
+      tester.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final container = ProviderContainer(
+        overrides: [
+          noMitmCertificate,
+          profilesProvider.overrideWith(TestProfiles.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      globalState.container = container;
+      container.read(viewSizeProvider.notifier).value = size;
+      container.read(initProvider.notifier).value = true;
+      final patch = container.read(patchClashConfigProvider.notifier);
+      patch.update(
+        (s) => s.copyWith(
+          allowLan: false,
+          externalController: ExternalControllerStatus.close,
+          mitm: s.mitm.copyWith(enable: false, capture: true),
+        ),
+      );
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(child: ToolsView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final l = currentAppLocalizations;
+      final control = find.descendant(
+        of: find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == l.httpCapture,
+        ),
+        matching: find.byType(Switch),
+      );
+      expect(tester.widget<Switch>(control).value, isFalse);
+      expect(find.text(l.captureNeedsDecryption), findsOneWidget);
+      patch.update((s) => s.copyWith(mitm: s.mitm.copyWith(enable: true)));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(control).value, isTrue);
+      for (final label in [
+        l.allowLan,
+        l.externalController,
+        l.httpsDecryption,
+      ]) {
+        expect(find.text(label).hitTestable(), findsOneWidget);
+      }
+      final before = container.read(patchClashConfigProvider);
+      await tester.tap(control);
+      await tester.pumpAndSettle();
+      expect(
+        container.read(patchClashConfigProvider),
+        before.copyWith(mitm: before.mitm.copyWith(capture: false)),
+      );
+      expect(find.byType(MitmModulesView), findsNothing);
+      expect(find.text(l.httpsDecryption), findsOneWidget);
+      await tester.tap(control);
+      await tester.pumpAndSettle();
+      expect(container.read(patchClashConfigProvider), before);
     },
   );
 
@@ -310,13 +421,14 @@ void main() {
       await tester.pump();
 
       final l = currentAppLocalizations;
-      await _openTask(tester, switch (entry.key) {
-        'Network' || 'Tailscale' => l.taskNetwork,
-        'Theme' => l.taskAppearance,
-        'Options' => l.captureModules,
-        'DNS' || 'General' => l.taskCore,
-        _ => l.taskPrivacy,
-      });
+      if (entry.key == 'Options') await _openTask(tester, l.captureModules);
+      if (entry.key == 'Tailscale') await _openTask(tester, l.networkAndCore);
+      if (entry.key == 'General') {
+        await tester.tap(find.byGlyph(AppGlyphs.search).first);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(EditableText), l.general);
+        await tester.pumpAndSettle();
+      }
       if (entry.value == MitmOptionsView) {
         expect(
           find.descendant(
@@ -328,9 +440,17 @@ void main() {
         expect(find.text(l.mitmModules), findsOneWidget);
         expect(find.byType(MitmSection), findsOneWidget);
       }
-      final target = find.text(
-        entry.value == DnsView ? l.globalDnsTitle : entry.key,
-      );
+      final target = entry.key == 'Options'
+          ? find.text(l.options)
+          : find.descendant(
+              of: find.byType(IrisConfigCanvas),
+              matching: find.text(switch (entry.key) {
+                'DNS' => l.globalDnsTitle,
+                'Network' => l.networkAndCore,
+                'Theme' => l.appearanceLanguage,
+                _ => entry.key,
+              }),
+            );
       for (var i = 0; i < 10 && target.evaluate().isEmpty; i++) {
         await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
         await tester.pump();

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -293,6 +294,17 @@ void main() {
       await tester.pump();
 
       final diagnostics = find.text('Logs and troubleshooting');
+      if (diagnostics.evaluate().isEmpty)
+        await tester.scrollUntilVisible(
+          diagnostics,
+          280,
+          scrollable: find
+              .descendant(
+                of: find.byType(ToolsView),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
       await tester.ensureVisible(diagnostics);
       await tester.pumpAndSettle();
       await tester.tap(diagnostics);
@@ -337,6 +349,7 @@ void main() {
                 ),
                 NavigationItem(
                   glyph: AppGlyphs.logs,
+
                   label: target,
                   modes: const [NavigationItemMode.more],
                   builder: (_) => const Text('direct target'),
@@ -362,7 +375,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('direct target'), findsNothing);
       expect(container.read(currentPageLabelProvider), PageLabel.tools);
-      expect(find.text('Profiles and rules'), findsOneWidget);
+      if (target == PageLabel.logs) {
+        expect(find.text(currentAppLocalizations.themeMode), findsOneWidget);
+      } else {
+        expect(find.text('Profiles and rules'), findsOneWidget);
+      }
     });
   }
 
