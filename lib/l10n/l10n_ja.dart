@@ -5380,6 +5380,33 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lanNote => 'LAN 内の他の端末がこのプロキシを使用できます。';
 
   @override
+  String get networkRouting => 'ネットワークと経路';
+
+  @override
+  String get captureTools => 'キャプチャとツール';
+
+  @override
+  String get systemBackup => 'システムとバックアップ';
+
+  @override
+  String get appearanceLanguage => '外観と言語';
+
+  @override
+  String get aboutUpdates => '情報と更新';
+
+  @override
+  String get morePreferences => 'その他の設定';
+
+  @override
+  String get developerOptions => '開発者向けオプション';
+
+  @override
+  String get aiHelper => 'AI アシスタント';
+
+  @override
+  String get shortcutTitle => 'ショートカット';
+
+  @override
   String get taskFrequent => 'よく使う設定';
 
   @override
@@ -5489,6 +5516,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get aiPrompt => '说说哪里连不上，或想怎么走';
+
+  @override
+  String get aiSettingsScope => '接続サンプルは含まれません。リストの分析は接続画面から開始してください。';
 
   @override
   String get aiScope => '默认只看选中的连接。要看当前列表，请点「分析列表」。';

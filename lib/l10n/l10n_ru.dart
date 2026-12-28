@@ -5632,6 +5632,33 @@ class AppLocalizationsRu extends AppLocalizations {
       'Другие устройства в локальной сети могут использовать этот прокси.';
 
   @override
+  String get networkRouting => 'Сеть и маршрутизация';
+
+  @override
+  String get captureTools => 'Захват и инструменты';
+
+  @override
+  String get systemBackup => 'Система и резервные копии';
+
+  @override
+  String get appearanceLanguage => 'Внешний вид и язык';
+
+  @override
+  String get aboutUpdates => 'О программе и обновления';
+
+  @override
+  String get morePreferences => 'Другие настройки';
+
+  @override
+  String get developerOptions => 'Для разработчиков';
+
+  @override
+  String get aiHelper => 'ИИ-помощник';
+
+  @override
+  String get shortcutTitle => 'Горячие клавиши';
+
+  @override
   String get taskFrequent => 'Частые настройки';
 
   @override
@@ -5743,6 +5770,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get aiPrompt => '说说哪里连不上，或想怎么走';
+
+  @override
+  String get aiSettingsScope =>
+      'Подключения не приложены. Для анализа списка откройте раздел подключений.';
 
   @override
   String get aiScope => '默认只看选中的连接。要看当前列表，请点「分析列表」。';

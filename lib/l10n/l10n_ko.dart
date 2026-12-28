@@ -5467,6 +5467,33 @@ class AppLocalizationsKo extends AppLocalizations {
   String get lanNote => 'LAN의 다른 기기가 이 프록시를 사용할 수 있습니다.';
 
   @override
+  String get networkRouting => '네트워크 및 라우팅';
+
+  @override
+  String get captureTools => '캡처 및 도구';
+
+  @override
+  String get systemBackup => '시스템 및 백업';
+
+  @override
+  String get appearanceLanguage => '모양 및 언어';
+
+  @override
+  String get aboutUpdates => '정보 및 업데이트';
+
+  @override
+  String get morePreferences => '기타 설정';
+
+  @override
+  String get developerOptions => '개발자 옵션';
+
+  @override
+  String get aiHelper => 'AI 도우미';
+
+  @override
+  String get shortcutTitle => '단축키';
+
+  @override
   String get taskFrequent => '자주 쓰는 설정';
 
   @override
@@ -5576,6 +5603,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get aiPrompt => '说说哪里连不上，或想怎么走';
+
+  @override
+  String get aiSettingsScope => '연결 샘플이 포함되지 않습니다. 목록 분석은 연결 화면에서 시작하세요.';
 
   @override
   String get aiScope => '默认只看选中的连接。要看当前列表，请点「分析列表」。';

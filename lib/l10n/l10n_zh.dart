@@ -5331,6 +5331,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lanNote => '允许局域网内其他设备使用此代理。';
 
   @override
+  String get networkRouting => '网络与分流';
+
+  @override
+  String get captureTools => '抓包与工具';
+
+  @override
+  String get systemBackup => '系统与备份';
+
+  @override
+  String get appearanceLanguage => '外观与语言';
+
+  @override
+  String get aboutUpdates => '关于与更新';
+
+  @override
+  String get morePreferences => '更多低频设置';
+
+  @override
+  String get developerOptions => '开发者选项';
+
+  @override
+  String get aiHelper => 'AI 助手';
+
+  @override
+  String get shortcutTitle => '快捷键';
+
+  @override
   String get taskFrequent => '常用';
 
   @override
@@ -5440,6 +5467,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aiPrompt => '说说哪里连不上，或想怎么走';
+
+  @override
+  String get aiSettingsScope => '这里不附带连接样本。要分析列表，请从连接页发起。';
 
   @override
   String get aiScope => '默认只看选中的连接。要看当前列表，请点「分析列表」。';

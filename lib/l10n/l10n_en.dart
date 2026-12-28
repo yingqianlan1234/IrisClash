@@ -5627,6 +5627,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lanNote => 'Other devices on the LAN can use this proxy.';
 
   @override
+  String get networkRouting => 'Network and routing';
+
+  @override
+  String get captureTools => 'Capture and tools';
+
+  @override
+  String get systemBackup => 'System and backup';
+
+  @override
+  String get appearanceLanguage => 'Appearance and language';
+
+  @override
+  String get aboutUpdates => 'About and updates';
+
+  @override
+  String get morePreferences => 'More settings';
+
+  @override
+  String get developerOptions => 'Developer options';
+
+  @override
+  String get aiHelper => 'AI assistant';
+
+  @override
+  String get shortcutTitle => 'Shortcuts';
+
+  @override
   String get taskFrequent => 'Frequent settings';
 
   @override
@@ -5739,6 +5766,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiPrompt => '说说哪里连不上，或想怎么走';
+
+  @override
+  String get aiSettingsScope =>
+      'No connections are attached. To analyze a list, start from Connections.';
 
   @override
   String get aiScope => '默认只看选中的连接。要看当前列表，请点「分析列表」。';

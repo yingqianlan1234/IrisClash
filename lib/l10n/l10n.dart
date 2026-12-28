@@ -9900,6 +9900,60 @@ abstract class AppLocalizations {
   /// **'Other devices on the LAN can use this proxy.'**
   String get lanNote;
 
+  /// No description provided for @networkRouting.
+  ///
+  /// In en, this message translates to:
+  /// **'Network and routing'**
+  String get networkRouting;
+
+  /// No description provided for @captureTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture and tools'**
+  String get captureTools;
+
+  /// No description provided for @systemBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'System and backup'**
+  String get systemBackup;
+
+  /// No description provided for @appearanceLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance and language'**
+  String get appearanceLanguage;
+
+  /// No description provided for @aboutUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'About and updates'**
+  String get aboutUpdates;
+
+  /// No description provided for @morePreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'More settings'**
+  String get morePreferences;
+
+  /// No description provided for @developerOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer options'**
+  String get developerOptions;
+
+  /// No description provided for @aiHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'AI assistant'**
+  String get aiHelper;
+
+  /// No description provided for @shortcutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts'**
+  String get shortcutTitle;
+
   /// No description provided for @taskFrequent.
   ///
   /// In en, this message translates to:
@@ -10121,6 +10175,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'说说哪里连不上，或想怎么走'**
   String get aiPrompt;
+
+  /// No description provided for @aiSettingsScope.
+  ///
+  /// In en, this message translates to:
+  /// **'No connections are attached. To analyze a list, start from Connections.'**
+  String get aiSettingsScope;
 
   /// No description provided for @aiScope.
   ///

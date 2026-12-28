@@ -5683,6 +5683,33 @@ class AppLocalizationsEs extends AppLocalizations {
       'Otros dispositivos de la red local pueden usar este proxy.';
 
   @override
+  String get networkRouting => 'Red y enrutamiento';
+
+  @override
+  String get captureTools => 'Captura y herramientas';
+
+  @override
+  String get systemBackup => 'Sistema y copia de seguridad';
+
+  @override
+  String get appearanceLanguage => 'Apariencia e idioma';
+
+  @override
+  String get aboutUpdates => 'Acerca de y actualizaciones';
+
+  @override
+  String get morePreferences => 'Más ajustes';
+
+  @override
+  String get developerOptions => 'Opciones de desarrollador';
+
+  @override
+  String get aiHelper => 'Asistente de IA';
+
+  @override
+  String get shortcutTitle => 'Atajos';
+
+  @override
   String get taskFrequent => 'Ajustes frecuentes';
 
   @override
@@ -5793,6 +5820,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get aiPrompt => '说说哪里连不上，或想怎么走';
+
+  @override
+  String get aiSettingsScope =>
+      'No se adjuntan conexiones. Para analizar una lista, empieza en Conexiones.';
 
   @override
   String get aiScope => '默认只看选中的连接。要看当前列表，请点「分析列表」。';
