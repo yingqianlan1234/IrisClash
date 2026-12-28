@@ -423,6 +423,7 @@ class _AccessViewState extends ConsumerState<AccessView>
         searchActions: [?selectAllAction],
         searchInBar: true,
         title: context.appLocalizations.appAccessControl,
+        header: ListFooter(text: context.appLocalizations.formerAccessControl),
         confirmationAction: hasChanges
             ? IconButtonData(
                 glyph: AppGlyphs.check,

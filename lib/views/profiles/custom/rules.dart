@@ -7,6 +7,7 @@ import 'package:fl_clash/pages/editor.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/config/iris_config_canvas.dart';
+import 'package:fl_clash/views/config/profile_scope.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -91,7 +92,7 @@ class _CustomRulesViewState extends ConsumerState<CustomRulesView> {
     final notifier = ref.read(provider.notifier);
     return showQuickEdit(
       context,
-      title: appLocalizations.rule,
+      title: appLocalizations.profileRulesTitle,
       content: encodeRuleList(previous),
       schema: EditorSchema.rules,
       invalidMessage: appLocalizations.ruleListInvalid,
@@ -144,7 +145,8 @@ class _CustomRulesViewState extends ConsumerState<CustomRulesView> {
     final appLocalizations = context.appLocalizations;
     final profileData = ref.watch(customProfileDataProvider(_profileId));
     return ListEditorPage<Rule, int>(
-      title: appLocalizations.rule,
+      title: appLocalizations.profileRulesTitle,
+      header: ProfileScopeHeader(_profileId),
       idOf: (rule) => rule.id,
       itemsOf: (ref) {
         return ref.watch(profileRulesProvider(_profileId)).value;

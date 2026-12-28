@@ -4,6 +4,7 @@ import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/views/config/profile_scope.dart';
 import 'package:fl_clash/views/profiles/custom/groups.dart';
 import 'package:fl_clash/views/profiles/custom/icon.dart';
 import 'package:fl_clash/views/profiles/custom/member_picker.dart';
@@ -239,15 +240,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('scope follows the edited profile', (tester) async {
+    container = buildContainer(_group());
+    container.read(currentProfileIdProvider.notifier).value = 2;
+    await pumpEditView(tester, const ProfileScopeHeader(_profileId));
+    final l = currentAppLocalizations;
+    expect(container.read(currentProfileIdProvider), 2);
+    expect(find.text('mine · ${l.profileScope}'), findsOneWidget);
+  });
+
   group('group members', () {
     Finder rowOf(String title) => find.ancestor(
       of: find.text(title),
       matching: find.byType(DecorationListItem),
     );
 
-    testWidgets('every member sits in one list that ends in an add row', (
-      tester,
-    ) async {
+    testWidgets('one member list ends in Add', (tester) async {
       final l = currentAppLocalizations;
       container = buildContainer(
         _group(
@@ -347,9 +355,7 @@ void main() {
       }
     });
 
-    testWidgets('a provider sits where use-position puts it until it is last', (
-      tester,
-    ) async {
+    testWidgets('use-position orders a provider', (tester) async {
       container = buildContainer(
         _group(
           proxies: ['DIRECT', 'REJECT'],
@@ -395,9 +401,7 @@ void main() {
       expect(container.read(proxyGroupProvider).proxies, ['DIRECT']);
     });
 
-    testWidgets('a removed member collapses out, and a move skips it', (
-      tester,
-    ) async {
+    testWidgets('moves skip a collapsing member', (tester) async {
       container = buildContainer(_group(proxies: ['DIRECT', 'REJECT', 'PASS']));
 
       await pumpEditView(tester, const EditProxyGroupView());
@@ -423,9 +427,7 @@ void main() {
       expect(find.text('DIRECT'), findsNothing);
     });
 
-    testWidgets('the picker offers what the group lacks and adds each pick', (
-      tester,
-    ) async {
+    testWidgets('picker adds missing members', (tester) async {
       final l = currentAppLocalizations;
       container = buildContainer(
         _group(proxies: ['DIRECT'], filter: 'mine'),
@@ -805,9 +807,7 @@ void main() {
       expect(_bannerText(message), findsOneWidget);
     });
 
-    testWidgets('the issues banner stays on top as the form scrolls', (
-      tester,
-    ) async {
+    testWidgets('issues stay above scrolling fields', (tester) async {
       final l = currentAppLocalizations;
       container = buildContainer(
         _group().copyWith(

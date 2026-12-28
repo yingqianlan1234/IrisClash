@@ -48,13 +48,46 @@ void main() {
 
   PatchClashConfig config() => container.read(patchClashConfigProvider);
 
+  testWidgets('folding core settings never changes the patch', (tester) async {
+    await pumpGeneralView(tester);
+    final l = currentAppLocalizations;
+    await tester.tap(find.text(l.coreAndGeneral));
+    await tester.pumpAndSettle();
+    final before = container.read(patchClashConfigProvider);
+    for (final label in [
+      l.networkAndCore,
+      l.vpnAndTun,
+      l.runtimeAndMesh,
+      l.autoRun,
+      l.onDemand,
+      l.tailscale,
+      l.coreAndGeneral,
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    expect(find.text(l.portsAndConnections), findsNothing);
+    await tester.tap(find.text(l.coreAndGeneral));
+    await tester.pumpAndSettle();
+    expect(find.text(l.portsAndConnections), findsOneWidget);
+    await tester.tap(find.text(l.coreAndGeneral));
+    await tester.pumpAndSettle();
+    expect(find.text(l.portsAndConnections), findsNothing);
+    expect(container.read(patchClashConfigProvider), before);
+  });
+
   testWidgets('keeps the update settings off the requests group', (
     tester,
   ) async {
     await pumpGeneralView(tester);
     final l = currentAppLocalizations;
 
-    expect(find.widgetWithText(ListHeader, l.requests), findsOneWidget);
+    for (final label in [
+      l.portsAndConnections,
+      l.behaviorAndPrivacy,
+      l.hostsAndAuth,
+    ]) {
+      expect(find.widgetWithText(ListHeader, label), findsOneWidget);
+    }
     expect(find.text(l.userAgent), findsOneWidget);
     expect(find.text(l.checkCertificate), findsOneWidget);
     expect(find.text(l.checkCertificateDesc), findsOneWidget);
@@ -70,7 +103,7 @@ void main() {
     expect(find.text(l.testUrl), findsNothing);
     expect(find.textContaining(l.generalOverrideDesc), findsOneWidget);
 
-    await tester.tap(find.text(l.addOverrideEntry));
+    await tester.tap(find.text(l.addOverrideEntry).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text(l.tcpConcurrent));
     await tester.pumpAndSettle();

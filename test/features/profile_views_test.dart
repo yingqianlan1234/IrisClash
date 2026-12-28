@@ -504,8 +504,9 @@ void main() {
       final l = currentAppLocalizations;
       expect(find.text('mine'), findsOneWidget);
       expect(find.text(l.preview), findsNothing);
-      expect(tile(l.rule), findsOneWidget);
-      expect(statusOf(tester, 'DNS'), l.disabled);
+      expect(tile(l.profileRulesTitle), findsOneWidget);
+      expect(statusOf(tester, l.profileDnsTitle), l.disabled);
+      expect(find.text(l.profileScope), findsNWidgets(2));
       expect(
         find.descendant(
           of: tile(l.more),
@@ -564,9 +565,9 @@ void main() {
 
       final l = currentAppLocalizations;
       expect(find.text(l.proxyGroupEmpty), findsOneWidget);
-      expect(tile('DNS'), findsOneWidget);
+      expect(tile(l.profileDnsTitle), findsOneWidget);
       expect(
-        tester.getTopLeft(tile('DNS')).dy,
+        tester.getTopLeft(tile(l.profileDnsTitle)).dy,
         lessThan(tester.getTopLeft(find.text(l.proxyGroupEmpty)).dy),
       );
     });
@@ -612,9 +613,7 @@ void main() {
       expect(find.text('Streaming'), findsNothing);
     });
 
-    testWidgets('gathers the rarely changed sections on a more page', (
-      tester,
-    ) async {
+    testWidgets('expands more sections inline', (tester) async {
       await pumpCustom(tester);
       final l = currentAppLocalizations;
       Finder row(String title) =>
@@ -626,8 +625,9 @@ void main() {
       expect(tile(l.dialerProxy), findsNothing);
       await tester.tap(tile(l.more));
       await tester.pumpAndSettle();
-      expectVariedGlyphSections([4]);
-      expectVariedGlyphSections([3], hidden: {AppGlyphs.vpn});
+      expect(tile(l.more), findsOneWidget);
+      expectVariedGlyphSections([4, 4]);
+      expectVariedGlyphSections([4, 3], hidden: {AppGlyphs.vpn});
       expect(state(l.dialerProxy, l.none), findsOneWidget);
       expect(state('NTP', l.enabled), findsOneWidget);
       expect(state(l.sniffer, l.disabled), findsOneWidget);
@@ -849,10 +849,10 @@ void main() {
 
         rules.add(const []);
         await tester.pump();
-        expect(find.text(currentAppLocalizations.rule), findsNothing);
-
+        final title = find.text(currentAppLocalizations.profileRulesTitle);
+        expect(title, findsNothing);
         await tester.pumpAndSettle();
-        expect(find.text(currentAppLocalizations.rule), findsOneWidget);
+        expect(title, findsOneWidget);
         expect(find.byType(ActivityIndicator), findsNothing);
       },
     );
@@ -891,7 +891,7 @@ void main() {
         await tester.tap(find.text('open'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
-        final overview = find.text(currentAppLocalizations.rule);
+        final overview = find.text(currentAppLocalizations.profileRulesTitle);
         Finder group(int id) => find.text('G$id', skipOffstage: false);
 
         rules.add(const []);

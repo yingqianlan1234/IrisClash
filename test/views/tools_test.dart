@@ -274,7 +274,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(MitmSection), findsOneWidget);
       }
-      final target = find.text(entry.key);
+      final target = find.text(
+        entry.value == DnsView ? l.globalDnsTitle : entry.key,
+      );
       for (var i = 0; i < 10 && target.evaluate().isEmpty; i++) {
         await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
         await tester.pump();
@@ -286,6 +288,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(entry.value), findsOneWidget);
+      if (entry.value == GeneralView || entry.value == NetworkListView) {
+        expect(find.byType(NetworkListView), findsOneWidget);
+        expect(find.text(l.networkAndCore), findsOneWidget);
+        expect(
+          tester.widget<GeneralView>(find.byType(GeneralView)).expandCore,
+          entry.value == GeneralView,
+        );
+      }
       expect(tester.takeException(), null);
     });
   }

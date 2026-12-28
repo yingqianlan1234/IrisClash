@@ -7,7 +7,10 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/pages/editor.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/state.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/config/override.dart';
+import 'package:fl_clash/views/config/profile_scope.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/widgets.dart';
@@ -125,22 +128,22 @@ const _mitmKeys = {
   DnsOverrideKey.fakeIpFilter: MitmNetworkKey.fakeIpFilter,
 };
 
+const _globalDns = _DnsOverrideSpec(
+  PatchOverrideTarget(
+    get: _patchDns,
+    set: _setPatchDns,
+    description: _patchDnsDescription,
+  ),
+  keys: DnsOverrideKey.normalProfileKeys,
+);
+
 class DnsView extends OverrideView<DnsOverrideKey, Dns> {
-  /// The keys written over the DNS of every subscription and file profile.
   const DnsView({super.key})
-    : super(
-        spec: const _DnsOverrideSpec(
-          PatchOverrideTarget(
-            get: _patchDns,
-            set: _setPatchDns,
-            description: _patchDnsDescription,
-          ),
-          keys: DnsOverrideKey.normalProfileKeys,
-        ),
-      );
+    : super(spec: _globalDns, body: const _GlobalDnsList());
 
   DnsView.profile(int profileId, {super.key})
     : super(
+        header: ProfileScopeHeader(profileId),
         spec: _ProfileDnsOverrideSpec(
           ProfileOverrideTarget(
             profileId,
@@ -163,7 +166,8 @@ class _DnsOverrideSpec extends OverrideSpec<DnsOverrideKey, Dns> {
   final Set<DnsOverrideKey>? keys;
 
   @override
-  String title(AppLocalizations l) => 'DNS';
+  String title(AppLocalizations l) =>
+      keys == null ? l.profileDnsTitle : l.globalDnsTitle;
 
   @override
   List<DnsOverrideKey> get values =>
@@ -176,7 +180,22 @@ class _DnsOverrideSpec extends OverrideSpec<DnsOverrideKey, Dns> {
   Dns get defaults => defaultDns;
 
   @override
-  String sectionOf(DnsOverrideKey key, AppLocalizations l) => key.section(l);
+  String sectionOf(DnsOverrideKey key, AppLocalizations l) {
+    if (keys == null) return key.section(l);
+    return switch (key) {
+      DnsOverrideKey.listen ||
+      DnsOverrideKey.useHosts ||
+      DnsOverrideKey.useSystemHosts ||
+      DnsOverrideKey.ipv6 => l.dnsListening,
+      DnsOverrideKey.respectRules ||
+      DnsOverrideKey.preferH3 ||
+      DnsOverrideKey.cacheAlgorithm => l.dnsResolution,
+      DnsOverrideKey.enhancedMode ||
+      DnsOverrideKey.fakeIpFilter ||
+      DnsOverrideKey.fakeIpFilterMode => l.dnsEnhanced,
+      _ => l.overrideDnsServers,
+    };
+  }
 
   @override
   String label(DnsOverrideKey key, AppLocalizations l) => key.label(l);
@@ -457,6 +476,170 @@ class _PolicyItem extends ConsumerWidget {
           model.modelWriter(update)(ref, next);
         }
       },
+    );
+  }
+}
+
+const _servers = [
+  DnsOverrideKey.defaultNameserver,
+  DnsOverrideKey.nameserver,
+  DnsOverrideKey.fallback,
+  DnsOverrideKey.proxyServerNameserver,
+  DnsOverrideKey.directNameserver,
+];
+
+class _GlobalDnsList extends ConsumerStatefulWidget {
+  const _GlobalDnsList();
+
+  @override
+  ConsumerState<_GlobalDnsList> createState() => _GlobalDnsListState();
+}
+
+class _GlobalDnsListState extends ConsumerState<_GlobalDnsList> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.appLocalizations;
+    final custom = ref.watch(
+      currentProfileProvider.select((p) => p?.type == ProfileType.custom),
+    );
+    final selection = _globalDns.target.select((state) => state.keys);
+    final picked = ref.watch(selection);
+    final advanced = _globalDns.values.where((key) => !_servers.contains(key));
+    ref.listen(selection, (previous, next) {
+      if (previous != null &&
+          next.difference(previous).any(advanced.contains)) {
+        setState(() => _expanded = true);
+      }
+    });
+    final count = advanced.where(picked.contains).length;
+    return IrisConfigCanvas(
+      children: [
+        Row(
+          children: [
+            const GlyphIcon(AppGlyphs.dns),
+            Expanded(child: ListFooter(text: l.dnsOverrideDesc)),
+            Text(
+              l.settingsCount(
+                picked.intersection(DnsOverrideKey.normalProfileKeys).length,
+              ),
+            ),
+          ],
+        ),
+        if (custom) ListFooter(text: l.customDnsNotice),
+        generateSection(
+          title: l.overrideDnsServers,
+          items: [
+            for (final key in _servers)
+              _ServerRow(server: key, selected: picked.contains(key)),
+          ],
+        ),
+        _DnsNotes(keys: _servers.where(picked.contains)),
+        generateSection(
+          items: [
+            Semantics(
+              expanded: _expanded,
+              child: ListItem(
+                title: Text(l.advancedDns),
+                subtitle: Text('${l.overrideEntries} · $count'),
+                trailing: GlyphIcon(
+                  _expanded ? AppGlyphs.chevronDown : AppGlyphs.chevronForward,
+                ),
+                onTap: () => setState(() => _expanded = !_expanded),
+              ),
+            ),
+          ],
+        ),
+        if (_expanded)
+          for (final (title, keys) in _globalDns.sectionsOf(l, advanced)) ...[
+            generateSection(
+              title: title,
+              items: [
+                for (final key in keys)
+                  if (picked.contains(key))
+                    OverrideEntry(
+                      key: ValueKey(key),
+                      spec: _globalDns,
+                      overrideKey: key,
+                    )
+                  else
+                    FormRow(
+                      leading: EntryButton.add(
+                        onPressed: () => addOverrideKey(ref, _globalDns, key),
+                      ),
+                      title: key.label(l),
+                      onPressed: () => addOverrideKey(ref, _globalDns, key),
+                    ),
+              ],
+            ),
+            _DnsNotes(keys: keys.where(picked.contains)),
+          ],
+      ],
+    );
+  }
+}
+
+class _DnsNotes extends ConsumerWidget {
+  const _DnsNotes({required this.keys});
+
+  final Iterable<DnsOverrideKey> keys;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.appLocalizations;
+    final text = [
+      ?_globalDns.footerOf(keys, l),
+      ..._globalDns.notesOf(ref, keys, l),
+    ].join('\n');
+    return text.isEmpty ? const SizedBox.shrink() : ListFooter(text: text);
+  }
+}
+
+class _ServerRow extends ConsumerWidget {
+  const _ServerRow({required this.server, required this.selected});
+
+  final DnsOverrideKey server;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final field = _globalDns.fieldOf(server) as ListOverrideField<Dns>;
+    final target = _globalDns.target;
+    return ConfigListEditItem(
+      title: server.label,
+      subtitle: selected ? null : (l) => l.notOverridden,
+      description: field.description,
+      itemMaxLength: field.itemMaxLength,
+      itemValidator: field.itemValidator,
+      selector: target.select(
+        (state) => field.select(
+          state.keys.contains(server) ? state.model : _globalDns.defaults,
+        ),
+      ),
+      onChanged: (ref, value) => target.update(
+        ref,
+        (state) => (
+          model: field.update(state.model, value),
+          keys: {...state.keys, server},
+        ),
+      ),
+      leading: Semantics(
+        label: server.label(context.appLocalizations),
+        child: Switch(
+          value: selected,
+          onChanged: (enabled) {
+            if (enabled) {
+              addOverrideKey(ref, _globalDns, server);
+            } else {
+              target.update(
+                ref,
+                (state) => _globalDns.withoutKeys(state, {server}),
+              );
+            }
+          },
+        ),
+      ),
     );
   }
 }

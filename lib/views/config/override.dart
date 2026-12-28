@@ -436,6 +436,20 @@ mixin OverrideQuickEdit<K extends OverrideKey, M> on OverrideSpec<K, M> {
   EditorSchema get schema;
 }
 
+void addOverrideKey<K extends OverrideKey, M>(
+  WidgetRef ref,
+  OverrideSpec<K, M> spec,
+  K key,
+) {
+  spec.target.update(
+    ref,
+    (state) => (
+      model: spec.fieldOf(key).reset(state.model, spec.defaults),
+      keys: {...state.keys, key},
+    ),
+  );
+}
+
 void showOverrideAddSheet<K extends OverrideKey, M>(
   BuildContext context,
   WidgetRef ref,
@@ -467,20 +481,17 @@ void showOverrideAddSheet<K extends OverrideKey, M>(
         if (!context.mounted) {
           return;
         }
-        spec.target.update(
-          ref,
-          (state) => (
-            model: spec.fieldOf(key).reset(state.model, spec.defaults),
-            keys: {...state.keys, key},
-          ),
-        );
+        addOverrideKey(ref, spec, key);
       },
     ),
   );
 }
 
 class OverrideView<K extends OverrideKey, M> extends ConsumerWidget {
-  const OverrideView({super.key, required this.spec});
+  const OverrideView({super.key, required this.spec, this.header, this.body});
+
+  final Widget? header;
+  final Widget? body;
 
   final OverrideSpec<K, M> spec;
 
@@ -557,8 +568,9 @@ class OverrideView<K extends OverrideKey, M> extends ConsumerWidget {
     final addEntry = target.addEntry(appLocalizations);
     return Scaffold(
       title: spec.title(appLocalizations),
+      header: header,
       iconActions: [
-        if (!isEmpty)
+        if (!isEmpty || body != null)
           IconButtonData(
             glyph: AppGlyphs.addCircle,
             onPressed: canAdd ? () => _handleAdd(context, ref) : null,
@@ -571,23 +583,27 @@ class OverrideView<K extends OverrideKey, M> extends ConsumerWidget {
             tooltip: appLocalizations.quickEdit,
           ),
       ],
-      body: IrisDotCanvas(
-        child: NullStatusSwitcher(
-          isEmpty: isEmpty,
-          nullStatus: NullStatus(
-            label: appLocalizations.nullTip(target.entries(appLocalizations)),
-            description: target.description(appLocalizations),
-            illustration: spec.illustration,
-            action: TonalButton(
-              size: TonalButtonSize.bar,
-              glyph: AppGlyphs.addCircle,
-              label: addEntry,
-              onPressed: () => _handleAdd(context, ref),
+      body:
+          body ??
+          IrisDotCanvas(
+            child: NullStatusSwitcher(
+              isEmpty: isEmpty,
+              nullStatus: NullStatus(
+                label: appLocalizations.nullTip(
+                  target.entries(appLocalizations),
+                ),
+                description: target.description(appLocalizations),
+                illustration: spec.illustration,
+                action: TonalButton(
+                  size: TonalButtonSize.bar,
+                  glyph: AppGlyphs.addCircle,
+                  label: addEntry,
+                  onPressed: () => _handleAdd(context, ref),
+                ),
+              ),
+              child: _OverrideList(spec: spec),
             ),
           ),
-          child: _OverrideList(spec: spec),
-        ),
-      ),
     );
   }
 }

@@ -187,10 +187,10 @@ void main() {
     expect(find.text(l.outboundMode), findsOneWidget);
     await tester.tap(find.text(l.taskCore));
     await tester.pumpAndSettle();
-    expect(find.text('DNS'), findsOneWidget);
+    expect(find.text(l.globalDnsTitle), findsOneWidget);
     expect(find.text(l.general), findsOneWidget);
 
-    await tester.tap(find.text('DNS'));
+    await tester.tap(find.text(l.globalDnsTitle));
     await tester.pumpAndSettle();
     expect(find.byType(DnsView), findsOneWidget);
     expect(find.byType(IrisDotCanvas), findsWidgets);
@@ -211,6 +211,9 @@ void main() {
     await tester.tap(find.text(l.general));
     await tester.pumpAndSettle();
     expect(find.byType(GeneralView), findsOneWidget);
+    expect(find.byType(NetworkListView), findsOneWidget);
+    expect(find.text(l.networkAndCore), findsOneWidget);
+    expect(find.text(l.coreAndGeneral), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(GeneralView),
@@ -302,8 +305,14 @@ void main() {
       expect(find.text(label), findsWidgets, reason: label);
     }
 
+    if (system.isAndroid) {
+      expect(find.text(l.formerAccessControl), findsOneWidget);
+    }
     await tester.tap(find.text(l.network));
     await tester.pumpAndSettle();
+    expect(find.text(l.vpnAndTun), findsOneWidget);
+    expect(find.text(l.runtimeAndMesh), findsOneWidget);
+    expect(find.text(l.portsAndConnections), findsNothing);
     expect(find.byType(NetworkListView), findsOneWidget);
     expect(
       find.descendant(
@@ -312,9 +321,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-
+    expect(find.text(l.autoRun), findsOneWidget);
     await tester.tap(find.text(l.onDemand));
     await tester.pumpAndSettle();
     expect(find.byType(OnDemandView), findsOneWidget);

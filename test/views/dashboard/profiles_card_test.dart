@@ -675,10 +675,10 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(
-      find.ancestor(of: find.text('Rule'), matching: find.byType(Card)),
-    );
+    final rules = find.text(currentAppLocalizations.profileRulesTitle);
+    await tester.tap(find.ancestor(of: rules, matching: find.byType(Card)));
     await tester.pumpAndSettle();
+    expect(rules, findsOneWidget);
 
     expect(
       ModalRoute.of(tester.element(find.byType(CustomRulesView))),

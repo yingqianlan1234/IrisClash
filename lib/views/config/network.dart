@@ -605,12 +605,15 @@ class SystemProxySection extends ConsumerWidget {
 }
 
 class NetworkListView extends StatelessWidget {
-  const NetworkListView({super.key});
+  const NetworkListView({super.key, this.sections = const []});
+
+  final List<Widget> sections;
 
   @override
   Widget build(BuildContext context) {
     return IrisConfigCanvas(
       children: [
+        ListHeader(title: context.appLocalizations.vpnAndTun),
         if (system.isAndroid) const VpnSections(),
         if (system.isDesktop) ...[
           const SystemProxySection(),
@@ -621,6 +624,7 @@ class NetworkListView extends StatelessWidget {
           isLinux: system.isLinux,
           isWindows: system.isWindows,
         ),
+        ...sections,
       ],
     );
   }

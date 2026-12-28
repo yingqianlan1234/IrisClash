@@ -339,12 +339,12 @@ void main() {
       await teardownView(tester);
     });
 
-    testWidgets('the bar at the foot says access control is off and turns '
-        'it on', (tester) async {
+    testWidgets('per-app proxy starts off and turns on', (tester) async {
       seedAccessControl(const AccessControlProps());
       await pumpAccessView(tester);
       final l10n = currentAppLocalizations;
-
+      expect(find.text(l10n.appAccessControl), findsOneWidget);
+      expect(find.text(l10n.formerAccessControl), findsOneWidget);
       expect(find.text(l10n.accessControlDisabledDesc), findsOneWidget);
       await tester.tap(find.widgetWithText(TonalButton, l10n.turnOn));
       await tester.pump();

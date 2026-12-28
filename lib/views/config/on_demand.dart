@@ -11,6 +11,17 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+class OnDemandEntry extends StatelessWidget {
+  const OnDemandEntry({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListItem.open(
+    leading: const GlyphIcon(AppGlyphs.wifi),
+    title: Text(context.appLocalizations.onDemand),
+    widget: const OnDemandView(),
+  );
+}
+
 class OnDemandView extends ConsumerStatefulWidget {
   const OnDemandView({super.key, this.isAndroid, this.isMacOS, this.isWindows});
 

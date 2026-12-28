@@ -373,7 +373,7 @@ void main() {
       final l = currentAppLocalizations;
       for (final (task, glyph, title) in [
         (l.taskPrivacy, AppGlyphs.backupRestore, 'Backup and restore'),
-        (l.taskCore, AppGlyphs.dns, 'DNS'),
+        (l.taskCore, AppGlyphs.dns, l.globalDnsTitle),
       ]) {
         await openTask(tester, task);
         final icon = find.byGlyph(glyph);
@@ -386,7 +386,7 @@ void main() {
         if (glyph != AppGlyphs.dns) await closeTask(tester);
       }
       final icon = find.byGlyph(AppGlyphs.dns);
-      final titleX = tester.getTopLeft(find.text('DNS')).dx;
+      final titleX = tester.getTopLeft(find.text(l.globalDnsTitle)).dx;
       final item = find.ancestor(
         of: icon,
         matching: find.byType(DecorationListItem),

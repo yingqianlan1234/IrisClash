@@ -5,9 +5,11 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/providers.dart';
-import 'package:fl_clash/views/config/iris_config_canvas.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/config/network.dart';
+import 'package:fl_clash/views/config/on_demand.dart';
 import 'package:fl_clash/views/config/override.dart';
+import 'package:fl_clash/views/config/tailscale.dart';
 import 'package:fl_clash/views/config/user_agents.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
@@ -341,13 +343,61 @@ List<Widget> trayItems() => [
   ),
 ];
 
-class GeneralView extends ConsumerWidget {
-  const GeneralView({super.key});
+class GeneralView extends StatefulWidget {
+  const GeneralView({super.key, this.expandCore = true});
 
-  List<Widget> _inboundItems({
-    required bool authentication,
-    required bool externalController,
-  }) {
+  final bool expandCore;
+
+  @override
+  State<GeneralView> createState() => _GeneralViewState();
+}
+
+class _GeneralViewState extends State<GeneralView> {
+  late bool _expanded = widget.expandCore;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.appLocalizations;
+    return BaseScaffold(
+      title: l.networkAndCore,
+      body: NetworkListView(
+        sections: [
+          generateSection(
+            title: l.runtimeAndMesh,
+            items: [
+              autoRunSwitch(),
+              const OnDemandEntry(),
+              const TailscaleEntry(),
+            ],
+            footer: l.autoRunDesc,
+          ),
+          generateSection(
+            items: [
+              Semantics(
+                expanded: _expanded,
+                child: ListItem(
+                  title: Text(l.coreAndGeneral),
+                  trailing: GlyphIcon(
+                    _expanded
+                        ? AppGlyphs.chevronDown
+                        : AppGlyphs.chevronForward,
+                  ),
+                  onTap: () => setState(() => _expanded = !_expanded),
+                ),
+              ),
+            ],
+          ),
+          if (_expanded) const _GeneralSections(),
+        ],
+      ),
+    );
+  }
+}
+
+class _GeneralSections extends ConsumerWidget {
+  const _GeneralSections();
+
+  List<Widget> _inboundItems({required bool externalController}) {
     return [
       const PortItem(),
       lanSwitch(),
@@ -361,17 +411,12 @@ class GeneralView extends ConsumerWidget {
               state.copyWith(externalControllerCors: value),
         ),
       ],
-      const AuthenticationItem(),
-      if (authentication) ...const [
-        AuthenticationAccountItem(),
-        AuthenticationPasswordItem(),
-      ],
+      const DelayTestTimeoutItem(),
     ];
   }
 
   List<Widget> _connectionItems() {
     return [
-      const DelayTestTimeoutItem(),
       _appSettingToggle(
         title: (l) => l.trafficUsage,
         select: (state) => state.trafficStatistics,
@@ -434,50 +479,48 @@ class GeneralView extends ConsumerWidget {
         (state) => state.interfaceNameMode == InterfaceNameMode.custom,
       ),
     );
-    return BaseScaffold(
-      title: appLocalizations.general,
-      body: IrisConfigCanvas(
-        children: [
-          generateSection(
-            title: appLocalizations.requests,
-            items: _requestItems(),
-            footer: appLocalizations.checkCertificateDesc,
-          ),
-          generateSection(
-            title: appLocalizations.inbound,
-            items: _inboundItems(
-              authentication: authentication,
-              externalController: externalController,
-            ),
-            footer: [
-              appLocalizations.externalControllerDesc,
-              if (externalController)
-                appLocalizations.externalControllerCorsDesc,
-            ].join('\n'),
-          ),
-          if (system.isDesktop)
-            generateSection(
-              title: appLocalizations.outbound,
-              items: [
-                const InterfaceNameModeItem(),
-                if (isCustomInterfaceName) const InterfaceNameItem(),
-                ...outboundItems(
-                  isDesktop: system.isDesktop,
-                  isLinux: system.isLinux,
-                ),
-              ],
-            ),
-          generateSection(
-            title: appLocalizations.connection,
-            items: _connectionItems(),
-          ),
-          OverrideSection(
-            title: appLocalizations.core,
-            spec: _generalOverrideSpec,
-            items: _coreItems(),
-          ),
-        ],
-      ),
+    return Column(
+      children: [
+        generateSection(
+          title: appLocalizations.portsAndConnections,
+          items: _inboundItems(externalController: externalController),
+          footer: [
+            appLocalizations.externalControllerDesc,
+            if (externalController) appLocalizations.externalControllerCorsDesc,
+          ].join('\n'),
+        ),
+        generateSection(
+          title: appLocalizations.behaviorAndPrivacy,
+          items: [
+            ..._requestItems(),
+            if (system.isDesktop) ...[
+              const InterfaceNameModeItem(),
+              if (isCustomInterfaceName) const InterfaceNameItem(),
+              ...outboundItems(
+                isDesktop: system.isDesktop,
+                isLinux: system.isLinux,
+              ),
+            ],
+            ..._connectionItems(),
+          ],
+          footer: appLocalizations.checkCertificateDesc,
+        ),
+        OverrideSection(
+          title: appLocalizations.core,
+          spec: _generalOverrideSpec,
+        ),
+        generateSection(
+          title: appLocalizations.hostsAndAuth,
+          items: [
+            ..._coreItems(),
+            const AuthenticationItem(),
+            if (authentication) ...const [
+              AuthenticationAccountItem(),
+              AuthenticationPasswordItem(),
+            ],
+          ],
+        ),
+      ],
     );
   }
 }

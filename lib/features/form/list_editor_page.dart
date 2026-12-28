@@ -17,6 +17,7 @@ typedef ListEditorItemBuilder<T> =
 
 class ListEditorPage<T, K> extends ConsumerStatefulWidget {
   final String title;
+  final Widget? header;
   final List<T>? Function(WidgetRef ref) itemsOf;
   final ListEditorItemBuilder<T> itemBuilder;
   final void Function(int oldIndex, int newIndex) onReorder;
@@ -41,6 +42,7 @@ class ListEditorPage<T, K> extends ConsumerStatefulWidget {
   const ListEditorPage({
     super.key,
     required this.title,
+    this.header,
     required this.itemsOf,
     required this.itemBuilder,
     required this.onReorder,
@@ -226,6 +228,7 @@ class _ListEditorPageState<T, K> extends ConsumerState<ListEditorPage<T, K>> {
           !isSelecting &&
           (loadedItems?.length ?? 0) > 1,
       title: widget.title,
+      header: widget.header,
       searchState: widget.searchFieldsOf != null
           ? AppBarSearchState(onSearch: _handleSearch)
           : null,

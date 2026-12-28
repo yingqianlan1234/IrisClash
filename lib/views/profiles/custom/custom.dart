@@ -10,7 +10,6 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/config/dns.dart';
-import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/config/ntp.dart';
 import 'package:fl_clash/views/config/sniffer.dart';
 import 'package:fl_clash/views/config/tun.dart';
@@ -37,11 +36,13 @@ Widget _sectionRow(
   Glyph glyph,
   String title,
   Widget state,
-  Widget view,
-) {
+  Widget view, {
+  String? subtitle,
+}) {
   return ListItem(
     leading: GlyphIcon(glyph),
     title: Text(title),
+    subtitle: subtitle == null ? null : Text(subtitle),
     trailing: Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 4,
@@ -355,32 +356,79 @@ class _CustomProfileViewState extends ConsumerState<CustomProfileView> {
   }
 }
 
-class _Overview extends ConsumerWidget {
+class _Overview extends ConsumerStatefulWidget {
   const _Overview({required this.showsTun});
 
   final bool showsTun;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Overview> createState() => _OverviewState();
+}
+
+class _OverviewState extends ConsumerState<_Overview> {
+  bool _expanded = false;
+
+  Widget _moreRow(int moreInEffect, bool invalid) {
+    final appLocalizations = context.appLocalizations;
+    return ListItem(
+      leading: const GlyphIcon(AppGlyphs.sliders),
+      title: Semantics(expanded: _expanded, child: Text(appLocalizations.more)),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          Flexible(
+            child: _StatusText(
+              moreInEffect > 0
+                  ? appLocalizations.sectionsInEffect(moreInEffect)
+                  : appLocalizations.defaultText,
+              active: moreInEffect > 0,
+              invalid: invalid,
+            ),
+          ),
+          GlyphIcon(
+            _expanded ? AppGlyphs.chevronDown : AppGlyphs.chevronForward,
+          ),
+        ],
+      ),
+      onTap: () => setState(() => _expanded = !_expanded),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final showsTun = widget.showsTun;
     final appLocalizations = context.appLocalizations;
     final profileId = ProfileIdProvider.of(context)!.profileId;
     final sections = [
-      (AppGlyphs.rules, appLocalizations.rule, CustomRulesView(profileId)),
+      (
+        AppGlyphs.rules,
+        appLocalizations.profileRulesTitle,
+        CustomRulesView(profileId),
+      ),
       (
         AppGlyphs.resources,
         appLocalizations.providers,
         CustomProvidersView(profileId),
       ),
-      (AppGlyphs.dns, 'DNS', DnsView.profile(profileId)),
       (
-        AppGlyphs.sliders,
-        appLocalizations.more,
-        _MoreSectionsView(profileId, showsTun: showsTun),
+        AppGlyphs.dns,
+        appLocalizations.profileDnsTitle,
+        DnsView.profile(profileId),
       ),
     ];
     Widget row(int index, Widget state) {
       final (glyph, title, view) = sections[index];
-      return _sectionRow(context, glyph, title, state, view);
+      return _sectionRow(
+        context,
+        glyph,
+        title,
+        state,
+        view,
+        subtitle: view is DnsView || view is CustomRulesView
+            ? appLocalizations.profileScope
+            : null,
+      );
     }
 
     ref.listen(customProfileDataProvider(profileId), (_, _) {});
@@ -451,18 +499,10 @@ class _Overview extends ConsumerWidget {
                 invalid: issueCounts.dns > 0,
               ),
             ),
-            row(
-              3,
-              _StatusText(
-                moreInEffect > 0
-                    ? appLocalizations.sectionsInEffect(moreInEffect)
-                    : appLocalizations.defaultText,
-                active: moreInEffect > 0,
-                invalid: issueCounts.dialers + issueCounts.ntp > 0,
-              ),
-            ),
+            _moreRow(moreInEffect, issueCounts.dialers + issueCounts.ntp > 0),
           ],
         ),
+        if (_expanded) _MoreSectionsView(profileId, showsTun: showsTun),
       ],
     );
   }
@@ -510,64 +550,57 @@ class _MoreSectionsView extends ConsumerWidget {
         ),
       ),
     );
-    return Scaffold(
-      title: appLocalizations.more,
-      body: IrisConfigCanvas(
-        children: [
-          generateSection(
-            items: [
-              _sectionRow(
-                context,
-                AppGlyphs.link,
-                appLocalizations.dialerProxy,
-                Text(
-                  dialerCount > 0
-                      ? appLocalizations.proxiesCount(
-                          dialerCount,
-                          dialerCount.compact,
-                        )
-                      : appLocalizations.none,
-                  style: hasDialerIssues
-                      ? TextStyle(color: context.colorScheme.error)
-                      : null,
-                ),
-                CustomProxyDialersView(profileId),
-              ),
-              _sectionRow(
-                context,
-                AppGlyphs.clock,
-                'NTP',
-                Text(
-                  _enabledText(appLocalizations, status.ntp),
-                  style: hasNtpIssues
-                      ? TextStyle(color: context.colorScheme.error)
-                      : null,
-                ),
-                NtpView(profileId),
-              ),
-              _sectionRow(
-                context,
-                AppGlyphs.eye,
-                appLocalizations.sniffer,
-                Text(_enabledText(appLocalizations, status.sniffer)),
-                SnifferView(profileId),
-              ),
-              if (showsTun)
-                _sectionRow(
-                  context,
-                  AppGlyphs.vpn,
-                  appLocalizations.tun,
-                  Text(
-                    status.tunSettings > 0
-                        ? appLocalizations.settingsCount(status.tunSettings)
-                        : appLocalizations.defaultText,
-                  ),
-                  TunView(profileId),
-                ),
-            ],
+    return generateSection(
+      items: [
+        _sectionRow(
+          context,
+          AppGlyphs.link,
+          appLocalizations.dialerProxy,
+          Text(
+            dialerCount > 0
+                ? appLocalizations.proxiesCount(
+                    dialerCount,
+                    dialerCount.compact,
+                  )
+                : appLocalizations.none,
+            style: hasDialerIssues
+                ? TextStyle(color: context.colorScheme.error)
+                : null,
           ),
-        ],
-      ),
+          CustomProxyDialersView(profileId),
+        ),
+        _sectionRow(
+          context,
+          AppGlyphs.clock,
+          'NTP',
+          Text(
+            _enabledText(appLocalizations, status.ntp),
+            style: hasNtpIssues
+                ? TextStyle(color: context.colorScheme.error)
+                : null,
+          ),
+          NtpView(profileId),
+        ),
+        _sectionRow(
+          context,
+          AppGlyphs.eye,
+          appLocalizations.sniffer,
+          Text(_enabledText(appLocalizations, status.sniffer)),
+          SnifferView(profileId),
+        ),
+        if (showsTun)
+          _sectionRow(
+            context,
+            AppGlyphs.vpn,
+            appLocalizations.tun,
+            Text(
+              status.tunSettings > 0
+                  ? appLocalizations.settingsCount(status.tunSettings)
+                  : appLocalizations.defaultText,
+            ),
+            TunView(profileId),
+          ),
+      ],
     );
   }
 }

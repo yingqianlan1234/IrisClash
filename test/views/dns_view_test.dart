@@ -6,21 +6,17 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/pages/editor.dart';
-import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/mitm.dart';
-import 'package:fl_clash/state.dart';
-import 'package:fl_clash/views/config/dns.dart';
 import 'package:fl_clash/views/config/override.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../helpers/test_app.dart';
-import '../helpers/test_profiles.dart';
 import 'package:prism_ui/prism_ui.dart';
+
+import 'dns_fixture.dart';
 
 const _profileId = 1;
 
@@ -34,41 +30,7 @@ void main() {
     bool profile = false,
     Future<MitmTakeover> Function()? takeover,
   }) async {
-    tester.view.physicalSize = const Size(1200, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    container = ProviderContainer(
-      overrides: [
-        if (takeover != null)
-          mitmTakeoverProvider.overrideWith((_) => takeover()),
-        profilesProvider.overrideWith(
-          () => TestProfiles([
-            const Profile(
-              id: _profileId,
-              type: ProfileType.custom,
-              autoUpdateDuration: Duration.zero,
-            ),
-          ]),
-        ),
-      ],
-    );
-    addTearDown(container.dispose);
-    globalState.container = container;
-    container
-        .read(viewSizeProvider.notifier)
-        .update((_) => const Size(1200, 1000));
-
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: TestApp(
-          child: profile ? DnsView.profile(_profileId) : const DnsView(),
-        ),
-      ),
-    );
-    await tester.pump();
+    container = await pumpDns(tester, profile: profile, takeover: takeover);
   }
 
   PatchClashConfig config() => container.read(patchClashConfigProvider);
@@ -102,7 +64,9 @@ void main() {
   Future<void> openAddSheet(WidgetTester tester, {bool profile = false}) async {
     final l = currentAppLocalizations;
     await tester.tap(
-      find.text(profile ? l.addSettingEntry : l.addOverrideEntry),
+      profile
+          ? find.text(l.addSettingEntry)
+          : find.byTooltip(l.addOverrideEntry),
     );
     await tester.pumpAndSettle();
   }
@@ -133,7 +97,10 @@ void main() {
     var builds = 0;
     final previous = debugOnRebuildDirtyWidget;
     debugOnRebuildDirtyWidget = (element, _) {
-      if (element.widget is OverrideEntry) builds++;
+      if (element.widget is OverrideEntry ||
+          element.widget is ConfigListEditItem) {
+        builds++;
+      }
     };
     addTearDown(() => debugOnRebuildDirtyWidget = previous);
     const MitmTakeover empty = (keys: {}, hosts: {}, nameserverPolicy: {});
@@ -166,7 +133,8 @@ void main() {
 
     setKeys({DnsOverrideKey.respectRules});
     await tester.pumpAndSettle();
-    expect(find.text('Default Nameserver'), findsNothing);
+    expect(find.text('Default Nameserver'), findsOneWidget);
+    expect(find.text(l.notOverridden), findsNWidgets(5));
     expect(builds, greaterThan(0));
   });
 
@@ -174,7 +142,8 @@ void main() {
     tester,
   ) async {
     await pumpView(tester);
-    expect(find.text(emptyLabel()), findsOneWidget);
+    expect(find.text(emptyLabel()), findsNothing);
+    expect(find.text(currentAppLocalizations.notOverridden), findsNWidgets(5));
 
     await openAddSheet(tester);
     expect(inSheet(currentAppLocalizations.addOverrideEntry), findsOneWidget);
@@ -219,7 +188,10 @@ void main() {
     await pumpView(tester);
 
     expect(find.text(l.dnsOverrideDesc), findsOneWidget);
-    expect(find.byTooltip(l.addOverrideEntry), findsNothing);
+    expect(find.text(l.globalDnsTitle), findsOneWidget);
+    expect(find.byTooltip(l.addOverrideEntry), findsOneWidget);
+    expect(find.text(l.advancedDns), findsOneWidget);
+    expect(find.text(l.dnsListening), findsNothing);
 
     setKeys({DnsOverrideKey.ipv6});
     await tester.pumpAndSettle();
@@ -242,7 +214,7 @@ void main() {
     expect(find.text(currentAppLocalizations.respectRules), findsOneWidget);
     expect(find.text(currentAppLocalizations.fakeipTtl), findsNothing);
     await tester.scrollUntilVisible(
-      find.text('Direct Nameserver'),
+      inSheet('Direct Nameserver'),
       200,
       scrollable: find
           .descendant(
@@ -295,8 +267,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(config().dnsOverrideKeys, isEmpty);
     expect(config().dns.ipv6, defaultDns.ipv6);
-    expect(find.text('IPv6'), findsNothing);
-    expect(find.text(emptyLabel()), findsOneWidget);
+    expect(find.text('IPv6'), findsOneWidget);
+    expect(find.byTooltip(currentAppLocalizations.remove), findsNothing);
+    expect(find.byType(Switch), findsNWidgets(5));
+    expect(find.text(emptyLabel()), findsNothing);
+    expect(find.text(currentAppLocalizations.notOverridden), findsNWidgets(5));
   });
 
   testWidgets('a list entry without a description summarises its items', (
@@ -399,13 +374,18 @@ void main() {
   group('a custom profile', () {
     testWidgets('keeps its keys apart from the app-wide ones', (tester) async {
       await pumpView(tester, profile: true);
-
+      container.read(currentProfileIdProvider.notifier).value = 2;
+      await tester.pump();
       await openAddSheet(tester, profile: true);
       await tester.tap(find.text(currentAppLocalizations.respectRules));
       await tester.pumpAndSettle();
 
       expect(overrides().dnsOverrideKeys, {DnsOverrideKey.respectRules});
       expect(overrides().dns.respectRules, defaultDns.respectRules);
+      expect(
+        container.read(profilesProvider).getProfile(2)!.overrides,
+        const ProfileOverrides(),
+      );
       expect(config().dnsOverrideKeys, isEmpty);
     });
 
@@ -416,6 +396,8 @@ void main() {
       await pumpView(tester, profile: true);
 
       expect(find.text(l.nullTip(l.settingEntries)), findsOneWidget);
+      expect(find.text(l.profileDnsTitle), findsOneWidget);
+      expect(find.text('Local · ${l.profileScope}'), findsOneWidget);
       expect(find.text(l.profileSettingsDesc), findsOneWidget);
       expect(find.text(l.dnsOverrideDesc), findsNothing);
 
@@ -541,7 +523,7 @@ void main() {
       final context = tester.element(find.byType(EditorPage));
       final popped = await editor.onPop!(
         context,
-        'DNS',
+        currentAppLocalizations.profileDnsTitle,
         const EditorContent.text('listen: :53'),
       );
       expect(popped, isTrue);
@@ -558,7 +540,7 @@ void main() {
 
       final popped = editor.onPop!(
         context,
-        'DNS',
+        currentAppLocalizations.profileDnsTitle,
         const EditorContent.text('bogus: 1'),
       );
       await tester.pump();

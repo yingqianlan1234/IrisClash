@@ -351,14 +351,7 @@ List<_Task> _tasks(BuildContext context, WidgetRef ref) {
         (l.network, _NetworkItem(overrides: config.tun)),
         if (system.isAndroid) (l.accessControl, const _AccessItem()),
         (l.autoRun, autoRunSwitch()),
-        (
-          l.onDemand,
-          ListItem.open(
-            leading: const GlyphIcon(AppGlyphs.wifi),
-            title: Text(l.onDemand),
-            widget: const OnDemandView(),
-          ),
-        ),
+        (l.onDemand, const OnDemandEntry()),
         (l.tailscale, const TailscaleEntry()),
       ],
     ),
@@ -367,7 +360,7 @@ List<_Task> _tasks(BuildContext context, WidgetRef ref) {
       title: l.taskCore,
       summary: 'DNS ${config.dns} · ${l.general} ${config.general}',
       entries: <_Entry>[
-        ('DNS', _DnsItem(overrides: config.dns)),
+        (l.globalDnsTitle, _DnsItem(overrides: config.dns)),
         (
           l.general,
           config.general == 0
@@ -646,13 +639,22 @@ class _AccessItem extends ConsumerWidget {
     final mode = access.mode == AccessControlMode.acceptSelected
         ? strings.whitelistMode
         : strings.blacklistMode;
+    final status = access.enable
+        ? '$mode · ${access.currentList.length}'
+        : strings.accessControlDisabledDesc;
     return ListItem.open(
       leading: const GlyphIcon(AppGlyphs.appsList),
       title: Text(context.appLocalizations.accessControl),
-      subtitle: Text(
-        access.enable
-            ? '$mode · ${access.currentList.length}'
-            : strings.accessControlDisabledDesc,
+      subtitle: Text(strings.formerAccessControl),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          Flexible(
+            child: Text(status, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          const GlyphIcon(AppGlyphs.chevronForward),
+        ],
       ),
       widget: const AccessView(),
     );
@@ -685,7 +687,7 @@ class _NetworkItem extends StatelessWidget {
       subtitle: overrides == 0
           ? null
           : Text('${context.appLocalizations.overrideEntries} · $overrides'),
-      widget: BaseScaffold(title: title, body: const NetworkListView()),
+      widget: const GeneralView(expandCore: false),
     );
   }
 }
@@ -706,18 +708,26 @@ class _OutboundModeItem extends StatelessWidget {
   }
 }
 
-class _DnsItem extends StatelessWidget {
+class _DnsItem extends ConsumerWidget {
   const _DnsItem({required this.overrides});
   final int overrides;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.appLocalizations;
+    final custom = ref.watch(
+      currentProfileProvider.select((p) => p?.type == ProfileType.custom),
+    );
     return ListItem.open(
       leading: const GlyphIcon(AppGlyphs.dns),
-      title: const Text('DNS'),
-      subtitle: overrides == 0
-          ? null
-          : Text('${context.appLocalizations.overrideEntries} · $overrides'),
+      title: Text(l.globalDnsTitle),
+      subtitle: Text(
+        [
+          '${l.overrideEntries} · $overrides',
+          if (custom) l.customDnsNotice,
+          l.dnsOverrideDesc,
+        ].join('\n'),
+      ),
       widget: const DnsView(),
     );
   }
