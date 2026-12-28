@@ -24,7 +24,6 @@ class _DotBuffer {
   static final _landInk = _land.createShader(_bounds);
   static final _seaInk = _sea.createShader(_bounds);
   static const steps = 16;
-  bool live = false;
   final buckets = List.generate(steps * 2, (_) => Float32List(128));
   final lengths = Uint32List(steps * 2);
 
@@ -128,15 +127,29 @@ class _Bake {
   }
 }
 
-class _GlobeTextureState extends State<GlobeTexture> {
+class _GlobeTextureState extends State<GlobeTexture>
+    with SingleTickerProviderStateMixin {
   late final _dots = _DotBuffer(widget.calibrating);
+  late final _halo = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 150),
+  );
   _Bake? _ready;
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
+    widget.view.addListener(_syncHalo);
     unawaited(_refresh());
+  }
+
+  void _syncHalo() {
+    if (_ready?.key == widget.view.value) {
+      if (_halo.isDismissed) _halo.forward();
+    } else if (!_halo.isDismissed) {
+      _halo.reset();
+    }
   }
 
   Future<void> _refresh() async {
@@ -160,6 +173,7 @@ class _GlobeTextureState extends State<GlobeTexture> {
         }
         _ready?.dispose();
         setState(() => _ready = next);
+        _syncHalo();
       }
     } finally {
       _busy = false;
@@ -169,34 +183,64 @@ class _GlobeTextureState extends State<GlobeTexture> {
   @override
   void didUpdateWidget(GlobeTexture oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.view != widget.view) {
+      oldWidget.view.removeListener(_syncHalo);
+      widget.view.addListener(_syncHalo);
+      _syncHalo();
+    }
     if (oldWidget.texture != widget.texture) unawaited(_refresh());
   }
 
   @override
   void dispose() {
+    widget.view.removeListener(_syncHalo);
+    _halo.dispose();
     _ready?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: _Dots(widget.texture, widget.view, widget.opacity, _ready, _dots),
+    painter: _Dots(
+      widget.texture,
+      widget.view,
+      widget.opacity,
+      _ready,
+      _dots,
+      _halo,
+    ),
   );
 }
 
 class _Dots extends CustomPainter {
-  _Dots(this.texture, this.view, this.opacity, this.ready, this.dots)
-    : super(repaint: view);
+  _Dots(this.texture, this.view, this.opacity, this.ready, this.dots, this.halo)
+    : super(repaint: Listenable.merge([view, halo]));
   final GlobeKey texture;
   final ValueNotifier<GlobeKey> view;
   final double opacity;
   final _Bake? ready;
   final _DotBuffer dots;
+  final Animation<double> halo;
 
   @override
   void paint(Canvas canvas, Size size) {
     final frame = ready;
     final camera = view.value;
+    if (frame != null && frame.key == camera) {
+      final paint = Paint()..filterQuality = FilterQuality.low;
+      void layer(ui.Image image, double alpha) {
+        canvas.drawImageRect(
+          image,
+          Offset.zero & Size.square(image.width.toDouble()),
+          Offset.zero & size,
+          paint..color = const Color(0xffffffff).withValues(alpha: alpha),
+        );
+      }
+
+      layer(frame.bloom, opacity * halo.value);
+      layer(frame.sharp, opacity);
+      return;
+    }
     final key = dots.calibrating && camera.density != texture.density
         ? (
             longitude: camera.longitude,
@@ -206,29 +250,8 @@ class _Dots extends CustomPainter {
             ink: camera.ink,
           )
         : camera;
-    if (frame != null) {
-      final paint = Paint()
-        ..color = const Color(0xffffffff).withValues(alpha: opacity)
-        ..filterQuality = FilterQuality.low;
-      void layer(ui.Image image) {
-        canvas.drawImageRect(
-          image,
-          Offset.zero & Size.square(image.width.toDouble()),
-          Offset.zero & size,
-          paint,
-        );
-      }
-
-      layer(frame.bloom);
-      if (key == texture && (!dots.live || frame.key == key)) {
-        dots.live = false;
-        layer(frame.sharp);
-        return;
-      }
-    }
     canvas.save();
     canvas.scale(size.width / 390);
-    dots.live = true;
     dots.draw(canvas, key, opacity);
     canvas.restore();
   }
@@ -238,6 +261,7 @@ class _Dots extends CustomPainter {
       oldDelegate.ready != ready ||
       oldDelegate.view != view ||
       oldDelegate.texture != texture ||
+      oldDelegate.halo != halo ||
       oldDelegate.opacity != opacity;
 }
 
