@@ -559,12 +559,11 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       children: [
         security,
         ...content,
-        IrisPageFooter(
-          leading: appDisplayName,
-          trailing: version == null
-              ? globalState.packageInfo.version
-              : installedVersionLabel(version),
-        ),
+        if (version != null)
+          IrisPageFooter(
+            leading: appDisplayName,
+            trailing: installedVersionLabel(version),
+          ),
       ],
     );
   }
