@@ -6,9 +6,10 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class AccessView extends ConsumerStatefulWidget {
@@ -17,6 +18,14 @@ class AccessView extends ConsumerStatefulWidget {
   @override
   ConsumerState<AccessView> createState() => _AccessViewState();
 }
+
+const _accessStatusAnchors = [
+  'enable',
+  'mode',
+  'permission',
+  'acceptList',
+  'rejectList',
+];
 
 class _AccessViewState extends ConsumerState<AccessView>
     with RouteSettledMixin<AccessView> {
@@ -423,7 +432,19 @@ class _AccessViewState extends ConsumerState<AccessView>
         searchActions: [?selectAllAction],
         searchInBar: true,
         title: context.appLocalizations.appAccessControl,
-        header: ListFooter(text: context.appLocalizations.formerAccessControl),
+        header: locateAny(
+          context,
+          const [
+            'access',
+            'sort',
+            'isFilterSystemApp',
+            'isFilterNonInternetApp',
+            'smart',
+            'import',
+            'export',
+          ],
+          ListFooter(text: context.appLocalizations.formerAccessControl),
+        ),
         confirmationAction: hasChanges
             ? IconButtonData(
                 glyph: AppGlyphs.check,
@@ -435,18 +456,26 @@ class _AccessViewState extends ConsumerState<AccessView>
         menuItems: _buildMenuItems(context, accessControl),
         body: IrisDotCanvas(
           child: needsInstalledAppsPermission
-              ? _buildInstalledAppsPermissionStatus()
+              ? locateAny(
+                  context,
+                  _accessStatusAnchors,
+                  _buildInstalledAppsPermissionStatus(),
+                )
               : FloatingFootBar(
-                  bar: _AccessStatus(
-                    accessControl: accessControl,
-                    installedPackageNames: {
-                      for (final package in packages) package.packageName,
-                    },
-                    onAuthorize: _installedAppsPermissionGranted
-                        ? null
-                        : _handleGrantInstalledAppsPermission,
-                    onEnable: () =>
-                        _update((state) => state.copyWith(enable: true)),
+                  bar: locateAny(
+                    context,
+                    _accessStatusAnchors,
+                    _AccessStatus(
+                      accessControl: accessControl,
+                      installedPackageNames: {
+                        for (final package in packages) package.packageName,
+                      },
+                      onAuthorize: _installedAppsPermissionGranted
+                          ? null
+                          : _handleGrantInstalledAppsPermission,
+                      onEnable: () =>
+                          _update((state) => state.copyWith(enable: true)),
+                    ),
                   ),
                   body: DisabledMask(
                     status: !accessControl.enable,

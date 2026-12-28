@@ -14,6 +14,7 @@ import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/extend/exits.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -139,12 +140,16 @@ class MitmModuleView extends ConsumerWidget {
     final isUpdating = isUpdatingProvider(module.updatingKey);
     return [
       Consumer(
-        builder: (_, ref, _) => ListItem(
-          title: Text(appLocalizations.source),
-          subtitle: Text(url ?? appLocalizations.local),
-          onTap: url == null || ref.watch(isUpdating)
-              ? null
-              : () => editMitmModuleUrl(ref, module),
+        builder: (_, ref, _) => locateSetting(
+          context,
+          'source',
+          ListItem(
+            title: Text(appLocalizations.source),
+            subtitle: Text(url ?? appLocalizations.local),
+            onTap: url == null || ref.watch(isUpdating)
+                ? null
+                : () => editMitmModuleUrl(ref, module),
+          ),
         ),
       ),
       ListItem(
@@ -155,9 +160,13 @@ class MitmModuleView extends ConsumerWidget {
         ),
       ),
       if (url == null)
-        ListItem(
-          title: Text(appLocalizations.edit),
-          onTap: () => openMitmModuleEditor(context, ref, module: module),
+        locateSetting(
+          context,
+          'edit',
+          ListItem(
+            title: Text(appLocalizations.edit),
+            onTap: () => openMitmModuleEditor(context, ref, module: module),
+          ),
         ),
       if (url != null)
         Consumer(
@@ -388,7 +397,11 @@ class MitmModuleView extends ConsumerWidget {
           generateSliverSection(
             title: appLocalizations.arguments,
             items: content.read.arguments,
-            itemBuilder: (argument) => _argumentItem(ref, module, argument),
+            itemBuilder: (argument) => locateSetting(
+              context,
+              'arguments',
+              _argumentItem(ref, module, argument),
+            ),
             footer: _argumentsFooter(content),
           ),
         if (content != null)
@@ -403,13 +416,18 @@ class MitmModuleView extends ConsumerWidget {
             title: appLocalizations.mitmResources,
             items: [...resources, null],
             itemBuilder: (resource) => resource == null
-                ? _fetchResourcesItem(context, ref, module)
+                ? locateSetting(
+                    context,
+                    'fetch',
+                    _fetchResourcesItem(context, ref, module),
+                  )
                 : _resourceItem(context, resource),
           ),
         generateSliverSection(
           title: appLocalizations.mitmNetworkChanges,
           items: networkChanges,
-          itemBuilder: (state) => _networkItem(context, state),
+          itemBuilder: (state) =>
+              locateSetting(context, 'network', _networkItem(context, state)),
           footer: appLocalizations.mitmNetworkRisk,
           last: content == null,
         ),
@@ -436,6 +454,7 @@ class MitmModuleView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
+    final modulesState = ref.watch(mitmModulesProvider);
     final module = _moduleOf(ref, id);
     final details = ref.watch(mitmModuleContentProvider(id));
     final content = details.value;
@@ -443,71 +462,92 @@ class MitmModuleView extends ConsumerWidget {
     final networkChanges =
         ref.watch(mitmModuleNetworkChangesProvider(id)).value ?? const [];
     final resources = status?.resources ?? const <MitmModuleResourceStatus>[];
+    final missing = module == null && !modulesState.isLoading;
     return Scaffold(
       title: module?.name ?? appLocalizations.mitmModule,
-      body: NullStatusSwitcher(
-        isLoading: module == null || details.isLoading && !details.hasValue,
-        child: module == null
-            ? const SizedBox()
-            : ArrivalCacheExtentBuilder(
-                builder: (cacheExtent) => CustomScrollView(
-                  scrollCacheExtent: cacheExtent,
-                  slivers: [
-                    SliverSections(
-                      bottom: 16,
-                      slivers: [
-                        SliverToBoxAdapter(
-                          child: generateSection(
-                            items: [
-                              ListItem.toggle(
-                                title: Text(appLocalizations.enabled),
-                                value: module.enabled,
-                                onChanged: (value) =>
-                                    setMitmModuleEnabled(ref, module, value),
+      body: missing
+          ? Center(child: Text(appLocalizations.searchUnavailable))
+          : NullStatusSwitcher(
+              isLoading:
+                  module == null || details.isLoading && !details.hasValue,
+              child: module == null
+                  ? const SizedBox()
+                  : ArrivalCacheExtentBuilder(
+                      builder: (cacheExtent) => CustomScrollView(
+                        scrollCacheExtent: cacheExtent,
+                        slivers: [
+                          SliverSections(
+                            bottom: 16,
+                            slivers: [
+                              SliverToBoxAdapter(
+                                child: SettingsSeek(
+                                  child: generateSection(
+                                    items: [
+                                      ListItem.toggle(
+                                        title: Text(appLocalizations.enabled),
+                                        value: module.enabled,
+                                        onChanged: (value) =>
+                                            setMitmModuleEnabled(
+                                              ref,
+                                              module,
+                                              value,
+                                            ),
+                                      ),
+                                    ],
+                                    footer: _aboutFooter(
+                                      appLocalizations,
+                                      module,
+                                      content,
+                                      readError: details.hasValue
+                                          ? null
+                                          : details.error,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              SliverToBoxAdapter(
+                                child: generateSection(
+                                  title: appLocalizations.source,
+                                  items: _sourceItems(context, ref, module),
+                                ),
+                              ),
+                              if (!module.isRemote)
+                                SliverToBoxAdapter(
+                                  child: locateSetting(
+                                    context,
+                                    'attachments',
+                                    generateSection(
+                                      title: appLocalizations.mitmAttachments,
+                                      items: _attachmentItems(
+                                        context,
+                                        ref,
+                                        module,
+                                      ),
+                                      footer:
+                                          appLocalizations.mitmAttachmentsDesc,
+                                      last:
+                                          content == null &&
+                                          networkChanges.isEmpty,
+                                    ),
+                                  ),
+                                ),
+                              NextFrame.sliver(
+                                child: _deferredSlivers(
+                                  context,
+                                  ref,
+                                  module: module,
+                                  content: content,
+                                  status: status,
+                                  networkChanges: networkChanges,
+                                  resources: resources,
+                                ),
                               ),
                             ],
-                            footer: _aboutFooter(
-                              appLocalizations,
-                              module,
-                              content,
-                              readError: details.hasValue
-                                  ? null
-                                  : details.error,
-                            ),
                           ),
-                        ),
-                        SliverToBoxAdapter(
-                          child: generateSection(
-                            title: appLocalizations.source,
-                            items: _sourceItems(context, ref, module),
-                          ),
-                        ),
-                        if (!module.isRemote)
-                          SliverToBoxAdapter(
-                            child: generateSection(
-                              title: appLocalizations.mitmAttachments,
-                              items: _attachmentItems(context, ref, module),
-                              footer: appLocalizations.mitmAttachmentsDesc,
-                              last: content == null && networkChanges.isEmpty,
-                            ),
-                          ),
-                        NextFrame.sliver(
-                          child: _deferredSlivers(
-                            context,
-                            ref,
-                            module: module,
-                            content: content,
-                            status: status,
-                            networkChanges: networkChanges,
-                            resources: resources,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ],
-                ),
-              ),
-      ),
+            ),
     );
   }
 
@@ -529,58 +569,74 @@ class MitmModuleView extends ConsumerWidget {
         for (final list in MitmList.values)
           if (list == MitmList.hostname) ...[
             if (content.hostRows case final hosts when hosts.isNotEmpty)
-              _hostsItem(appLocalizations, list.label, hosts),
+              locateSetting(
+                context,
+                list.key,
+                _hostsItem(appLocalizations, list.label, hosts),
+              ),
           ] else if (content.lists[list] case final lines?
               when lines.isNotEmpty)
-            _linesItem(
-              list.label,
-              count: lines.length,
-              invalid: lines.where((line) => line.issue != null).length,
-              linesOf: () => [
-                for (final line in lines)
-                  (text: line.text, issue: line.issue, view: line.view),
-              ],
-              note: list == MitmList.clientSourceAddress
-                  ? appLocalizations.mitmClientSourceTunTip
-                  : null,
-              menuItemsOf: list == MitmList.script && module.enabled
-                  ? (line) => [?mitmRunScriptItem(ref, line.view)]
-                  : null,
+            locateAny(
+              context,
+              [list.key, if (list == MitmList.script) 'run'],
+              _linesItem(
+                list.label,
+                count: lines.length,
+                invalid: lines.where((line) => line.issue != null).length,
+                linesOf: () => [
+                  for (final line in lines)
+                    (text: line.text, issue: line.issue, view: line.view),
+                ],
+                note: list == MitmList.clientSourceAddress
+                    ? appLocalizations.mitmClientSourceTunTip
+                    : null,
+                menuItemsOf: list == MitmList.script && module.enabled
+                    ? (line) => [?mitmRunScriptItem(ref, line.view)]
+                    : null,
+              ),
             ),
         if (content.read.rules.isNotEmpty)
-          _linesItem(
-            appLocalizations.mitmRoutingRules,
-            count: content.read.rules.length,
-            invalid: content.read.rules
-                .where((rule) => refused[rule.line] != null)
-                .length,
-            linesOf: () => [
-              for (final rule in content.read.rules)
-                mitmRuleLine(rule, refused[rule.line]),
-            ],
-            rules: true,
-            ruleSetsOf: () => {
-              for (final set in content.read.ruleSets)
-                set.name: {'url': ?set.url, 'path': ?set.file},
-            },
+          locateSetting(
+            context,
+            'routing',
+            _linesItem(
+              appLocalizations.mitmRoutingRules,
+              count: content.read.rules.length,
+              invalid: content.read.rules
+                  .where((rule) => refused[rule.line] != null)
+                  .length,
+              linesOf: () => [
+                for (final rule in content.read.rules)
+                  mitmRuleLine(rule, refused[rule.line]),
+              ],
+              rules: true,
+              ruleSetsOf: () => {
+                for (final set in content.read.ruleSets)
+                  set.name: {'url': ?set.url, 'path': ?set.file},
+              },
+            ),
           ),
         if (content.read.ignored.isNotEmpty)
-          ListItem.open(
-            title: Text(appLocalizations.mitmIgnoredLines),
-            subtitle: Text(
-              appLocalizations.itemsCount(content.read.ignored.length),
-            ),
-            builder: (_) => MitmModuleLinesView(
-              title: appLocalizations.mitmIgnoredLines,
-              notes: true,
-              lines: [
-                for (final skip in content.read.ignored)
-                  (
-                    text: skip.text,
-                    issue: _skipReason(appLocalizations, skip),
-                    view: null,
-                  ),
-              ],
+          locateSetting(
+            context,
+            'ignored',
+            ListItem.open(
+              title: Text(appLocalizations.mitmIgnoredLines),
+              subtitle: Text(
+                appLocalizations.itemsCount(content.read.ignored.length),
+              ),
+              builder: (_) => MitmModuleLinesView(
+                title: appLocalizations.mitmIgnoredLines,
+                notes: true,
+                lines: [
+                  for (final skip in content.read.ignored)
+                    (
+                      text: skip.text,
+                      issue: _skipReason(appLocalizations, skip),
+                      view: null,
+                    ),
+                ],
+              ),
             ),
           ),
       ],

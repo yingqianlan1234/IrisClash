@@ -11,6 +11,7 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/config/override.dart';
 import 'package:fl_clash/views/config/profile_scope.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/widgets.dart';
@@ -496,7 +497,14 @@ class _GlobalDnsList extends ConsumerStatefulWidget {
 }
 
 class _GlobalDnsListState extends ConsumerState<_GlobalDnsList> {
-  bool _expanded = false;
+  late bool _expanded;
+
+  @override
+  void initState() {
+    super.initState();
+    _expanded =
+        SettingsLocation.read(context)?.expand.contains('advancedDns') ?? false;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -518,37 +526,51 @@ class _GlobalDnsListState extends ConsumerState<_GlobalDnsList> {
     final count = advanced.where(picked.contains).length;
     return IrisConfigCanvas(
       children: [
-        Row(
-          children: [
-            const GlyphIcon(AppGlyphs.dns),
-            Expanded(child: ListFooter(text: l.dnsOverrideDesc)),
-            Text(
-              l.settingsCount(
-                picked.intersection(DnsOverrideKey.normalProfileKeys).length,
+        locateSetting(
+          context,
+          'dnsOverrideKeys',
+          Row(
+            children: [
+              const GlyphIcon(AppGlyphs.dns),
+              Expanded(child: ListFooter(text: l.dnsOverrideDesc)),
+              Text(
+                l.settingsCount(
+                  picked.intersection(DnsOverrideKey.normalProfileKeys).length,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         if (custom) ListFooter(text: l.customDnsNotice),
         generateSection(
           title: l.overrideDnsServers,
           items: [
             for (final key in dnsServerKeys)
-              _ServerRow(server: key, selected: picked.contains(key)),
+              locateSetting(
+                context,
+                key.path,
+                _ServerRow(server: key, selected: picked.contains(key)),
+              ),
           ],
         ),
         _DnsNotes(keys: dnsServerKeys.where(picked.contains)),
         generateSection(
           items: [
-            Semantics(
-              expanded: _expanded,
-              child: ListItem(
-                title: Text(l.advancedDns),
-                subtitle: Text('${l.overrideEntries} · $count'),
-                trailing: GlyphIcon(
-                  _expanded ? AppGlyphs.chevronDown : AppGlyphs.chevronForward,
+            locateSetting(
+              context,
+              'advancedDns',
+              Semantics(
+                expanded: _expanded,
+                child: ListItem(
+                  title: Text(l.advancedDns),
+                  subtitle: Text('${l.overrideEntries} · $count'),
+                  trailing: GlyphIcon(
+                    _expanded
+                        ? AppGlyphs.chevronDown
+                        : AppGlyphs.chevronForward,
+                  ),
+                  onTap: () => setState(() => _expanded = !_expanded),
                 ),
-                onTap: () => setState(() => _expanded = !_expanded),
               ),
             ),
           ],
@@ -566,12 +588,16 @@ class _GlobalDnsListState extends ConsumerState<_GlobalDnsList> {
                       overrideKey: key,
                     )
                   else
-                    FormRow(
-                      leading: EntryButton.add(
+                    locateSetting(
+                      context,
+                      key.path,
+                      FormRow(
+                        leading: EntryButton.add(
+                          onPressed: () => addOverrideKey(ref, _globalDns, key),
+                        ),
+                        title: key.label(l),
                         onPressed: () => addOverrideKey(ref, _globalDns, key),
                       ),
-                      title: key.label(l),
-                      onPressed: () => addOverrideKey(ref, _globalDns, key),
                     ),
               ],
             ),

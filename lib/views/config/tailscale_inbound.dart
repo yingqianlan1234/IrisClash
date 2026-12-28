@@ -9,7 +9,10 @@ class _InboundPortsSection extends StatelessWidget {
     return generateSection(
       title: l.tailnetInboundPorts,
       footer: l.tailnetInboundPortsNote,
-      items: const [_InboundPortsRow(udp: false), _InboundPortsRow(udp: true)],
+      items: [
+        locateSetting(context, 'inbound.tcp', const _InboundPortsRow(udp: false)),
+        locateSetting(context, 'inbound.udp', const _InboundPortsRow(udp: true)),
+      ],
     );
   }
 }

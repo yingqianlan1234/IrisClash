@@ -9,6 +9,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/widgets/tailnet_hero.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -123,50 +124,86 @@ class TailscaleView extends StatelessWidget {
               return generateSection(
                 footer: tun ? null : l.meshTunOffNote,
                 items: [
-                  _tailscaleToggle(
-                    leading: const GlyphIcon(AppGlyphs.devices),
-                    title: (l) => l.enableTailscale,
-                    select: (s) => s.enable,
-                    update: (s, value) => s.copyWith(enable: value),
+                  locateSetting(
+                    context,
+                    'enable',
+                    _tailscaleToggle(
+                      leading: const GlyphIcon(AppGlyphs.devices),
+                      title: (l) => l.enableTailscale,
+                      select: (s) => s.enable,
+                      update: (s, value) => s.copyWith(enable: value),
+                    ),
                   ),
-                  if (ref.watch(tailnetLiveProvider)) const _StatusItem(),
+                  if (ref.watch(tailnetLiveProvider))
+                    locateAny(
+                      context,
+                      const ['devices', 'exitNode', 'reconnect'],
+                      const _StatusItem(),
+                    ),
                 ],
               );
             },
           ),
-          const _TailnetProxy(),
+          locateSetting(context, 'tailscaleDialerProxy', const _TailnetProxy()),
           generateSection(
             title: l.tailnetThisDevice,
             items: [
-              const _ServerOrName(hostname: true),
-              _tailscaleToggle(
-                title: (l) => l.ephemeralDevice,
-                select: (s) => s.ephemeral,
-                update: (s, value) => s.copyWith(ephemeral: value),
+              locateSetting(
+                context,
+                'hostname',
+                const _ServerOrName(hostname: true),
+              ),
+              locateSetting(
+                context,
+                'ephemeral',
+                _tailscaleToggle(
+                  title: (l) => l.ephemeralDevice,
+                  select: (s) => s.ephemeral,
+                  update: (s, value) => s.copyWith(ephemeral: value),
+                ),
               ),
             ],
           ),
           generateSection(
             title: l.tailnetRouting,
             items: [
-              _tailscaleToggle(
-                title: (l) => l.acceptSubnetRoutes,
-                select: (s) => s.acceptRoutes,
-                update: (s, value) => s.copyWith(acceptRoutes: value),
+              locateSetting(
+                context,
+                'acceptRoutes',
+                _tailscaleToggle(
+                  title: (l) => l.acceptSubnetRoutes,
+                  select: (s) => s.acceptRoutes,
+                  update: (s, value) => s.copyWith(acceptRoutes: value),
+                ),
               ),
-              _tailscaleToggle(
-                title: (l) => l.exitNodeLanAccess,
-                select: (s) => s.exitNodeAllowLanAccess,
-                update: (s, value) => s.copyWith(exitNodeAllowLanAccess: value),
+              locateSetting(
+                context,
+                'exitNodeAllowLanAccess',
+                _tailscaleToggle(
+                  title: (l) => l.exitNodeLanAccess,
+                  select: (s) => s.exitNodeAllowLanAccess,
+                  update: (s, value) => s.copyWith(exitNodeAllowLanAccess: value),
+                ),
               ),
             ],
           ),
           const _InboundPortsSection(),
-          generateSection(
-            title: l.signIn,
-            items: const [_ServerOrName(hostname: false), _AuthKeyItem()],
+          locateSetting(
+            context,
+            'signIn',
+            generateSection(
+              title: l.signIn,
+              items: [
+                locateSetting(
+                  context,
+                  'controlUrl',
+                  const _ServerOrName(hostname: false),
+                ),
+                locateSetting(context, 'authKey', const _AuthKeyItem()),
+              ],
+            ),
           ),
-          const _SignOutSection(),
+          locateSetting(context, 'signOut', const _SignOutSection()),
         ],
       ),
     );

@@ -9,6 +9,7 @@ import 'connection/diagnostic_dns.dart';
 import 'dashboard/widgets/memory_info.dart';
 import 'dashboard/widgets/service_status_sheet.dart';
 import 'logs.dart';
+import 'settings_location.dart';
 
 enum DiagnosticTab { logs, dns, status }
 
@@ -84,15 +85,23 @@ class _DiagnosticsViewState extends State<DiagnosticsView>
             body: IrisConfigCanvas(
               children: [
                 generateGroup([
-                  ListItem(
-                    leading: const NeonIcon(AppGlyphs.signal),
-                    title: Text(l.serviceStatus),
-                    onTap: () => DiagnosticPanel.service.open(context),
+                  locateSetting(
+                    context,
+                    'service',
+                    ListItem(
+                      leading: const NeonIcon(AppGlyphs.signal),
+                      title: Text(l.serviceStatus),
+                      onTap: () => DiagnosticPanel.service.open(context),
+                    ),
                   ),
-                  ListItem(
-                    leading: const GlyphIcon(AppGlyphs.memory),
-                    title: Text(l.memoryInfo),
-                    onTap: () => DiagnosticPanel.memory.open(context),
+                  locateSetting(
+                    context,
+                    'memory',
+                    ListItem(
+                      leading: const GlyphIcon(AppGlyphs.memory),
+                      title: Text(l.memoryInfo),
+                      onTap: () => DiagnosticPanel.memory.open(context),
+                    ),
                   ),
                 ]),
               ],
@@ -118,17 +127,21 @@ class _Header extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          logCaptureSwitch(),
+          locateSetting(context, 'openLogs', logCaptureSwitch()),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: SegmentedControl<DiagnosticTab>(
-              segments: [
-                (DiagnosticTab.logs, l.liveLogs),
-                (DiagnosticTab.dns, l.dnsQueries),
-                (DiagnosticTab.status, l.statusMemory),
-              ],
-              value: tab,
-              onChanged: select,
+            child: locateAny(
+              context,
+              const ['diagnostics', 'logs', 'dns', 'status'],
+              SegmentedControl<DiagnosticTab>(
+                segments: [
+                  (DiagnosticTab.logs, l.liveLogs),
+                  (DiagnosticTab.dns, l.dnsQueries),
+                  (DiagnosticTab.status, l.statusMemory),
+                ],
+                value: tab,
+                onChanged: select,
+              ),
             ),
           ),
         ],

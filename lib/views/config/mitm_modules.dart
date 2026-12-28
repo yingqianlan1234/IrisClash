@@ -20,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../connection/http_capture.dart';
 import '../connection/requests.dart';
+import '../settings_location.dart';
 import 'mitm.dart';
 import 'mitm_module_actions.dart';
 import 'mitm_module_detail.dart';
@@ -119,19 +120,43 @@ class MitmModulesView extends ConsumerWidget {
           children: [
             const MitmSection(),
             if (mitm.capturesHttp)
-              ListItem.open(
-                title: Text(appLocalizations.httpCapture),
-                subtitle: Text(appLocalizations.httpCaptureMemoryOnly),
-                widget: const RequestsView(openCapture: true),
+              locateAny(
+                context,
+                const ['capture', 'captureEntries'],
+                ListItem.open(
+                  title: Text(appLocalizations.httpCapture),
+                  subtitle: Text(appLocalizations.httpCaptureMemoryOnly),
+                  widget: const RequestsView(openCapture: true),
+                ),
               )
             else
-              ListFooter(
-                text: mitm.enable
-                    ? appLocalizations.httpCaptureOff
-                    : appLocalizations.captureNeedsDecryption,
-                last: true,
+              locateAny(
+                context,
+                const ['capture', 'captureEntries'],
+                ListFooter(
+                  text: mitm.enable
+                      ? appLocalizations.httpCaptureOff
+                      : appLocalizations.captureNeedsDecryption,
+                  last: true,
+                ),
               ),
-            Text(appLocalizations.mitmModules),
+            if (modules.isNotEmpty) ?settingsSelection(context),
+            locateAny(
+              context,
+              const [
+                'modules',
+                'enable',
+                'sort',
+                'update',
+                'delete',
+                'detail',
+                'import',
+                'new',
+                'file',
+                'url',
+              ],
+              Text(appLocalizations.mitmModules),
+            ),
           ],
         ),
       ),
@@ -321,8 +346,10 @@ class _MitmModuleRow extends ConsumerWidget {
                     onChanged: (value) =>
                         setMitmModuleEnabled(ref, module, value),
                   ),
-            onPressed: () =>
-                BaseNavigator.push(context, MitmModuleView(id: module.id)),
+            onPressed: () => BaseNavigator.push(
+              context,
+              continueSettings(context, MitmModuleView(id: module.id)),
+            ),
           ),
         ),
       ),

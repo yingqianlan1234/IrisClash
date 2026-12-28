@@ -9,6 +9,7 @@ import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/config/iris_config_canvas.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -557,10 +558,16 @@ class OverrideView<K extends OverrideKey, M> extends ConsumerWidget {
     final appLocalizations = context.appLocalizations;
     final spec = this.spec;
     final target = spec.target;
-    final (:isEmpty, :canAdd) = ref.watch(
+    final anchor = SettingsLocation.of(context)?.anchor;
+    final (:isEmpty, :canAdd, :missing) = ref.watch(
       target.select(
         (state) => (
           isEmpty: !spec.values.any(state.keys.contains),
+          missing: anchor == null
+              ? null
+              : spec.values
+                    .where((k) => k.path == anchor && !state.keys.contains(k))
+                    .firstOrNull,
           canAdd: spec.values.any((key) => !state.keys.contains(key)),
         ),
       ),
@@ -587,7 +594,7 @@ class OverrideView<K extends OverrideKey, M> extends ConsumerWidget {
           body ??
           IrisDotCanvas(
             child: NullStatusSwitcher(
-              isEmpty: isEmpty,
+              isEmpty: isEmpty && missing == null,
               nullStatus: NullStatus(
                 label: appLocalizations.nullTip(
                   target.entries(appLocalizations),
@@ -601,7 +608,7 @@ class OverrideView<K extends OverrideKey, M> extends ConsumerWidget {
                   onPressed: () => _handleAdd(context, ref),
                 ),
               ),
-              child: _OverrideList(spec: spec),
+              child: _OverrideList(spec: spec, missing: missing),
             ),
           ),
     );
@@ -609,8 +616,9 @@ class OverrideView<K extends OverrideKey, M> extends ConsumerWidget {
 }
 
 class _OverrideList<K extends OverrideKey, M> extends ConsumerWidget {
-  const _OverrideList({required this.spec});
+  const _OverrideList({required this.spec, this.missing});
 
+  final K? missing;
   final OverrideSpec<K, M> spec;
 
   @override
@@ -624,6 +632,22 @@ class _OverrideList<K extends OverrideKey, M> extends ConsumerWidget {
         null => null,
       },
       children: [
+        if (missing case final key?)
+          generateSection(
+            items: [
+              locateSetting(
+                context,
+                key.path,
+                FormRow(
+                  title: spec.label(key, appLocalizations),
+                  leading: EntryButton.add(
+                    onPressed: () => addOverrideKey(ref, spec, key),
+                  ),
+                  onPressed: () => addOverrideKey(ref, spec, key),
+                ),
+              ),
+            ],
+          ),
         AnimatedEntries(
           children: [
             for (final (title, keys) in spec.sectionsOf(
@@ -684,6 +708,10 @@ class OverrideSection<K extends OverrideKey, M> extends ConsumerWidget {
         if (picked.contains(key)) key,
     ];
     void handleAdd() => showOverrideAddSheet(context, ref, spec);
+    final anchor = SettingsLocation.of(context)?.anchor;
+    final missing = spec.values
+        .where((k) => k.path == anchor && !picked.contains(k))
+        .firstOrNull;
     return spec._section(
       title: title,
       keys: listed,
@@ -691,13 +719,30 @@ class OverrideSection<K extends OverrideKey, M> extends ConsumerWidget {
         ...items,
         for (final key in listed)
           OverrideEntry(key: ValueKey(key), spec: spec, overrideKey: key),
+        if (missing case final key?)
+          locateSetting(
+            context,
+            key.path,
+            FormRow(
+              key: ValueKey(key),
+              title: spec.label(key, appLocalizations),
+              leading: EntryButton.add(
+                onPressed: () => addOverrideKey(ref, spec, key),
+              ),
+              onPressed: () => addOverrideKey(ref, spec, key),
+            ),
+          ),
         if (listed.length < spec.values.length)
-          FormRow(
-            key: const ValueKey(#add),
-            leading: EntryButton.add(onPressed: handleAdd),
-            title: spec.target.addEntry(appLocalizations),
-            titleStyle: TextStyle(color: context.colorScheme.primary),
-            onPressed: handleAdd,
+          locateAny(
+            context,
+            const ['tunOverrideKeys', 'generalOverrideKeys'],
+            FormRow(
+              key: const ValueKey(#add),
+              leading: EntryButton.add(onPressed: handleAdd),
+              title: spec.target.addEntry(appLocalizations),
+              titleStyle: TextStyle(color: context.colorScheme.primary),
+              onPressed: handleAdd,
+            ),
           ),
       ],
       footer: [...footer, spec.target.description(appLocalizations)],
@@ -719,10 +764,14 @@ class OverrideEntry<K extends OverrideKey, M> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final field = spec.fieldOf(overrideKey);
-    return field.build(
-      spec.target,
-      title: (l) => spec.label(overrideKey, l),
-      leading: _RemoveButton(spec: spec, overrideKey: overrideKey),
+    return locateSetting(
+      context,
+      overrideKey.path,
+      field.build(
+        spec.target,
+        title: (l) => spec.label(overrideKey, l),
+        leading: _RemoveButton(spec: spec, overrideKey: overrideKey),
+      ),
     );
   }
 }

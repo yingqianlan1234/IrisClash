@@ -6,6 +6,7 @@ import 'package:fl_clash/features/connection/ai/snapshot.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -283,7 +284,12 @@ class _AssistantState extends ConsumerState<ConnectionAssistant> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 14,
                 children: [
-                  if (_quota != null) Text('${s.aiQuota} · $_quota'),
+                  if (_quota != null)
+                    locateSetting(
+                      context,
+                      'quota',
+                      Text('${s.aiQuota} · $_quota'),
+                    ),
                   if (error != null)
                     Text(
                       _explain(s, error),
@@ -335,27 +341,46 @@ class _AssistantState extends ConsumerState<ConnectionAssistant> {
                           ),
                         ],
                       ],
-                      FilledInputTheme(
-                        borderRadius: AppRadius.lg,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        child: TextField(
-                          controller: _input,
-                          obscureText: !active,
-                          autocorrect: false,
-                          enableIMEPersonalizedLearning: false,
-                          maxLines: active ? 4 : 1,
-                          decoration: InputDecoration(
-                            hintText: active ? s.aiPrompt : s.aiCode,
+                      locateAny(
+                        context,
+                        active
+                            ? const ['assistant', 'question']
+                            : const [
+                                'assistant',
+                                'activation',
+                                'quota',
+                                'question',
+                                'preview',
+                                'send',
+                                'confirm',
+                                'receipt',
+                              ],
+                        FilledInputTheme(
+                          borderRadius: AppRadius.lg,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          child: TextField(
+                            controller: _input,
+                            obscureText: !active,
+                            autocorrect: false,
+                            enableIMEPersonalizedLearning: false,
+                            maxLines: active ? 4 : 1,
+                            decoration: InputDecoration(
+                              hintText: active ? s.aiPrompt : s.aiCode,
+                            ),
                           ),
                         ),
                       ),
                       if (active)
-                        _action(
-                          _receipt == null ? s.aiPreview : s.aiReceipt,
-                          _prepare,
+                        locateAny(
+                          context,
+                          const ['preview', 'send', 'confirm', 'receipt'],
+                          _action(
+                            _receipt == null ? s.aiPreview : s.aiReceipt,
+                            _prepare,
+                          ),
                         )
                       else
                         _action(s.aiActivate, _activate),

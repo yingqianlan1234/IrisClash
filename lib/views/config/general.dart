@@ -11,6 +11,7 @@ import 'package:fl_clash/views/config/on_demand.dart';
 import 'package:fl_clash/views/config/override.dart';
 import 'package:fl_clash/views/config/tailscale.dart';
 import 'package:fl_clash/views/config/user_agents.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -353,7 +354,15 @@ class GeneralView extends StatefulWidget {
 }
 
 class _GeneralViewState extends State<GeneralView> {
-  late bool _expanded = widget.expandCore;
+  late bool _expanded;
+
+  @override
+  void initState() {
+    super.initState();
+    _expanded =
+        widget.expandCore ||
+        (SettingsLocation.read(context)?.expand.contains('core') ?? false);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -362,27 +371,35 @@ class _GeneralViewState extends State<GeneralView> {
       title: l.networkAndCore,
       body: NetworkListView(
         sections: [
-          generateSection(
-            title: l.runtimeAndMesh,
-            items: [
-              autoRunSwitch(),
-              const OnDemandEntry(),
-              const TailscaleEntry(),
-            ],
-            footer: l.autoRunDesc,
+          locateSetting(
+            context,
+            'runtimeAndMesh',
+            generateSection(
+              title: l.runtimeAndMesh,
+              items: [
+                locateSetting(context, 'autoRun', autoRunSwitch()),
+                locateSetting(context, 'onDemand', const OnDemandEntry()),
+                locateSetting(context, 'tailscale', const TailscaleEntry()),
+              ],
+              footer: l.autoRunDesc,
+            ),
           ),
           generateSection(
             items: [
-              Semantics(
-                expanded: _expanded,
-                child: ListItem(
-                  title: Text(l.coreAndGeneral),
-                  trailing: GlyphIcon(
-                    _expanded
-                        ? AppGlyphs.chevronDown
-                        : AppGlyphs.chevronForward,
+              locateSetting(
+                context,
+                'core',
+                Semantics(
+                  expanded: _expanded,
+                  child: ListItem(
+                    title: Text(l.coreAndGeneral),
+                    trailing: GlyphIcon(
+                      _expanded
+                          ? AppGlyphs.chevronDown
+                          : AppGlyphs.chevronForward,
+                    ),
+                    onTap: () => setState(() => _expanded = !_expanded),
                   ),
-                  onTap: () => setState(() => _expanded = !_expanded),
                 ),
               ),
             ],
@@ -397,68 +414,95 @@ class _GeneralViewState extends State<GeneralView> {
 class _GeneralSections extends ConsumerWidget {
   const _GeneralSections();
 
-  List<Widget> _inboundItems({required bool externalController}) {
+  List<Widget> _inboundItems(
+    BuildContext context, {
+    required bool externalController,
+  }) {
     return [
-      const PortItem(),
-      lanSwitch(),
-      controllerSwitch(),
+      locateSetting(context, 'ports', const PortItem()),
+      locateSetting(context, 'allowLan', lanSwitch()),
+      locateSetting(context, 'externalController', controllerSwitch()),
       if (externalController) ...[
-        const ExternalControllerSecretItem(),
-        _clashToggle(
-          title: (l) => l.externalControllerCors,
-          select: (state) => state.externalControllerCors,
-          update: (state, value) =>
-              state.copyWith(externalControllerCors: value),
+        locateSetting(context, 'secret', const ExternalControllerSecretItem()),
+        locateSetting(
+          context,
+          'externalControllerCors',
+          _clashToggle(
+            title: (l) => l.externalControllerCors,
+            select: (state) => state.externalControllerCors,
+            update: (state, value) =>
+                state.copyWith(externalControllerCors: value),
+          ),
         ),
       ],
-      const DelayTestTimeoutItem(),
+      locateSetting(context, 'delayTestTimeout', const DelayTestTimeoutItem()),
     ];
   }
 
-  List<Widget> _connectionItems() {
+  List<Widget> _connectionItems(BuildContext context) {
     return [
-      _appSettingToggle(
-        title: (l) => l.trafficUsage,
-        select: (state) => state.trafficStatistics,
-        update: (state, value) => state.copyWith(trafficStatistics: value),
-      ),
-      const FindProcessItem(),
-      _appSettingToggle(
-        title: (l) => l.autoCloseConnections,
-        select: (state) => state.closeConnections,
-        update: (state, value) => state.copyWith(closeConnections: value),
-      ),
-      _appSettingToggle(
-        title: (l) => l.onlyStatisticsProxy,
-        select: (state) => state.onlyStatisticsProxy,
-        update: (state, value) => state.copyWith(onlyStatisticsProxy: value),
-      ),
-    ];
-  }
-
-  List<Widget> _requestItems() {
-    return [
-      const UaItem(),
-      _appSettingToggle(
-        title: (l) => l.checkCertificate,
-        select: (state) => state.checkCertificate,
-        update: (state, value) => state.copyWith(checkCertificate: value),
-      ),
-    ];
-  }
-
-  List<Widget> _coreItems() {
-    return [
-      const HostsItem(key: ValueKey(#hosts)),
-      ConfigToggleItem(
-        key: const ValueKey(#appendSystemDns),
-        title: (l) => l.appendSystemDns,
-        selector: networkSettingProvider.select(
-          (state) => state.appendSystemDns,
+      locateSetting(
+        context,
+        'trafficStatistics',
+        _appSettingToggle(
+          title: (l) => l.trafficUsage,
+          select: (state) => state.trafficStatistics,
+          update: (state, value) => state.copyWith(trafficStatistics: value),
         ),
-        onChanged: (ref, value) => ref
-            .read(networkSettingProvider.notifier)
-            .update((state) => state.copyWith(appendSystemDns: value)),
+      ),
+      locateSetting(context, 'findProcessMode', const FindProcessItem()),
+      locateSetting(
+        context,
+        'closeConnections',
+        _appSettingToggle(
+          title: (l) => l.autoCloseConnections,
+          select: (state) => state.closeConnections,
+          update: (state, value) => state.copyWith(closeConnections: value),
+        ),
+      ),
+      locateSetting(
+        context,
+        'onlyStatisticsProxy',
+        _appSettingToggle(
+          title: (l) => l.onlyStatisticsProxy,
+          select: (state) => state.onlyStatisticsProxy,
+          update: (state, value) => state.copyWith(onlyStatisticsProxy: value),
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _requestItems(BuildContext context) {
+    return [
+      locateSetting(context, 'globalUa', const UaItem()),
+      locateSetting(
+        context,
+        'checkCertificate',
+        _appSettingToggle(
+          title: (l) => l.checkCertificate,
+          select: (state) => state.checkCertificate,
+          update: (state, value) => state.copyWith(checkCertificate: value),
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _coreItems(BuildContext context) {
+    return [
+      locateSetting(context, 'hosts', const HostsItem(key: ValueKey(#hosts))),
+      locateSetting(
+        context,
+        'appendSystemDns',
+        ConfigToggleItem(
+          key: const ValueKey(#appendSystemDns),
+          title: (l) => l.appendSystemDns,
+          selector: networkSettingProvider.select(
+            (state) => state.appendSystemDns,
+          ),
+          onChanged: (ref, value) => ref
+              .read(networkSettingProvider.notifier)
+              .update((state) => state.copyWith(appendSystemDns: value)),
+        ),
       ),
     ];
   }
@@ -483,42 +527,80 @@ class _GeneralSections extends ConsumerWidget {
       children: [
         generateSection(
           title: appLocalizations.portsAndConnections,
-          items: _inboundItems(externalController: externalController),
+          items: _inboundItems(context, externalController: externalController),
           footer: [
             appLocalizations.externalControllerDesc,
             if (externalController) appLocalizations.externalControllerCorsDesc,
           ].join('\n'),
         ),
-        generateSection(
-          title: appLocalizations.behaviorAndPrivacy,
-          items: [
-            ..._requestItems(),
-            if (system.isDesktop) ...[
-              const InterfaceNameModeItem(),
-              if (isCustomInterfaceName) const InterfaceNameItem(),
-              ...outboundItems(
-                isDesktop: system.isDesktop,
-                isLinux: system.isLinux,
-              ),
+        locateSetting(
+          context,
+          'behavior',
+          generateSection(
+            title: appLocalizations.behaviorAndPrivacy,
+            items: [
+              ..._requestItems(context),
+              if (system.isDesktop) ...[
+                locateSetting(
+                  context,
+                  'interfaceNameMode',
+                  const InterfaceNameModeItem(),
+                ),
+                if (isCustomInterfaceName)
+                  locateSetting(
+                    context,
+                    'interfaceName',
+                    const InterfaceNameItem(),
+                  ),
+                ...locatedRows(
+                  context,
+                  [
+                    'disableKeepAlive',
+                    'keepAliveIdle',
+                    'keepAliveInterval',
+                    if (system.isLinux) 'routingMark',
+                  ],
+                  outboundItems(
+                    isDesktop: system.isDesktop,
+                    isLinux: system.isLinux,
+                  ),
+                ),
+              ],
+              ..._connectionItems(context),
             ],
-            ..._connectionItems(),
-          ],
-          footer: appLocalizations.checkCertificateDesc,
+            footer: appLocalizations.checkCertificateDesc,
+          ),
         ),
         OverrideSection(
           title: appLocalizations.core,
           spec: generalOverrideSpec,
         ),
-        generateSection(
-          title: appLocalizations.hostsAndAuth,
-          items: [
-            ..._coreItems(),
-            const AuthenticationItem(),
-            if (authentication) ...const [
-              AuthenticationAccountItem(),
-              AuthenticationPasswordItem(),
+        locateSetting(
+          context,
+          'hostsAndAuth',
+          generateSection(
+            title: appLocalizations.hostsAndAuth,
+            items: [
+              ..._coreItems(context),
+              locateSetting(
+                context,
+                'authentication.enable',
+                const AuthenticationItem(),
+              ),
+              if (authentication) ...[
+                locateSetting(
+                  context,
+                  'authentication.username',
+                  const AuthenticationAccountItem(),
+                ),
+                locateSetting(
+                  context,
+                  'authentication.password',
+                  const AuthenticationPasswordItem(),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ],
     );

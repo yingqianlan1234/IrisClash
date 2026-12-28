@@ -6,6 +6,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/pages/editor.dart';
 import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/config/override.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -191,7 +192,10 @@ class _SniffItem extends ConsumerWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      widget: _SniffView(model: model, overrideKey: overrideKey),
+      builder: (_) => continueSettings(
+        context,
+        _SniffView(model: model, overrideKey: overrideKey),
+      ),
     );
   }
 }
@@ -243,31 +247,40 @@ class _SniffView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final ports = ref.watch(_sniffSelector((sniff) => sniff.ports));
+    final prefix = overrideKey.path;
     return BaseScaffold(
       title: overrideKey.label(appLocalizations),
       body: IrisConfigCanvas(
         children: [
           generateSection(
             items: [
-              ConfigListEditItem(
-                title: (l) => l.ports,
-                subtitle: (l) => _portsText(l, ports),
-                selector: _sniffSelector((sniff) => sniff.ports),
-                onChanged: _sniffWriter(
-                  (sniff, value) => sniff.copyWith(ports: value),
+              locateSetting(
+                context,
+                '$prefix.ports',
+                ConfigListEditItem(
+                  title: (l) => l.ports,
+                  subtitle: (l) => _portsText(l, ports),
+                  selector: _sniffSelector((sniff) => sniff.ports),
+                  onChanged: _sniffWriter(
+                    (sniff, value) => sniff.copyWith(ports: value),
+                  ),
+                  itemMaxLength: TextInputLimits.portRange,
+                  itemValidator: validatePortRange,
                 ),
-                itemMaxLength: TextInputLimits.portRange,
-                itemValidator: validatePortRange,
               ),
-              ConfigOptionsItem<_SniffDestination>(
-                title: (l) => l.overrideDestination,
-                options: _SniffDestination.values,
-                textBuilder: (value) => value.label(appLocalizations),
-                selector: _sniffSelector(
-                  (sniff) => _SniffDestination.of(sniff.overrideDest),
-                ),
-                onChanged: _sniffWriter(
-                  (sniff, value) => sniff.copyWith(overrideDest: value.value),
+              locateSetting(
+                context,
+                '$prefix.overrideDest',
+                ConfigOptionsItem<_SniffDestination>(
+                  title: (l) => l.overrideDestination,
+                  options: _SniffDestination.values,
+                  textBuilder: (value) => value.label(appLocalizations),
+                  selector: _sniffSelector(
+                    (sniff) => _SniffDestination.of(sniff.overrideDest),
+                  ),
+                  onChanged: _sniffWriter(
+                    (sniff, value) => sniff.copyWith(overrideDest: value.value),
+                  ),
                 ),
               ),
             ],

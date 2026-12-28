@@ -1,3 +1,4 @@
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
@@ -8,12 +9,16 @@ class IrisConfigCanvas extends StatelessWidget {
     this.banner,
     this.controller,
     this.inset = true,
+    this.extraCount = 0,
+    this.extraBuilder,
   });
 
   final List<Widget> children;
   final Widget? banner;
   final ScrollController? controller;
   final bool inset;
+  final int extraCount;
+  final IndexedWidgetBuilder? extraBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -26,8 +31,16 @@ class IrisConfigCanvas extends StatelessWidget {
           top: context.contentTopPadding,
           bottom: 32 + context.bottomInset,
         ),
-        itemCount: items.length,
-        itemBuilder: (_, index) => items[index],
+        itemCount: items.length + extraCount,
+        itemBuilder: (context, index) {
+          if (index >= items.length) {
+            return extraBuilder!(context, index - items.length);
+          }
+          final item = items[index];
+          return index == 0 && SettingsLocation.of(context) != null
+              ? SettingsSeek(child: item)
+              : item;
+        },
       ),
     );
   }

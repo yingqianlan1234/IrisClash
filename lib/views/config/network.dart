@@ -13,6 +13,7 @@ import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/config/override.dart';
 import 'package:fl_clash/views/config/tun.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -488,13 +489,25 @@ class TunSection extends ConsumerWidget {
       );
       return generateSection(
         title: appLocalizations.tun,
-        items: tunItems(module: module),
+        items: locatedRows(context, const [
+          'mtu',
+          'congestionController',
+          'bypassPrivateRoute',
+          'routeAddress',
+          'routeExcludeAddress',
+        ], tunItems(module: module)),
       );
     }
     return OverrideSection(
       title: appLocalizations.tun,
       spec: appTunOverrideSpec(isLinux: isLinux, isWindows: isWindows),
-      items: const [BypassPrivateRouteItem(key: ValueKey(#bypassPrivateRoute))],
+      items: [
+        locateSetting(
+          context,
+          'bypassPrivateRoute',
+          const BypassPrivateRouteItem(key: ValueKey(#bypassPrivateRoute)),
+        ),
+      ],
     );
   }
 }
@@ -563,7 +576,15 @@ class VpnSections extends ConsumerWidget {
       children: [
         generateSection(
           title: 'VPN',
-          items: const [
+          items: locatedRows(context, const [
+            'systemProxy',
+            'bypassDomain',
+            'allowBypass',
+            'inet4Address',
+            'ipv6',
+            'inet6Address',
+            'dnsHijacking',
+          ], const [
             VpnSystemProxyItem(),
             BypassDomainItem(),
             AllowBypassItem(),
@@ -571,7 +592,7 @@ class VpnSections extends ConsumerWidget {
             Ipv6Item(),
             _VpnAddressItem(ipv6: true),
             DNSHijackingItem(),
-          ],
+          ]),
           footer: [
             if (authenticationEnable)
               appLocalizations.authenticationSystemProxyDesc,
@@ -596,9 +617,13 @@ class SystemProxySection extends ConsumerWidget {
     return generateSection(
       title: appLocalizations.system,
       items: [
-        const PacModeItem(),
-        if (pacMode) const PacScriptItem() else const BypassDomainItem(),
-        if (system.isWindows) const LoopbackItem(),
+        locateSetting(context, 'pacMode', const PacModeItem()),
+        if (pacMode)
+          locateSetting(context, 'pacScript', const PacScriptItem())
+        else
+          locateSetting(context, 'bypassDomain', const BypassDomainItem()),
+        if (system.isWindows)
+          locateSetting(context, 'loopback', const LoopbackItem()),
       ],
     );
   }
@@ -613,7 +638,11 @@ class NetworkListView extends StatelessWidget {
   Widget build(BuildContext context) {
     return IrisConfigCanvas(
       children: [
-        ListHeader(title: context.appLocalizations.vpnAndTun),
+        locateSetting(
+          context,
+          'vpnAndTun',
+          ListHeader(title: context.appLocalizations.vpnAndTun),
+        ),
         if (system.isAndroid) const VpnSections(),
         if (system.isDesktop) ...[
           const SystemProxySection(),

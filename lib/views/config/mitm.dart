@@ -11,6 +11,7 @@ import 'package:fl_clash/views/config/iris_config_canvas.dart';
 import 'package:fl_clash/views/config/mitm_hosts.dart';
 import 'package:fl_clash/views/config/mitm_certificate.dart';
 import 'package:fl_clash/views/config/mitm_shortcut.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -36,7 +37,12 @@ class MitmOptionsView extends StatelessWidget {
       body: IrisConfigCanvas(
         children: [
           generateSection(
-            items: [
+            items: locatedRows(context, const [
+              'skipServerCertVerify',
+              'autoQuicBlock',
+              'h2',
+              'decryptUntrusted',
+            ], [
               ConfigToggleItem(
                 title: (l) => l.skipServerCertVerify,
                 selector: patchClashConfigProvider.select(
@@ -73,7 +79,7 @@ class MitmOptionsView extends StatelessWidget {
                   (state, value) => state.copyWith(decryptUntrusted: value),
                 ),
               ),
-            ],
+            ]),
           ),
         ],
       ),
@@ -93,19 +99,44 @@ class MitmSection extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: MitmCertificateItem(isAndroid: system.isAndroid)),
-            const Expanded(child: MitmHostnameItem()),
             Expanded(
-              child: MitmShortcut(
-                icon: const GlyphIcon(AppGlyphs.sliders),
-                title: l.options,
-                onPressed: () =>
-                    pushNestedPage<void>(context, const MitmOptionsView()),
+              child: locateAny(
+                context,
+                const [
+                  'certificate',
+                  'trustedFingerprint',
+                  'generate',
+                  'install',
+                  'export',
+                  'trust',
+                  'remove',
+                  'regenerate',
+                ],
+                MitmCertificateItem(isAndroid: system.isAndroid),
+              ),
+            ),
+            Expanded(
+              child: locateAny(
+                context,
+                const ['hostname', 'exclude'],
+                const MitmHostnameItem(),
+              ),
+            ),
+            Expanded(
+              child: locateSetting(
+                context,
+                'options',
+                MitmShortcut(
+                  icon: const GlyphIcon(AppGlyphs.sliders),
+                  title: l.options,
+                  onPressed: () =>
+                      pushNestedPage<void>(context, const MitmOptionsView()),
+                ),
               ),
             ),
           ],
         ),
-        const MitmEnableItem(),
+        locateSetting(context, 'mitm.enable', const MitmEnableItem()),
         if (system.isAndroid)
           ListFooter(text: l.mitmAndroidRootDesc, last: true),
       ],

@@ -3,12 +3,20 @@ part of '../general.dart';
 const _minPort = 1024;
 const _maxPort = 49151;
 
+Future<void> showPortSettings(BuildContext context, SettingsRequest request) =>
+    showFormSheet<void>(
+      context: context,
+      builder: (_) => request.wrap(const _PortForm()),
+    );
+
 class _PortField {
+  final String key;
   final TextEditingController controller;
   final String Function(AppLocalizations appLocalizations) label;
   final bool allowDisabled;
 
   const _PortField({
+    required this.key,
     required this.controller,
     required this.label,
     this.allowDisabled = true,
@@ -53,25 +61,30 @@ class _PortFormState extends ConsumerState<_PortForm> {
     );
     _fields = [
       _PortField(
+        key: 'mixedPort',
         controller: _mixedPortController,
         label: (appLocalizations) => appLocalizations.mixedPort,
         allowDisabled: false,
       ),
       _PortField(
+        key: 'port',
         controller: _portController,
         label: (appLocalizations) => appLocalizations.port,
       ),
       _PortField(
+        key: 'socksPort',
         controller: _socksPortController,
         label: (appLocalizations) => appLocalizations.socksPort,
       ),
       if (transparentPorts.redir)
         _PortField(
+          key: 'redirPort',
           controller: _redirPortController,
           label: (appLocalizations) => appLocalizations.redirPort,
         ),
       if (transparentPorts.tproxy)
         _PortField(
+          key: 'tproxyPort',
           controller: _tProxyPortController,
           label: (appLocalizations) => appLocalizations.tproxyPort,
         ),
@@ -179,21 +192,25 @@ class _PortFormState extends ConsumerState<_PortForm> {
         generateSection(
           items: [
             for (final field in _fields)
-              FormRow(
-                title: field.label(appLocalizations),
-                invalid: issues.containsKey(field),
-                trailing: FormRowTextField(
-                  controller: field.controller,
-                  hintText: appLocalizations.required,
-                  keyboardType: TextInputType.number,
-                  textInputAction: field == _fields.last
-                      ? TextInputAction.done
-                      : TextInputAction.next,
-                  inputFormatters: TextInputLimits.digitsOnly(
-                    TextInputLimits.port,
+              locateSetting(
+                context,
+                field.key,
+                FormRow(
+                  title: field.label(appLocalizations),
+                  invalid: issues.containsKey(field),
+                  trailing: FormRowTextField(
+                    controller: field.controller,
+                    hintText: appLocalizations.required,
+                    keyboardType: TextInputType.number,
+                    textInputAction: field == _fields.last
+                        ? TextInputAction.done
+                        : TextInputAction.next,
+                    inputFormatters: TextInputLimits.digitsOnly(
+                      TextInputLimits.port,
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    onFieldSubmitted: (_) => _handleUpdate(),
                   ),
-                  onChanged: (_) => setState(() {}),
-                  onFieldSubmitted: (_) => _handleUpdate(),
                 ),
               ),
           ],

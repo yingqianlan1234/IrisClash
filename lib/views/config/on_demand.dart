@@ -5,6 +5,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/plugins/wifi_ssid.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/settings_location.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -307,8 +308,10 @@ class _OnDemandViewState extends ConsumerState<OnDemandView>
     return generateSection(
       title: appLocalizations.prerequisites,
       items: [
-        if (_isAndroid) _buildBatteryOptimizationItem(),
-        if (_needsLocationPermission) _buildLocationPermissionItem(),
+        if (_isAndroid)
+          locateSetting(context, 'battery', _buildBatteryOptimizationItem()),
+        if (_needsLocationPermission)
+          locateSetting(context, 'location', _buildLocationPermissionItem()),
       ],
       footer: _needsLocationPermission
           ? appLocalizations.locationPermissionDesc
@@ -319,27 +322,31 @@ class _OnDemandViewState extends ConsumerState<OnDemandView>
   Widget _buildExcludeSsidsHeader() {
     final appLocalizations = context.appLocalizations;
     final hasSelection = ref.watch(itemsProvider(key)).isNotEmpty;
-    return ListHeader(
-      title: appLocalizations.excludeSsids,
-      actions: [
-        if (hasSelection) ...[
-          IconButtonData(
-            glyph: AppGlyphs.delete,
-            tooltip: appLocalizations.delete,
-            onPressed: _handleDelete,
-          ),
-          IconButtonData(
-            glyph: AppGlyphs.selectAll,
-            tooltip: appLocalizations.selectAll,
-            onPressed: _handleSelectAll,
-          ),
-        ] else
-          IconButtonData(
-            glyph: AppGlyphs.addCircle,
-            tooltip: appLocalizations.add,
-            onPressed: _handleAddOrUpdate,
-          ),
-      ],
+    return locateAny(
+      context,
+      const ['excludeSSIDs', 'add', 'selectAll', 'delete'],
+      ListHeader(
+        title: appLocalizations.excludeSsids,
+        actions: [
+          if (hasSelection) ...[
+            IconButtonData(
+              glyph: AppGlyphs.delete,
+              tooltip: appLocalizations.delete,
+              onPressed: _handleDelete,
+            ),
+            IconButtonData(
+              glyph: AppGlyphs.selectAll,
+              tooltip: appLocalizations.selectAll,
+              onPressed: _handleSelectAll,
+            ),
+          ] else
+            IconButtonData(
+              glyph: AppGlyphs.addCircle,
+              tooltip: appLocalizations.add,
+              onPressed: _handleAddOrUpdate,
+            ),
+        ],
+      ),
     );
   }
 
