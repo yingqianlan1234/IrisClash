@@ -70,7 +70,9 @@ void main() {
     for (final goal in goals)
       if (goal != 'apps') (TargetPlatform.linux, goal),
   ]) {
-    testWidgets('${platform.name} overview to $goal in two taps', (tester) async {
+    testWidgets('${platform.name} overview to $goal in two taps', (
+      tester,
+    ) async {
       await mockPreferences();
       final android = platform == TargetPlatform.android;
       const size = Size(420, 900);
@@ -99,9 +101,7 @@ void main() {
               value: [
                 for (final item in navigation.getItems())
                   if (item.label == PageLabel.tools)
-                    item.copyWith(
-                      builder: (_) => ToolsView(platform: platform),
-                    )
+                    item.copyWith(builder: (_) => ToolsView(platform: platform))
                   else if (item.modes.contains(NavigationItemMode.more))
                     item
                   else

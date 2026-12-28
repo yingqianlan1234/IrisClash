@@ -59,7 +59,9 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: TestApp(child: ConnectionAssistant(createGateway: () => gateway)),
+        child: TestApp(
+          child: ConnectionAssistant(createGateway: () => gateway),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -76,38 +78,39 @@ void main() {
   });
 
   for (final switchProfile in [false, true]) {
-    testWidgets('settings preview and send with profile switch $switchProfile', (
-      tester,
-    ) async {
-      await open(tester);
-      final l = currentAppLocalizations;
-      expect(find.text(l.aiSettingsScope), findsOneWidget);
-      expect(find.text(l.aiList), findsNothing);
-      await tester.enterText(find.byType(EditableText), 'Explain routing');
-      await tester.tap(find.text(l.aiPreview));
-      await tester.pumpAndSettle();
-      expect(find.text(l.aiRecipient), findsOneWidget);
-      expect(find.text('${l.aiCount} · 0'), findsOneWidget);
-      expect(gateway.sent, isEmpty);
-      if (switchProfile) {
-        container.read(currentProfileIdProvider.notifier).value = 2;
-        expect(container.read(currentProfileProvider)?.id, 2);
-      }
-      await tester.ensureVisible(find.text(l.aiSend));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(l.aiSend));
-      await tester.pumpAndSettle();
-      if (switchProfile) {
+    testWidgets(
+      'settings preview and send with profile switch $switchProfile',
+      (tester) async {
+        await open(tester);
+        final l = currentAppLocalizations;
+        expect(find.text(l.aiSettingsScope), findsOneWidget);
+        expect(find.text(l.aiList), findsNothing);
+        await tester.enterText(find.byType(EditableText), 'Explain routing');
+        await tester.tap(find.text(l.aiPreview));
+        await tester.pumpAndSettle();
+        expect(find.text(l.aiRecipient), findsOneWidget);
+        expect(find.text('${l.aiCount} · 0'), findsOneWidget);
         expect(gateway.sent, isEmpty);
-        expect(find.text(l.aiStale), findsOneWidget);
-      } else {
-        final payload = jsonDecode(gateway.sent.single.last['content']!);
-        expect(payload['snapshot']['connections'], isEmpty);
-        expect(find.text(l.aiNetwork), findsOneWidget);
-      }
-      expect(find.text(l.aiPreview), findsOneWidget);
-      expect(find.text(l.aiWait), findsNothing);
-      expect(find.text(l.aiSend), findsNothing);
-    });
+        if (switchProfile) {
+          container.read(currentProfileIdProvider.notifier).value = 2;
+          expect(container.read(currentProfileProvider)?.id, 2);
+        }
+        await tester.ensureVisible(find.text(l.aiSend));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(l.aiSend));
+        await tester.pumpAndSettle();
+        if (switchProfile) {
+          expect(gateway.sent, isEmpty);
+          expect(find.text(l.aiStale), findsOneWidget);
+        } else {
+          final payload = jsonDecode(gateway.sent.single.last['content']!);
+          expect(payload['snapshot']['connections'], isEmpty);
+          expect(find.text(l.aiNetwork), findsOneWidget);
+        }
+        expect(find.text(l.aiPreview), findsOneWidget);
+        expect(find.text(l.aiWait), findsNothing);
+        expect(find.text(l.aiSend), findsNothing);
+      },
+    );
   }
 }
