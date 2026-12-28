@@ -61,7 +61,8 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
   Future<void> _showAddWebDAV(DAVProps? dav) async {
     await showFormSheet<void>(
       context: context,
-      builder: (_) => continueSettings(context, WebDAVForm(dav: dav?.copyWith())),
+      builder: (_) =>
+          continueSettings(context, WebDAVForm(dav: dav?.copyWith())),
     );
   }
 

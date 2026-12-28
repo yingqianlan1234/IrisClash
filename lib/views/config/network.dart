@@ -23,10 +23,8 @@ typedef _VpnUpdate<T> = VpnProps Function(VpnProps state, T value);
 
 typedef _NetworkUpdate<T> = NetworkProps Function(NetworkProps state, T value);
 
-typedef _TunUpdate<T> = PatchClashConfig Function(
-  PatchClashConfig state,
-  T value,
-);
+typedef _TunUpdate<T> =
+    PatchClashConfig Function(PatchClashConfig state, T value);
 
 ConfigWriter<T> _vpnWriter<T>(_VpnUpdate<T> update) {
   return (ref, value) => ref
@@ -576,23 +574,27 @@ class VpnSections extends ConsumerWidget {
       children: [
         generateSection(
           title: 'VPN',
-          items: locatedRows(context, const [
-            'systemProxy',
-            'bypassDomain',
-            'allowBypass',
-            'inet4Address',
-            'ipv6',
-            'inet6Address',
-            'dnsHijacking',
-          ], const [
-            VpnSystemProxyItem(),
-            BypassDomainItem(),
-            AllowBypassItem(),
-            _VpnAddressItem(ipv6: false),
-            Ipv6Item(),
-            _VpnAddressItem(ipv6: true),
-            DNSHijackingItem(),
-          ]),
+          items: locatedRows(
+            context,
+            const [
+              'systemProxy',
+              'bypassDomain',
+              'allowBypass',
+              'inet4Address',
+              'ipv6',
+              'inet6Address',
+              'dnsHijacking',
+            ],
+            const [
+              VpnSystemProxyItem(),
+              BypassDomainItem(),
+              AllowBypassItem(),
+              _VpnAddressItem(ipv6: false),
+              Ipv6Item(),
+              _VpnAddressItem(ipv6: true),
+              DNSHijackingItem(),
+            ],
+          ),
           footer: [
             if (authenticationEnable)
               appLocalizations.authenticationSystemProxyDesc,

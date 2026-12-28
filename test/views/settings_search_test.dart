@@ -185,20 +185,23 @@ void main() {
       SettingsTarget target(List<SettingsTarget> items, String id) =>
           items.singleWhere((t) => t.id == id);
 
-      expect(target(restricted, 'core.authentication.password').condition, isNotNull);
+      expect(
+        target(restricted, 'core.authentication.password').condition,
+        isNotNull,
+      );
       expect(
         target(restricted, 'core.authentication.password').anchor,
         'authentication.enable',
       );
-      expect(target(unlocked, 'core.authentication.password').condition, isNull);
+      expect(
+        target(unlocked, 'core.authentication.password').condition,
+        isNull,
+      );
       expect(
         target(unlocked, 'core.authentication.password').anchor,
         'authentication.password',
       );
-      expect(
-        target(restricted, 'backup.WebDAV.password').anchor,
-        'bind',
-      );
+      expect(target(restricted, 'backup.WebDAV.password').anchor, 'bind');
       expect(
         target(restricted, 'backup.WebDAV.password').expand,
         contains('remote'),

@@ -58,8 +58,7 @@ class _CustomProxyGroupsSectionState
         ),
       ],
       currentOf: (ref) => ref.read(proxyGroupProvider),
-      formBuilder: (_) =>
-          continueSettings(context, const EditProxyGroupView()),
+      formBuilder: (_) => continueSettings(context, const EditProxyGroupView()),
     );
   }
 

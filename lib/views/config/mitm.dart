@@ -37,49 +37,54 @@ class MitmOptionsView extends StatelessWidget {
       body: IrisConfigCanvas(
         children: [
           generateSection(
-            items: locatedRows(context, const [
-              'skipServerCertVerify',
-              'autoQuicBlock',
-              'h2',
-              'decryptUntrusted',
-            ], [
-              ConfigToggleItem(
-                title: (l) => l.skipServerCertVerify,
-                selector: patchClashConfigProvider.select(
-                  (state) => state.mitm.skipServerCertVerify,
+            items: locatedRows(
+              context,
+              const [
+                'skipServerCertVerify',
+                'autoQuicBlock',
+                'h2',
+                'decryptUntrusted',
+              ],
+              [
+                ConfigToggleItem(
+                  title: (l) => l.skipServerCertVerify,
+                  selector: patchClashConfigProvider.select(
+                    (state) => state.mitm.skipServerCertVerify,
+                  ),
+                  onChanged: _mitmWriter(
+                    (state, value) =>
+                        state.copyWith(skipServerCertVerify: value),
+                  ),
                 ),
-                onChanged: _mitmWriter(
-                  (state, value) => state.copyWith(skipServerCertVerify: value),
+                ConfigToggleItem(
+                  title: (l) => l.blockQuic,
+                  selector: patchClashConfigProvider.select(
+                    (state) => state.mitm.autoQuicBlock,
+                  ),
+                  onChanged: _mitmWriter(
+                    (state, value) => state.copyWith(autoQuicBlock: value),
+                  ),
                 ),
-              ),
-              ConfigToggleItem(
-                title: (l) => l.blockQuic,
-                selector: patchClashConfigProvider.select(
-                  (state) => state.mitm.autoQuicBlock,
+                ConfigToggleItem(
+                  title: (l) => l.http2,
+                  selector: patchClashConfigProvider.select(
+                    (state) => state.mitm.h2,
+                  ),
+                  onChanged: _mitmWriter(
+                    (state, value) => state.copyWith(h2: value),
+                  ),
                 ),
-                onChanged: _mitmWriter(
-                  (state, value) => state.copyWith(autoQuicBlock: value),
+                ConfigToggleItem(
+                  title: (l) => l.decryptUntrusted,
+                  selector: patchClashConfigProvider.select(
+                    (state) => state.mitm.decryptUntrusted,
+                  ),
+                  onChanged: _mitmWriter(
+                    (state, value) => state.copyWith(decryptUntrusted: value),
+                  ),
                 ),
-              ),
-              ConfigToggleItem(
-                title: (l) => l.http2,
-                selector: patchClashConfigProvider.select(
-                  (state) => state.mitm.h2,
-                ),
-                onChanged: _mitmWriter(
-                  (state, value) => state.copyWith(h2: value),
-                ),
-              ),
-              ConfigToggleItem(
-                title: (l) => l.decryptUntrusted,
-                selector: patchClashConfigProvider.select(
-                  (state) => state.mitm.decryptUntrusted,
-                ),
-                onChanged: _mitmWriter(
-                  (state, value) => state.copyWith(decryptUntrusted: value),
-                ),
-              ),
-            ]),
+              ],
+            ),
           ),
         ],
       ),
@@ -100,27 +105,22 @@ class MitmSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: locateAny(
-                context,
-                const [
-                  'certificate',
-                  'trustedFingerprint',
-                  'generate',
-                  'install',
-                  'export',
-                  'trust',
-                  'remove',
-                  'regenerate',
-                ],
-                MitmCertificateItem(isAndroid: system.isAndroid),
-              ),
+              child: locateAny(context, const [
+                'certificate',
+                'trustedFingerprint',
+                'generate',
+                'install',
+                'export',
+                'trust',
+                'remove',
+                'regenerate',
+              ], MitmCertificateItem(isAndroid: system.isAndroid)),
             ),
             Expanded(
-              child: locateAny(
-                context,
-                const ['hostname', 'exclude'],
-                const MitmHostnameItem(),
-              ),
+              child: locateAny(context, const [
+                'hostname',
+                'exclude',
+              ], const MitmHostnameItem()),
             ),
             Expanded(
               child: locateSetting(

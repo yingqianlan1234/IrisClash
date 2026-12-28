@@ -432,19 +432,15 @@ class _AccessViewState extends ConsumerState<AccessView>
         searchActions: [?selectAllAction],
         searchInBar: true,
         title: context.appLocalizations.appAccessControl,
-        header: locateAny(
-          context,
-          const [
-            'access',
-            'sort',
-            'isFilterSystemApp',
-            'isFilterNonInternetApp',
-            'smart',
-            'import',
-            'export',
-          ],
-          ListFooter(text: context.appLocalizations.formerAccessControl),
-        ),
+        header: locateAny(context, const [
+          'access',
+          'sort',
+          'isFilterSystemApp',
+          'isFilterNonInternetApp',
+          'smart',
+          'import',
+          'export',
+        ], ListFooter(text: context.appLocalizations.formerAccessControl)),
         confirmationAction: hasChanges
             ? IconButtonData(
                 glyph: AppGlyphs.check,

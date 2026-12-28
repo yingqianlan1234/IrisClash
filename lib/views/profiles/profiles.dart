@@ -137,9 +137,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
             refresh &&
             (ref.watch(loadingProvider(LoadingTag.profilesRefresh)) ||
                 profiles.length == 1 &&
-                    ref.watch(
-                      isUpdatingProvider(profiles.single.updatingKey),
-                    ));
+                    ref.watch(isUpdatingProvider(profiles.single.updatingKey)));
         final grid = _ProfilesGrid(
           profiles: profiles,
           currentProfileId: state.currentProfileId,
@@ -161,9 +159,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
                       '${SettingsLocation.of(context)?.label ?? appLocalizations.profiles}',
                 )
               : null,
-          iconActions: picker
-              ? const []
-              : _buildActions(profiles, isMobile),
+          iconActions: picker ? const [] : _buildActions(profiles, isMobile),
           actions: profiles.isEmpty || picker ? null : [_addButton()],
           body: IrisDotCanvas(
             child: NullStatusSwitcher(

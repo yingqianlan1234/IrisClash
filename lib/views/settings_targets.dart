@@ -397,11 +397,10 @@ class _Index {
       l.searchRoute,
     ]);
     if (desktop) {
-      group(
-        SettingsPage.network,
-        [...network, l.tun],
-        within: l.searchOverrides,
-      );
+      group(SettingsPage.network, [
+        ...network,
+        l.tun,
+      ], within: l.searchOverrides);
       add('tunOverrideKeys', l.overrideEntries, ['TUN']);
       overrides(appTunOverrideSpec(isLinux: linux, isWindows: windows));
     }
@@ -597,11 +596,10 @@ class _Index {
     overrides(generalOverrideSpec);
     group(SettingsPage.dns, [l.networkRouting], within: l.searchOverrides);
     add('dnsOverrideKeys', l.globalDnsTitle, [l.taskCore, l.searchDns]);
-    group(
-      SettingsPage.dns,
-      [l.networkRouting, l.dnsServer],
-      within: l.searchOverrides,
-    );
+    group(SettingsPage.dns, [
+      l.networkRouting,
+      l.dnsServer,
+    ], within: l.searchOverrides);
     add('advancedDns', l.advancedDns);
     overrides(const DnsView().spec);
   }
@@ -632,11 +630,11 @@ class _Index {
     if (desktop) {
       group(SettingsPage.hotkeys, [l.systemBackup, l.appearanceLanguage]);
       add('hotkeys', l.shortcutTitle, [l.searchKeys, l.hotkeyManagement]);
-      group(
-        SettingsPage.hotkeys,
-        [l.systemBackup, l.appearanceLanguage, l.shortcutTitle],
-        within: l.shortcutTitle,
-      );
+      group(SettingsPage.hotkeys, [
+        l.systemBackup,
+        l.appearanceLanguage,
+        l.shortcutTitle,
+      ], within: l.shortcutTitle);
       for (final action in HotAction.values) {
         add(action.name, action.localizedLabel(l));
       }

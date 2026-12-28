@@ -418,7 +418,10 @@ class _OverviewState extends ConsumerState<_Overview> {
       'more',
       ListItem(
         leading: const GlyphIcon(AppGlyphs.sliders),
-        title: Semantics(expanded: _expanded, child: Text(appLocalizations.more)),
+        title: Semantics(
+          expanded: _expanded,
+          child: Text(appLocalizations.more),
+        ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 4,

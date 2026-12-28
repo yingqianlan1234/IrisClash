@@ -265,11 +265,7 @@ class _AssistantState extends ConsumerState<ConnectionAssistant> {
     ];
   }
 
-  List<Widget> _compose(
-    BuildContext context,
-    AppLocalizations s,
-    bool active,
-  ) {
+  List<Widget> _compose(BuildContext context, AppLocalizations s, bool active) {
     return [
       if (active) ...[
         if (_receipt != null) Text(s.aiSaved),
@@ -318,11 +314,12 @@ class _AssistantState extends ConsumerState<ConnectionAssistant> {
         ),
       ),
       if (active)
-        locateAny(
-          context,
-          const ['preview', 'send', 'confirm', 'receipt'],
-          _action(_receipt == null ? s.aiPreview : s.aiReceipt, _prepare),
-        )
+        locateAny(context, const [
+          'preview',
+          'send',
+          'confirm',
+          'receipt',
+        ], _action(_receipt == null ? s.aiPreview : s.aiReceipt, _prepare))
       else
         _action(s.aiActivate, _activate),
     ];

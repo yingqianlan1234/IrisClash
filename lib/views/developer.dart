@@ -148,7 +148,9 @@ class DeveloperView extends ConsumerWidget {
                   onChanged: (value) {
                     ref
                         .read(appSettingProvider.notifier)
-                        .update((state) => state.copyWith(developerMode: value));
+                        .update(
+                          (state) => state.copyWith(developerMode: value),
+                        );
                   },
                 ),
               ),

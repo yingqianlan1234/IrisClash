@@ -40,11 +40,10 @@ extension _ObjectTargets on _Index {
       'upload': l.upload,
       'save': l.save,
     });
-    group(
-      SettingsPage.extend,
-      [...profiles, l.extend],
-      within: l.searchProfile,
-    );
+    group(SettingsPage.extend, [
+      ...profiles,
+      l.extend,
+    ], within: l.searchProfile);
     fields({
       'extend': l.extend,
       'apply': l.applyNow,
@@ -62,11 +61,10 @@ extension _ObjectTargets on _Index {
       'runtime': l.runtimeConfig,
       'more': l.more,
     });
-    group(
-      SettingsPage.groups,
-      [...custom, l.proxyGroup],
-      within: l.searchProfile,
-    );
+    group(SettingsPage.groups, [
+      ...custom,
+      l.proxyGroup,
+    ], within: l.searchProfile);
     fields({
       'groups': l.proxyGroup,
       'name': l.name,
@@ -85,11 +83,10 @@ extension _ObjectTargets on _Index {
   }
 
   void providerFields() {
-    group(
-      SettingsPage.providers,
-      [...custom, l.providers],
-      within: l.searchProfile,
-    );
+    group(SettingsPage.providers, [
+      ...custom,
+      l.providers,
+    ], within: l.searchProfile);
     fields({
       'providers': l.providers,
       'name': l.name,
@@ -350,11 +347,10 @@ extension _ObjectTargets on _Index {
   }
 
   void _moduleAndDiagnosticFields(List<String> capture) {
-    group(
-      SettingsPage.module,
-      [...capture, l.mitmModule],
-      within: l.mitmModule,
-    );
+    group(SettingsPage.module, [
+      ...capture,
+      l.mitmModule,
+    ], within: l.mitmModule);
     fields({
       'source': l.source,
       'edit': l.edit,
@@ -366,11 +362,11 @@ extension _ObjectTargets on _Index {
       'run': l.script,
       'routing': l.mitmRoutingRules,
     });
-    group(
-      SettingsPage.module,
-      [...capture, l.mitmModule, l.rules],
-      within: l.mitmModule,
-    );
+    group(SettingsPage.module, [
+      ...capture,
+      l.mitmModule,
+      l.rules,
+    ], within: l.mitmModule);
     for (final item in MitmList.values) {
       add(item.key, item.localizedLabel(l));
     }

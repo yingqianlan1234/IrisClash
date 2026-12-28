@@ -10,8 +10,16 @@ class _InboundPortsSection extends StatelessWidget {
       title: l.tailnetInboundPorts,
       footer: l.tailnetInboundPortsNote,
       items: [
-        locateSetting(context, 'inbound.tcp', const _InboundPortsRow(udp: false)),
-        locateSetting(context, 'inbound.udp', const _InboundPortsRow(udp: true)),
+        locateSetting(
+          context,
+          'inbound.tcp',
+          const _InboundPortsRow(udp: false),
+        ),
+        locateSetting(
+          context,
+          'inbound.udp',
+          const _InboundPortsRow(udp: true),
+        ),
       ],
     );
   }

@@ -135,11 +135,11 @@ class TailscaleView extends StatelessWidget {
                     ),
                   ),
                   if (ref.watch(tailnetLiveProvider))
-                    locateAny(
-                      context,
-                      const ['devices', 'exitNode', 'reconnect'],
-                      const _StatusItem(),
-                    ),
+                    locateAny(context, const [
+                      'devices',
+                      'exitNode',
+                      'reconnect',
+                    ], const _StatusItem()),
                 ],
               );
             },
@@ -182,7 +182,8 @@ class TailscaleView extends StatelessWidget {
                 _tailscaleToggle(
                   title: (l) => l.exitNodeLanAccess,
                   select: (s) => s.exitNodeAllowLanAccess,
-                  update: (s, value) => s.copyWith(exitNodeAllowLanAccess: value),
+                  update: (s, value) =>
+                      s.copyWith(exitNodeAllowLanAccess: value),
                 ),
               ),
             ],

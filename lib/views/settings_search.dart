@@ -292,7 +292,9 @@ class _SettingsResultsState extends ConsumerState<_SettingsResults> {
       builder: (context, ref, _) {
         final live = ref.watch(profileProvider(id));
         if (live == null || !accepts(live)) {
-          return Center(child: Text(context.appLocalizations.searchUnavailable));
+          return Center(
+            child: Text(context.appLocalizations.searchUnavailable),
+          );
         }
         return child;
       },

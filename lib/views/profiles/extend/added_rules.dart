@@ -254,11 +254,10 @@ class _AddedRulesContentState extends ConsumerState<AddedRulesContent> {
           SliverPadding(
             padding: context.listInsets.page(),
             sliver: SliverToBoxAdapter(
-              child: locateAny(
-                context,
-                const ['global', 'disable'],
-                generateGroup([_GlobalAddedRulesItem(_profileId)]),
-              ),
+              child: locateAny(context, const [
+                'global',
+                'disable',
+              ], generateGroup([_GlobalAddedRulesItem(_profileId)])),
             ),
           ),
           SliverPadding(
