@@ -1,4 +1,6 @@
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/iris_controls.dart';
+import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart';
@@ -54,4 +56,36 @@ void expectVariedGlyphSections(
       reason: 'Vary the accent between sections',
     );
   }
+}
+
+void expectIrisSection(
+  WidgetTester tester,
+  Glyph anchor,
+  List<Glyph> expected,
+) {
+  final sheet = find.widgetWithGlyph(IrisGlazedSheet, anchor);
+  final wells = find.descendant(of: sheet, matching: find.byType(IrisIconWell));
+  expect(
+    tester.widgetList<IrisIconWell>(wells).map((well) => well.glyph),
+    expected,
+  );
+}
+
+void expectIrisDivider(WidgetTester tester, Finder title) {
+  final sheet = find.ancestor(
+    of: title,
+    matching: find.byType(IrisGlazedSheet),
+  );
+  final line = find.descendant(
+    of: find
+        .descendant(of: sheet, matching: find.byType(IrisSheetDivider))
+        .first,
+    matching: find.byType(ColoredBox),
+  );
+  expect(tester.getTopLeft(line).dx, tester.getTopLeft(title).dx);
+  expect(tester.getSize(line).height, 1);
+  expect(
+    tester.widget<ColoredBox>(line).color,
+    tester.element(line).colorScheme.irisLineHairline,
+  );
 }

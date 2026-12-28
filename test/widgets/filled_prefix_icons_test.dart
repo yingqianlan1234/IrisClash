@@ -353,12 +353,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Tools keeps the line glyph on the responsive inset', (
+  testWidgets('Tools aligns icon slots, labels and dividers across widths', (
     tester,
   ) async {
     addTearDown(tester.view.reset);
     tester.view.devicePixelRatio = 1;
-    for (final (width, inset) in [(390.0, 16), (402.0, 16), (420.0, 20)]) {
+    for (final width in [390.0, 402.0, 420.0]) {
       final size = Size(width, 2000);
       tester.view.physicalSize = size;
       container.read(viewSizeProvider.notifier).value = size;
@@ -369,7 +369,6 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      const bare = 2.25 * 22 / 24;
       final l = currentAppLocalizations;
       for (final (glyph, title) in [
         (AppGlyphs.backupRestore, 'Backup and restore'),
@@ -377,30 +376,19 @@ void main() {
       ]) {
         expect(find.text(title).hitTestable(), findsOneWidget);
         final icon = find.byGlyph(glyph);
-        final row = find.ancestor(of: icon, matching: find.byType(ListRow));
-        final box = tester.getRect(icon);
-        expect(box.size, const Size.square(22));
-        expect(box.left + bare - tester.getTopLeft(row).dx, inset);
-        final titleX = tester.getTopLeft(find.text(title)).dx;
-        expect(titleX - (box.right - bare), 14);
+        final row = find.ancestor(of: icon, matching: find.byType(IrisListRow));
+        final well = find.ancestor(
+          of: icon,
+          matching: find.byType(IrisIconWell),
+        );
+        final slot = tester.getRect(well);
+        expect(slot.size, const Size.square(28));
+        expect(slot.left - tester.getTopLeft(row).dx, 16);
+        expect(tester.getSize(icon), const Size.square(17));
+        expect(tester.getCenter(icon), slot.center);
+        expect(tester.getTopLeft(find.text(title)).dx - slot.right, 12);
       }
-      final icon = find.byGlyph(AppGlyphs.dns);
-      final titleX = tester.getTopLeft(find.text(l.globalDnsTitle)).dx;
-      final item = find.ancestor(
-        of: icon,
-        matching: find.byType(DecorationListItem),
-      );
-      final bounds = tester.getRect(item);
-      final divider = Divider.colorOf(tester.element(item)).toARGB32();
-      expect(
-        tester.renderObject(item),
-        paints..something(
-          (method, args) =>
-              method == #drawRect &&
-              (args[1] as Paint).color.toARGB32() == divider &&
-              (args[0] as Rect).left == titleX - bounds.left,
-        ),
-      );
+      expectIrisDivider(tester, find.text(l.globalDnsTitle));
     }
   });
 
@@ -427,10 +415,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(GlyphBadge), findsWidgets);
+    expect(
+      find.byType(page is ToolsView ? IrisIconWell : GlyphBadge),
+      findsWidgets,
+    );
   }
 
-  testWidgets('tool sections keep varied colors with optional rows hidden', (
+  testWidgets('tool sections keep semantic tones with optional rows hidden', (
     tester,
   ) async {
     container
@@ -450,27 +441,62 @@ void main() {
       expect(expected.values.toSet().length, greaterThanOrEqualTo(2));
     }
 
-    checkTones({
-      AppGlyphs.sun: GlyphTone.system,
-      AppGlyphs.key: GlyphTone.settings,
-      AppGlyphs.dns: GlyphTone.connection,
-      AppGlyphs.backupRestore: GlyphTone.data,
-      AppGlyphs.eye: GlyphTone.settings,
-      AppGlyphs.profiles: GlyphTone.connection,
-      AppGlyphs.resources: GlyphTone.data,
-    });
+    void checkWells(Map<Glyph, IrisIconTone> expected) {
+      final wells = tester.widgetList<IrisIconWell>(find.byType(IrisIconWell));
+      for (final MapEntry(key: glyph, value: tone) in expected.entries) {
+        expect(wells.singleWhere((well) => well.glyph == glyph).tone, tone);
+      }
+    }
+
+    const mainWells = {
+      AppGlyphs.sun: IrisIconTone.neutral,
+      AppGlyphs.key: IrisIconTone.neutral,
+      AppGlyphs.dns: IrisIconTone.neutral,
+      AppGlyphs.backupRestore: IrisIconTone.neutral,
+      AppGlyphs.eye: IrisIconTone.secondary,
+      AppGlyphs.profiles: IrisIconTone.neutral,
+      AppGlyphs.resources: IrisIconTone.neutral,
+      AppGlyphs.sparkle: IrisIconTone.accent,
+    };
+    expect(mainWells.values.toSet().length, 3);
+    checkWells(mainWells);
+    expectIrisSection(tester, AppGlyphs.dns, [
+      AppGlyphs.dns,
+      if (system.isAndroid) AppGlyphs.appsList,
+      AppGlyphs.key,
+    ]);
+    expectIrisSection(tester, AppGlyphs.backupRestore, [
+      AppGlyphs.paintbrush,
+      AppGlyphs.backupRestore,
+      AppGlyphs.info,
+    ]);
     await openTask(tester, l.morePreferences);
-    checkTones({
-      AppGlyphs.clock: GlyphTone.system,
-      AppGlyphs.cpu: GlyphTone.settings,
+    expectIrisSection(tester, AppGlyphs.clock, [
+      AppGlyphs.sliders,
+      AppGlyphs.clock,
+      AppGlyphs.gavel,
+      AppGlyphs.cpu,
+    ]);
+    checkWells({
+      ...mainWells,
+      AppGlyphs.clock: IrisIconTone.neutral,
+      AppGlyphs.gavel: IrisIconTone.neutral,
+      AppGlyphs.cpu: IrisIconTone.neutral,
     });
-    expectVariedGlyphSections([3, 3, 3]);
-    expectVariedGlyphSections([3, 3], hidden: {AppGlyphs.cpu});
     container
         .read(appSettingProvider.notifier)
         .update((s) => s.copyWith(developerMode: false));
     await tester.pumpAndSettle();
-    expectVariedGlyphSections([3, 3]);
+    checkWells({
+      ...mainWells,
+      AppGlyphs.clock: IrisIconTone.neutral,
+      AppGlyphs.gavel: IrisIconTone.neutral,
+    });
+    expectIrisSection(tester, AppGlyphs.clock, [
+      AppGlyphs.sliders,
+      AppGlyphs.clock,
+      AppGlyphs.gavel,
+    ]);
     expect(find.byGlyph(AppGlyphs.cpu), findsNothing);
     await openTask(tester, l.appearanceLanguage);
     checkBadges({
@@ -504,7 +530,7 @@ void main() {
       expect(
         find
             .widgetWithText(
-              ListRow,
+              IrisListRow,
               '${label == l.logs
                   ? l.diagnosticsTitle
                   : label == l.general
@@ -514,7 +540,8 @@ void main() {
             .hitTestable(),
         findsOneWidget,
       );
-      checkBadges({glyph: tone});
+      checkWells({glyph: IrisIconTone.neutral});
+      expect(glyphToneOf(glyph), tone);
       if (label != l.logs) {
         expect(find.byGlyph(AppGlyphs.logs), findsNothing);
       }
