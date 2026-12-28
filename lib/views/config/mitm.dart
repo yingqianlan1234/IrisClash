@@ -198,9 +198,12 @@ class _MitmHostnameView extends ConsumerWidget {
     AppLocalizations appLocalizations,
     SearchQuery query,
   ) {
+    final state = ref.watch(mitmModulesProvider);
+    if (state.isLoading && !state.hasValue) {
+      return null;
+    }
     final modules = [
-      for (final module
-          in ref.watch(mitmModulesProvider).value ?? const <MitmModule>[])
+      for (final module in state.value ?? const <MitmModule>[])
         if (module.enabled)
           (module, ref.watch(mitmModuleContentProvider(module.id))),
     ];
