@@ -16,7 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class AboutView extends ConsumerWidget {
   const AboutView({super.key});
 
-  Future<void> _checkUpdate(BuildContext context, WidgetRef ref) async {
+  static Future<void> checkUpdate(BuildContext context, WidgetRef ref) async {
     final outcome = await ref
         .read(updateActionProvider.notifier)
         .checkUpdate(user: true);
@@ -118,13 +118,13 @@ class AboutView extends ConsumerWidget {
 
     return Scaffold(
       isLoading: isLoading,
-      title: appLocalizations.about,
+      title: appLocalizations.aboutUpdates,
       body: IrisConfigCanvas(
         children: [
           _AboutHero(
-            onCheckUpdate: () {
-              _checkUpdate(context, ref);
-            },
+            onCheckUpdate: isLoading || globalState.installedVersion == null
+                ? null
+                : () => checkUpdate(context, ref),
             onEnterDeveloperMode: () {
               ref
                   .read(appSettingProvider.notifier)
@@ -173,7 +173,7 @@ class AboutView extends ConsumerWidget {
 }
 
 class _AboutHero extends StatelessWidget {
-  final VoidCallback onCheckUpdate;
+  final VoidCallback? onCheckUpdate;
   final VoidCallback onEnterDeveloperMode;
 
   const _AboutHero({
@@ -211,7 +211,9 @@ class _AboutHero extends StatelessWidget {
             alignment: WrapAlignment.center,
             children: [
               _Pill(
-                label: installedVersionLabel(globalState.packageInfo.version),
+                label: globalState.installedVersion == null
+                    ? context.appLocalizations.loading
+                    : installedVersionLabel(globalState.installedVersion!),
                 color: colorScheme.primary,
                 foregroundColor: colorScheme.onPrimary,
               ),

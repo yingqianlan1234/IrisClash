@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -10,23 +11,32 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'config/iris_config_canvas.dart';
 import 'font_family.dart';
+import 'hotkey.dart';
 import 'theme_preview.dart';
 import 'theme_text_scale.dart';
 
 final _floatingBar = appSettingProvider.select((s) => s.floatingNavigationBar);
 
 class ThemeView extends StatelessWidget {
-  const ThemeView({super.key});
+  const ThemeView({super.key, this.includeLanguage = false});
+  final bool includeLanguage;
 
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     return BaseScaffold(
-      title: appLocalizations.theme,
+      title: includeLanguage
+          ? appLocalizations.appearanceLanguage
+          : appLocalizations.theme,
       body: IrisConfigCanvas(
         inset: false,
         children: [
           const ThemeLivePreview(),
+          if (includeLanguage)
+            generateGroup([
+              const _LocaleItem(),
+              if (system.isDesktop) const ShortcutItem(),
+            ]),
           _SectionLine('01', appLocalizations.general),
           const _ThemeModeItem(),
           const SizedBox(height: 12),
@@ -133,11 +143,7 @@ class _ThemeModeItem extends ConsumerWidget {
           pictogram: MiniScreenThumb(screen: dark),
         ),
       ],
-      onChanged: (value) {
-        ref
-            .read(themeSettingProvider.notifier)
-            .update((state) => state.copyWith(themeMode: value));
-      },
+      onChanged: (value) => changeThemeMode(ref, value),
     );
   }
 }
@@ -463,6 +469,58 @@ class _FontFamilyItem extends ConsumerWidget {
                 ),
         ),
       ],
+    );
+  }
+}
+
+void changeThemeMode(WidgetRef ref, ThemeMode value) {
+  ref
+      .read(themeSettingProvider.notifier)
+      .update((state) => state.copyWith(themeMode: value));
+}
+
+class _LocaleItem extends ConsumerWidget {
+  const _LocaleItem();
+
+  String _getLocaleString(BuildContext context, Locale? locale) {
+    if (locale == null) return context.appLocalizations.defaultText;
+    return locale.label;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final locale = ref.watch(
+      appSettingProvider.select((state) => state.locale),
+    );
+    final currentLocale = getLocaleForString(locale);
+    return ListItem<Locale?>.options(
+      leading: const GlyphIcon(AppGlyphs.language),
+      title: Text(context.appLocalizations.language),
+      options: [null, ...AppLocalizations.supportedLocales],
+      onChanged: (Locale? locale) {
+        ref
+            .read(appSettingProvider.notifier)
+            .update((state) => state.copyWith(locale: locale?.toString()));
+      },
+      textBuilder: (locale) => _getLocaleString(context, locale),
+      value: currentLocale == null
+          ? null
+          : basicLocaleListResolution([
+              currentLocale,
+            ], AppLocalizations.supportedLocales),
+    );
+  }
+}
+
+class ShortcutItem extends StatelessWidget {
+  const ShortcutItem({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListItem.open(
+      leading: const GlyphIcon(AppGlyphs.keyboard),
+      title: Text(context.appLocalizations.shortcutTitle),
+      widget: const HotKeyView(),
     );
   }
 }

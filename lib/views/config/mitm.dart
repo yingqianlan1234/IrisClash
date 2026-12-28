@@ -116,11 +116,12 @@ class MitmSection extends StatelessWidget {
 class MitmEnableItem extends ConsumerWidget {
   const MitmEnableItem({super.key});
 
-  Future<void> _handleChanged(
+  static Future<void> setEnabled(
     BuildContext context,
     WidgetRef ref,
-    bool value,
-  ) async {
+    bool value, {
+    bool resetCapture = false,
+  }) async {
     final config = ref.read(patchClashConfigProvider.notifier);
     if (value) {
       final appLocalizations = context.appLocalizations;
@@ -140,7 +141,12 @@ class MitmEnableItem extends ConsumerWidget {
       }
     }
     config.update(
-      (state) => state.copyWith(mitm: state.mitm.copyWith(enable: value)),
+      (state) => state.copyWith(
+        mitm: state.mitm.copyWith(
+          enable: value,
+          capture: resetCapture ? false : state.mitm.capture,
+        ),
+      ),
     );
   }
 
@@ -153,7 +159,7 @@ class MitmEnableItem extends ConsumerWidget {
       leading: const GlyphIcon(AppGlyphs.lockOpen),
       title: Text(context.appLocalizations.httpsDecryption),
       value: enable,
-      onChanged: (value) => _handleChanged(context, ref, value),
+      onChanged: (value) => setEnabled(context, ref, value),
     );
   }
 }

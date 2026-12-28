@@ -23,6 +23,9 @@ void _update(WidgetRef ref, Mitm Function(Mitm) update) {
       .update((state) => state.copyWith(mitm: update(state.mitm)));
 }
 
+void setHttpCapture(WidgetRef ref, bool enabled) =>
+    _update(ref, (state) => state.copyWith(capture: enabled));
+
 List<PopupMenuItem> httpCaptureMenuItems(
   WidgetRef ref,
   AppLocalizations appLocalizations, {
@@ -35,12 +38,12 @@ List<PopupMenuItem> httpCaptureMenuItems(
       subtitle: appLocalizations.httpCaptureMemoryOnly,
       checked: mitm.capture,
       section: PopupMenuSection(title: appLocalizations.httpCapture),
-      onPressed: () => _update(ref, (state) => state.copyWith(capture: true)),
+      onPressed: () => setHttpCapture(ref, true),
     ),
     PopupMenuItem(
       label: appLocalizations.turnOff,
       checked: !mitm.capture,
-      onPressed: () => _update(ref, (state) => state.copyWith(capture: false)),
+      onPressed: () => setHttpCapture(ref, false),
     ),
     PopupMenuItem(
       label: appLocalizations.httpCaptureLimit,

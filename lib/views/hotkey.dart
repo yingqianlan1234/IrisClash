@@ -107,7 +107,7 @@ class HotKeyView extends StatelessWidget {
     final appLocalizations = context.appLocalizations;
     final labels = ShortcutLabels.host();
     return BaseScaffold(
-      title: appLocalizations.hotkeyManagement,
+      title: appLocalizations.shortcutTitle,
       body: IrisConfigCanvas(
         children: [
           const _HotKeyIntro(),
