@@ -223,7 +223,7 @@ void main() {
   });
 
   testWidgets(
-    'dots draw immediately and keep the previous pair until replacement',
+    'dots draw live until the camera matches and only bloom fades in',
     (tester) async {
       GlobeKey key(int pixels, {double longitude = 108}) => (
         longitude: longitude,
@@ -253,8 +253,19 @@ void main() {
           await tester.pump();
           final trace = paint();
           if (trace.images.isNotEmpty && trace.images.last.width == side) {
-            expect(trace.alphas, everyElement(closeTo(.5, .005)));
-            return trace.images;
+            expect(trace.buffers, isEmpty);
+            expect(trace.alphas, [0, closeTo(.5, .005)]);
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 75));
+            final halfway = paint();
+            expect(halfway.images, trace.images);
+            expect(halfway.alphas, [closeTo(.25, .005), closeTo(.5, .005)]);
+            await tester.pump(const Duration(milliseconds: 75));
+            final settled = paint();
+            expect(settled.images, trace.images);
+            expect(settled.buffers, isEmpty);
+            expect(settled.alphas, everyElement(closeTo(.5, .005)));
+            return settled.images;
           }
         }
         fail('No baked image at $side');
@@ -262,6 +273,7 @@ void main() {
 
       await tester.pumpWidget(texture());
       final first = paint();
+      expect(first.images, isEmpty);
       expect(first.buffers, isNotEmpty);
       expect(first.alphas, everyElement(lessThanOrEqualTo(.45)));
       expect(paint().buffers, first.buffers);
@@ -269,14 +281,22 @@ void main() {
       expect(old.map((image) => image.width), [192, 1024]);
       view.value = key(1024, longitude: 109);
       final moving = paint();
-      expect(moving.images, [old.first]);
-      expect(moving.alphas.first, closeTo(.5, .005));
+      expect(moving.images, isEmpty);
       expect(moving.buffers, isNotEmpty);
+      expect(moving.alphas, everyElement(lessThanOrEqualTo(.45)));
       view.value = key(1024);
-      expect(paint().images, old);
+      final aligned = paint();
+      expect(aligned.images, old);
+      expect(aligned.alphas, [0, closeTo(.5, .005)]);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 75));
+      expect(paint().alphas.first, closeTo(.25, .005));
       view.value = key(320);
       await tester.pumpWidget(texture());
-      expect(paint().images, old);
+      final resizing = paint();
+      expect(resizing.images, isEmpty);
+      expect(resizing.buffers, isNotEmpty);
+      expect(resizing.alphas, everyElement(lessThanOrEqualTo(.45)));
       view.value = key(400);
       await tester.pumpWidget(texture());
       final current = await baked(400);
