@@ -9840,6 +9840,36 @@ abstract class AppLocalizations {
   /// **'Privacy and backup'**
   String get taskPrivacy;
 
+  /// No description provided for @captureModules.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture and modules'**
+  String get captureModules;
+
+  /// No description provided for @diagnosticsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs and troubleshooting'**
+  String get diagnosticsTitle;
+
+  /// No description provided for @liveLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Live logs'**
+  String get liveLogs;
+
+  /// No description provided for @statusMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Status and memory'**
+  String get statusMemory;
+
+  /// No description provided for @captureNeedsDecryption.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable HTTPS decryption before turning on capture.'**
+  String get captureNeedsDecryption;
+
   /// No description provided for @taskLogs.
   ///
   /// In en, this message translates to:

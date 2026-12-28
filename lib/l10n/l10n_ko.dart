@@ -5437,6 +5437,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get taskPrivacy => '개인정보 및 백업';
 
   @override
+  String get captureModules => '캡처 및 모듈';
+
+  @override
+  String get diagnosticsTitle => '로그 및 문제 해결';
+
+  @override
+  String get liveLogs => '실시간 로그';
+
+  @override
+  String get statusMemory => '상태 및 메모리';
+
+  @override
+  String get captureNeedsDecryption => '캡처를 켜기 전에 HTTPS 복호화를 활성화하세요.';
+
+  @override
   String get taskLogs => '로그 및 진단';
 
   @override

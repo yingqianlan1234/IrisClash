@@ -5350,6 +5350,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get taskPrivacy => 'プライバシーとバックアップ';
 
   @override
+  String get captureModules => 'キャプチャとモジュール';
+
+  @override
+  String get diagnosticsTitle => 'ログとトラブルシューティング';
+
+  @override
+  String get liveLogs => 'リアルタイムログ';
+
+  @override
+  String get statusMemory => '状態とメモリ';
+
+  @override
+  String get captureNeedsDecryption => 'キャプチャを開始する前に HTTPS 復号を有効にしてください。';
+
+  @override
   String get taskLogs => 'ログと診断';
 
   @override

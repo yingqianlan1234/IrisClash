@@ -5600,6 +5600,22 @@ class AppLocalizationsRu extends AppLocalizations {
   String get taskPrivacy => 'Конфиденциальность и резервные копии';
 
   @override
+  String get captureModules => 'Захват и модули';
+
+  @override
+  String get diagnosticsTitle => 'Журналы и устранение неполадок';
+
+  @override
+  String get liveLogs => 'В реальном времени';
+
+  @override
+  String get statusMemory => 'Состояние и память';
+
+  @override
+  String get captureNeedsDecryption =>
+      'Перед началом захвата включите расшифровку HTTPS.';
+
+  @override
   String get taskLogs => 'Журналы и диагностика';
 
   @override

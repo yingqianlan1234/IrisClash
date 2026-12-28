@@ -5656,6 +5656,22 @@ class AppLocalizationsFr extends AppLocalizations {
   String get taskPrivacy => 'Confidentialité et sauvegarde';
 
   @override
+  String get captureModules => 'Capture et modules';
+
+  @override
+  String get diagnosticsTitle => 'Journaux et dépannage';
+
+  @override
+  String get liveLogs => 'En direct';
+
+  @override
+  String get statusMemory => 'État et mémoire';
+
+  @override
+  String get captureNeedsDecryption =>
+      'Activez le déchiffrement HTTPS avant de lancer la capture.';
+
+  @override
   String get taskLogs => 'Journaux et diagnostic';
 
   @override

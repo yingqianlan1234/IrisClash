@@ -5651,6 +5651,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String get taskPrivacy => 'Privacidad y copia de seguridad';
 
   @override
+  String get captureModules => 'Captura y módulos';
+
+  @override
+  String get diagnosticsTitle => 'Registros y solución de problemas';
+
+  @override
+  String get liveLogs => 'En directo';
+
+  @override
+  String get statusMemory => 'Estado y memoria';
+
+  @override
+  String get captureNeedsDecryption =>
+      'Activa el descifrado HTTPS antes de iniciar la captura.';
+
+  @override
   String get taskLogs => 'Registros y diagnóstico';
 
   @override

@@ -5301,6 +5301,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get taskPrivacy => '隐私与备份';
 
   @override
+  String get captureModules => '抓包与模块';
+
+  @override
+  String get diagnosticsTitle => '日志与排错';
+
+  @override
+  String get liveLogs => '实时日志';
+
+  @override
+  String get statusMemory => '状态与内存';
+
+  @override
+  String get captureNeedsDecryption => '请先开启 HTTPS 解密，再开启抓包。';
+
+  @override
   String get taskLogs => '日志与诊断';
 
   @override
