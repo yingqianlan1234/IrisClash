@@ -267,8 +267,8 @@ void main() {
         matching: find.byType(Text),
       ),
     );
-    expect(method.style?.fontFamily, FontFamily.jetBrainsMono.value);
-
+    expect(method.style?.fontFamily, 'Roboto');
+    expect(method.style?.fontFeatures, [const FontFeature.tabularFigures()]);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
