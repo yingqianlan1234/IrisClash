@@ -480,6 +480,31 @@ class _IrisListRowState extends State<IrisListRow> {
         : _hovered
         ? scheme.irisSurfaceHover
         : Colors.transparent;
+    final end = Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 6,
+      children: [
+        if (widget.trailingValue case final value?)
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: IrisTypography.smMedium(
+                context,
+                color: widget.accentValue ? scheme.irisAccent : scheme.irisInk3,
+              ).toTabular,
+            ),
+          ),
+        ?widget.trailing,
+        if (widget.showChevron)
+          GlyphIcon(
+            AppGlyphs.chevronForward,
+            size: 16,
+            color: scheme.irisInk3.withValues(alpha: 0.72),
+          ),
+      ],
+    );
     final row = AnimatedContainer(
       duration: context.motionDuration(IrisMotion.fast),
       curve: IrisMotion.springCurve,
@@ -527,31 +552,14 @@ class _IrisListRowState extends State<IrisListRow> {
           if (widget.trailingValue != null ||
               widget.trailing != null ||
               widget.showChevron)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 6,
-              children: [
-                if (widget.trailingValue case final value?)
-                  Text(
-                    value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: IrisTypography.smMedium(
-                      context,
-                      color: widget.accentValue
-                          ? scheme.irisAccent
-                          : scheme.irisInk3,
-                    ).toTabular,
+            widget.trailingValue == null
+                ? end
+                : Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: end,
+                    ),
                   ),
-                ?widget.trailing,
-                if (widget.showChevron)
-                  GlyphIcon(
-                    AppGlyphs.chevronForward,
-                    size: 16,
-                    color: scheme.irisInk3.withValues(alpha: 0.72),
-                  ),
-              ],
-            ),
         ],
       ),
     );
