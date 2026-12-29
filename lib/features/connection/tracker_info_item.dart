@@ -124,6 +124,53 @@ class TrackerInfoItem extends StatelessWidget {
     _ => TrackerTraffic(trackerInfo: trackerInfo),
   };
 
+  Widget _buildTitle({
+    required bool wide,
+    required Widget target,
+    required Widget route,
+    required Widget totals,
+    required Widget age,
+    required TextStyle small,
+  }) {
+    if (wide) {
+      return Row(
+        spacing: 12,
+        children: [
+          Expanded(flex: 4, child: target),
+          Expanded(flex: 4, child: route),
+          totals,
+          SizedBox(
+            width: 68,
+            child: Align(alignment: Alignment.centerRight, child: age),
+          ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
+      children: [
+        target,
+        route,
+        Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: Text(
+                trackerInfo.metadata.process,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: small,
+              ),
+            ),
+            totals,
+            Flexible(child: age),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _buildRow(BuildContext context, {required bool selected}) {
     final colorScheme = context.colorScheme;
     final metadata = trackerInfo.metadata;
@@ -192,45 +239,14 @@ class TrackerInfoItem extends StatelessWidget {
             trackerInfo: trackerInfo,
             size: wide ? 36 : 40,
           ),
-          title: wide
-              ? Row(
-                  spacing: 12,
-                  children: [
-                    Expanded(flex: 4, child: target),
-                    Expanded(flex: 4, child: route),
-                    totals,
-                    SizedBox(
-                      width: 68,
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: age,
-                      ),
-                    ),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 4,
-                  children: [
-                    target,
-                    route,
-                    Row(
-                      spacing: 8,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            metadata.process,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: small,
-                          ),
-                        ),
-                        totals,
-                        Flexible(child: age),
-                      ],
-                    ),
-                  ],
-                ),
+          title: _buildTitle(
+            wide: wide,
+            target: target,
+            route: route,
+            totals: totals,
+            age: age,
+            small: small,
+          ),
           onPressed: () => openTrackerInfo(
             context,
             latest?.call() ?? trackerInfo,

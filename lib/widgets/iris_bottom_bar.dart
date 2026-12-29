@@ -226,11 +226,9 @@ class _IrisBottomBarState extends ConsumerState<IrisBottomBar> {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: IrisTypography.sm(
-                    context,
-                    emphasized: selected,
-                    color: ink,
-                  ).copyWith(fontSize: 12),
+                  style: AppTextStyle.caption1
+                      .of(context, emphasized: selected)
+                      .copyWith(color: ink),
                 ),
               ],
             ),

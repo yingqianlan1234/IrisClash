@@ -321,6 +321,73 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
         : Color(dark ? 0xFF609BFF : 0xFF2563EB);
   }
 
+  Widget _buildHud(
+    BuildContext context,
+    String label,
+    bool wide,
+    double hudWidth,
+  ) {
+    final scheme = context.colorScheme;
+    return Positioned(
+      bottom: wide ? 6 : 4,
+      right: wide ? 4 : 8,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: scheme.irisSurface.withValues(alpha: .88),
+            shape: AppShape.all(
+              _hudRadius,
+            ).copyWith(side: BorderSide(color: scheme.irisLineSurface)),
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: hudWidth, maxHeight: 24),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: AppTextStyle.custom(
+                    context,
+                    size: 11,
+                    leading: 13,
+                    weight: FontWeight.w500,
+                  ).toTabular.copyWith(
+                    color: scheme.irisInk2,
+                    letterSpacing: .6,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _syncTexture(BuildContext context, double size, Color ink) {
+    final key = _key(
+      (size * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(
+        1,
+        GlobeTexture.maxPixels,
+      ),
+      ink.toARGB32(),
+    );
+    if (_view == null ||
+        (!_drag &&
+            !_turn.isAnimating &&
+            !_coast.isAnimating &&
+            (_refresh ||
+                key.density != _texture.density ||
+                key.ink != _texture.ink ||
+                key.pixels != _texture.pixels))) {
+      _refresh = false;
+      _texture = key;
+      _view ??= ValueNotifier(key);
+      _view!.value = key;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final ink = widget.data.ink;
@@ -328,7 +395,6 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
     return LayoutBuilder(
       builder: (context, box) {
         final wide = MediaQuery.sizeOf(context).width >= 840;
-        final scheme = context.colorScheme;
         final size = math.min(
           box.maxWidth - (wide ? 32 : 48),
           math.min(
@@ -357,26 +423,7 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
             ? _geometry.route
             : globeRoute(widget.data.region, _global);
         if (size <= 0) return const SizedBox.shrink();
-        final key = _key(
-          (size * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(
-            1,
-            GlobeTexture.maxPixels,
-          ),
-          ink.toARGB32(),
-        );
-        if (_view == null ||
-            (!_drag &&
-                !_turn.isAnimating &&
-                !_coast.isAnimating &&
-                (_refresh ||
-                    key.density != _texture.density ||
-                    key.ink != _texture.ink ||
-                    key.pixels != _texture.pixels))) {
-          _refresh = false;
-          _texture = key;
-          _view ??= ValueNotifier(key);
-          _view!.value = key;
-        }
+        _syncTexture(context, size, ink);
         final calibrating = _change != null;
         final reading = GlobeScope.of(context)?.reading;
         void start(DragStartDetails details) {
@@ -427,46 +474,7 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
               ),
             ),
             if (widget.data.hudText case final label?)
-              Positioned(
-                bottom: wide ? 6 : 4,
-                right: wide ? 4 : 8,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: ShapeDecoration(
-                      color: scheme.irisSurface.withValues(alpha: .88),
-                      shape: AppShape.all(_hudRadius).copyWith(
-                        side: BorderSide(color: scheme.irisLineSurface),
-                      ),
-                    ),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: hudWidth,
-                        maxHeight: 24,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            label,
-                            style: AppTextStyle.caption2
-                                .of(context)
-                                .toTabular
-                                .copyWith(
-                                  color: scheme.irisInk2,
-                                  letterSpacing: .6,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              _buildHud(context, label, wide, hudWidth),
           ],
         );
       },

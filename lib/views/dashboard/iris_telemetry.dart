@@ -140,6 +140,100 @@ class _TelemetryCell extends StatelessWidget {
   final Widget foot;
   final VoidCallback? onTap;
 
+  Widget _buildHeader(BuildContext context, double scale) {
+    final scheme = context.colorScheme;
+    return SizedBox(
+      height: 18 * scale,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyle.custom(
+                context,
+                size: 12,
+                leading: 16,
+                weight: FontWeight.w500,
+              ).copyWith(color: scheme.irisInk2),
+            ),
+          ),
+          Text(
+            direction?.trim() ?? (kind == _Reading.conns ? '↗' : '⇅'),
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(color: scheme.irisInk3),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReading(BuildContext context, bool calibration) {
+    final scheme = context.colorScheme;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Semantics(
+        label: calibration
+            ? '$label ${kind.format(value)}'
+            : kind.format(value),
+        excludeSemantics: true,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: value.toDouble()),
+          duration: context.motionDuration(
+            Duration(milliseconds: kind == _Reading.conns ? 220 : 420),
+          ),
+          curve: IrisMotion.trace,
+          builder: (context, current, _) {
+            final text = kind.format(current);
+            final split = text.indexOf(' ');
+            return Text.rich(
+              TextSpan(
+                children: [
+                  if (calibration)
+                    TextSpan(
+                      text: direction,
+                      style: AppTextStyle.callout.of(context),
+                    ),
+                  TextSpan(
+                    text: split < 0 ? text : text.substring(0, split),
+                  ),
+                  if (split >= 0) ...[
+                    const WidgetSpan(
+                      alignment: PlaceholderAlignment.baseline,
+                      baseline: TextBaseline.alphabetic,
+                      child: SizedBox(width: 4),
+                    ),
+                    TextSpan(
+                      text: text.substring(split + 1),
+                      style: AppTextStyle.custom(
+                        context,
+                        size: 12,
+                        leading: 16,
+                        weight: FontWeight.w500,
+                      ).toTabular.copyWith(color: scheme.irisInk3),
+                    ),
+                  ],
+                ],
+              ),
+              style: AppTextStyle.custom(
+                context,
+                size: 22,
+                leading: 26,
+                weight: FontWeight.w600,
+              ).toTabular.copyWith(
+                letterSpacing: -.44,
+                color: scheme.irisInk1,
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final calibration =
@@ -147,7 +241,6 @@ class _TelemetryCell extends StatelessWidget {
     final content = LayoutBuilder(
       builder: (context, box) {
         final compact = box.maxHeight < 90;
-        final scheme = context.colorScheme;
         final scale = math.max(
           1.0,
           MediaQuery.textScalerOf(context).scale(16) / 16,
@@ -165,104 +258,12 @@ class _TelemetryCell extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (!compact) ...[
-                SizedBox(
-                  height: 18 * scale,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyle.caption1
-                              .of(context)
-                              .copyWith(
-                                height: 16 / 12,
-                                fontWeight: FontWeight.w500,
-                                color: scheme.irisInk2,
-                              ),
-                        ),
-                      ),
-                      Text(
-                        direction?.trim() ??
-                            (kind == _Reading.conns ? '↗' : '⇅'),
-                        style: AppTextStyle.caption1
-                            .of(context)
-                            .copyWith(color: scheme.irisInk3),
-                      ),
-                    ],
-                  ),
-                ),
+                _buildHeader(context, scale),
                 SizedBox(height: 6 * scale),
               ],
               SizedBox(
                 height: compact ? math.max(0.0, box.maxHeight - 6) : 28 * scale,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Semantics(
-                    label: calibration
-                        ? '$label ${kind.format(value)}'
-                        : kind.format(value),
-                    excludeSemantics: true,
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(end: value.toDouble()),
-                      duration: context.motionDuration(
-                        Duration(
-                          milliseconds: kind == _Reading.conns ? 220 : 420,
-                        ),
-                      ),
-                      curve: IrisMotion.trace,
-                      builder: (context, current, _) {
-                        final text = kind.format(current);
-                        final split = text.indexOf(' ');
-                        return Text.rich(
-                          TextSpan(
-                            children: [
-                              if (calibration)
-                                TextSpan(
-                                  text: direction,
-                                  style: AppTextStyle.callout.of(context),
-                                ),
-                              TextSpan(
-                                text: split < 0
-                                    ? text
-                                    : text.substring(0, split),
-                              ),
-                              if (split >= 0) ...[
-                                const WidgetSpan(
-                                  alignment: PlaceholderAlignment.baseline,
-                                  baseline: TextBaseline.alphabetic,
-                                  child: SizedBox(width: 4),
-                                ),
-                                TextSpan(
-                                  text: text.substring(split + 1),
-                                  style: AppTextStyle.caption1
-                                      .of(context)
-                                      .toTabular
-                                      .copyWith(
-                                        color: scheme.irisInk3,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          style:
-                              AppTextStyle.custom(
-                                context,
-                                size: 22,
-                                leading: 26,
-                                weight: FontWeight.w600,
-                              ).toTabular.copyWith(
-                                letterSpacing: -.44,
-                                color: scheme.irisInk1,
-                              ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
+                child: _buildReading(context, calibration),
               ),
               if (!compact) ...[
                 SizedBox(height: 8 * scale),

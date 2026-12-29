@@ -218,10 +218,7 @@ class _NodeCellState extends ConsumerState<NodeCell> {
                           labelData.text,
                           style: AppTextStyle.callout
                               .of(context, emphasized: inUse)
-                              .copyWith(
-                                color: c.ink,
-                                fontWeight: inUse ? FontWeight.w600 : null,
-                              ),
+                              .copyWith(color: c.ink),
                         ),
                         Text(
                           subtitle,

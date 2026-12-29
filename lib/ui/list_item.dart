@@ -325,94 +325,109 @@ class ListItem<T> extends StatelessWidget {
     );
   }
 
+  Widget _buildOpen(
+    BuildContext context,
+    ItemPosition? position,
+    _OpenAction openDelegate,
+  ) {
+    final onChanged = openDelegate.onChanged;
+    if (!openDelegate.enabled) {
+      // Dimmed as a disabled Switch draws its thumb; the row's text stays as it is.
+      return _buildRow(
+        context,
+        position: position,
+        trailingInset: chevronInset,
+        trailing:
+            trailing ??
+            GlyphIcon(
+              Glyphs.chevronForward,
+              color: context.colorScheme.onSurface.opacity38,
+            ),
+      );
+    }
+    if (!context.isMobileView) {
+      return _buildRow(
+        context,
+        position: position,
+        trailing: _pageTrailing,
+        trailingInset: chevronInset,
+        onTap: () async {
+          final result = await showNestedExtend<dynamic>(
+            context,
+            props: ExtendProps(forceFull: openDelegate.forceFull),
+            builder: openDelegate.buildPage,
+          );
+          onChanged?.call(result);
+        },
+      );
+    }
+    return OpenContainer<dynamic>(
+      clipBehavior: Clip.none,
+      closedShape: position == null
+          ? null
+          : AppShape.of(listItemRadiusOf(position)),
+      closedBuilder: (context, action) {
+        return _buildRow(
+          context,
+          position: position,
+          trailing: _pageTrailing,
+          trailingInset: chevronInset,
+          onTap: action,
+        );
+      },
+      onClosed: onChanged,
+      openBuilder: (context, action) {
+        return openDelegate.buildPage(context);
+      },
+    );
+  }
+
+  Widget _buildOptions(
+    BuildContext context,
+    ItemPosition? position,
+    _OptionsAction<T> optionsDelegate,
+  ) {
+    PopupOpen? openMenu;
+    return _buildRow(
+      context,
+      position: position,
+      // As on an iOS pop-up row, a tap anywhere opens the value's menu.
+      onTap: () => openMenu?.call(),
+      trailingInset: _OptionsValueButton.endInset,
+      trailing: PopupAnchor(
+        bare: true,
+        targetBuilder: (open) {
+          openMenu = open;
+          return _OptionsValueButton(
+            label: optionsDelegate.textBuilder(optionsDelegate.value),
+            onPressed: open,
+          );
+        },
+        popupBuilder: (_) => PopupMenu(
+          items: [
+            for (final option in optionsDelegate.options)
+              PopupMenuItem(
+                label: optionsDelegate.textBuilder(option),
+                checked: option == optionsDelegate.value,
+                section: optionsDelegate.sectionStarts.contains(option)
+                    ? const PopupMenuSection()
+                    : null,
+                onPressed: () => optionsDelegate.onChanged(option),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final position = ItemPositionProvider.of(context)?.position;
     switch (_action) {
       case final _OpenAction openDelegate:
-        final onChanged = openDelegate.onChanged;
-        if (!openDelegate.enabled) {
-          // Dimmed as a disabled Switch draws its thumb; the row's text stays as it is.
-          return _buildRow(
-            context,
-            position: position,
-            trailingInset: chevronInset,
-            trailing:
-                trailing ??
-                GlyphIcon(
-                  Glyphs.chevronForward,
-                  color: context.colorScheme.onSurface.opacity38,
-                ),
-          );
-        }
-        if (!context.isMobileView) {
-          return _buildRow(
-            context,
-            position: position,
-            trailing: _pageTrailing,
-            trailingInset: chevronInset,
-            onTap: () async {
-              final result = await showNestedExtend<dynamic>(
-                context,
-                props: ExtendProps(forceFull: openDelegate.forceFull),
-                builder: openDelegate.buildPage,
-              );
-              onChanged?.call(result);
-            },
-          );
-        }
-        return OpenContainer<dynamic>(
-          clipBehavior: Clip.none,
-          closedShape: position == null
-              ? null
-              : AppShape.of(listItemRadiusOf(position)),
-          closedBuilder: (context, action) {
-            return _buildRow(
-              context,
-              position: position,
-              trailing: _pageTrailing,
-              trailingInset: chevronInset,
-              onTap: action,
-            );
-          },
-          onClosed: onChanged,
-          openBuilder: (context, action) {
-            return openDelegate.buildPage(context);
-          },
-        );
+        return _buildOpen(context, position, openDelegate);
       case final _OptionsAction options:
-        final optionsDelegate = options as _OptionsAction<T>;
-        PopupOpen? openMenu;
-        return _buildRow(
-          context,
-          position: position,
-          // As on an iOS pop-up row, a tap anywhere opens the value's menu.
-          onTap: () => openMenu?.call(),
-          trailingInset: _OptionsValueButton.endInset,
-          trailing: PopupAnchor(
-            bare: true,
-            targetBuilder: (open) {
-              openMenu = open;
-              return _OptionsValueButton(
-                label: optionsDelegate.textBuilder(optionsDelegate.value),
-                onPressed: open,
-              );
-            },
-            popupBuilder: (_) => PopupMenu(
-              items: [
-                for (final option in optionsDelegate.options)
-                  PopupMenuItem(
-                    label: optionsDelegate.textBuilder(option),
-                    checked: option == optionsDelegate.value,
-                    section: optionsDelegate.sectionStarts.contains(option)
-                        ? const PopupMenuSection()
-                        : null,
-                    onPressed: () => optionsDelegate.onChanged(option),
-                  ),
-              ],
-            ),
-          ),
-        );
+        return _buildOptions(context, position, options as _OptionsAction<T>);
       case final _InputAction inputDelegate:
         return _buildRow(
           context,

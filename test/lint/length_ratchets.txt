@@ -35,7 +35,7 @@ file-lines test/features/custom_quick_edit_test.dart 1333
 file-lines test/features/list_editor_page_test.dart 702
 file-lines test/features/profile_views_test.dart 1060
 file-lines test/manager/core_manager_test.dart 3097
-file-lines test/manager/window_header_test.dart 791
+file-lines test/manager/window_header_test.dart 783
 file-lines test/manager/window_manager_test.dart 792
 file-lines test/models/config_test.dart 1780
 file-lines test/pages/editor_keyboard_test.dart 710
@@ -71,7 +71,7 @@ file-lines test/views/mitm_modules_view_test.dart 1760
 file-lines test/views/proxy_providers_view_test.dart 939
 file-lines test/views/requests_dns_test.dart 1135
 file-lines test/views/requests_http_test.dart 827
-file-lines test/views/requests_test.dart 2843
+file-lines test/views/requests_test.dart 2841
 file-lines test/views/usage_view_test.dart 862
 file-lines test/widgets/appbar_actions_test.dart 638
 file-lines test/widgets/bar_item_presence_test.dart 1172
@@ -89,7 +89,6 @@ fn-lines lib/database/database.dart::Database._migrateToCustomProfiles 133
 fn-lines lib/features/connection/mitm_exchange_detail.dart::_MitmExchangeDetail._buildOverview 125
 fn-lines lib/features/connection/tracker_timeline.dart::trackerTimelineEvents 158
 fn-lines lib/pages/error.dart::_InitErrorScreenState.build 128
-fn-lines lib/ui/list_item.dart::ListItem.build 127
 fn-lines lib/views/config/dns.dart::_DnsOverrideSpec.fieldOf 158
 fn-lines lib/views/dashboard/dashboard.dart::_DesktopDashboard.build 126
 fn-lines lib/views/dashboard/widgets/profiles.dart::ProfilesCard.build 142

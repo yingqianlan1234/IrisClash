@@ -271,13 +271,12 @@ class _TopNavTabState extends State<_TopNavTab> {
         : _hovered
         ? scheme.irisInk1
         : scheme.irisInk2;
-    final style = AppTextStyle.subheadline
-        .of(context, emphasized: widget.selected)
-        .copyWith(
-          color: fg,
-          fontSize: 14,
-          fontWeight: widget.selected ? FontWeight.w600 : FontWeight.w500,
-        );
+    final style = AppTextStyle.custom(
+      context,
+      size: 14,
+      leading: 20,
+      weight: widget.selected ? FontWeight.w600 : FontWeight.w500,
+    ).copyWith(color: fg);
     return Semantics(
       button: true,
       selected: widget.selected,

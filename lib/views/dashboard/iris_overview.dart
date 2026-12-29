@@ -340,46 +340,98 @@ class _PrimaryControlAxis extends ConsumerWidget {
   final int? delay;
   final VoidCallback onOpenNodes;
 
+  Widget _anchor(
+    BuildContext context,
+    IrisGlobeLayout? layout,
+    bool editing,
+    String key,
+    Widget child,
+  ) {
+    final level = layout?.level(key);
+    if (level == 'hidden' && !editing) {
+      return const SizedBox.shrink();
+    }
+    if (level == 'hidden') {
+      return Stack(
+        alignment: Alignment.center,
+        children: [
+          Opacity(opacity: .65, child: child),
+          DecoratedBox(
+            decoration: ShapeDecoration(
+              shape: AppShape.sm,
+              color: SurfaceLevel.card.colorOf(context.colorScheme),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Text(
+                context.appLocalizations.irisHidden,
+                style: AppTextStyle.caption1.of(context, emphasized: true),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    return Transform.scale(scale: level == 'compact' ? .83 : 1, child: child);
+  }
+
+  Widget _buildWide({
+    required Widget heading,
+    required Widget powerButton,
+    required Widget destination,
+    required Widget modes,
+  }) => LayoutBuilder(
+    builder: (context, box) => Row(
+      children: [
+        SizedBox(
+          width: (box.maxWidth * .46).clamp(360.0, 440.0),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 12, 0, 12),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(height: 68, child: heading),
+                const SizedBox(height: 18),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: SizedBox(
+                    height: 62,
+                    child: Row(
+                      children: [
+                        powerButton,
+                        const SizedBox(width: 14),
+                        Expanded(child: destination),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(height: 38, child: modes),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 24),
+        Expanded(child: globe),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = context.colorScheme;
     final isDirect = mode == Mode.direct;
     final scope = GlobeScope.of(context);
     final layout = scope?.layout;
-    final editingControls = scope?.change != null;
-    Widget anchor(String key, Widget child) {
-      final level = layout?.level(key);
-      if (level == 'hidden' && scope?.change == null) {
-        return const SizedBox.shrink();
-      }
-      if (level == 'hidden') {
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            Opacity(opacity: .65, child: child),
-            DecoratedBox(
-              decoration: ShapeDecoration(
-                shape: AppShape.sm,
-                color: SurfaceLevel.card.colorOf(scheme),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Text(
-                  context.appLocalizations.irisHidden,
-                  style: AppTextStyle.caption1.of(context, emphasized: true),
-                ),
-              ),
-            ),
-          ],
-        );
-      }
-      return Transform.scale(scale: level == 'compact' ? .83 : 1, child: child);
-    }
-
+    final editing = scope?.change != null;
     final titleSize = wide ? 36.0 : 26.0;
     final destination = GlobeArrival(
       GlobeBeat.control,
-      child: anchor(
+      child: _anchor(
+        context,
+        layout,
+        editing,
         'exit',
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
@@ -390,7 +442,7 @@ class _PrimaryControlAxis extends ConsumerWidget {
             exit: exit,
             exitLabel: exitLabel,
             delay: delay,
-            onTap: editingControls ? () {} : onOpenNodes,
+            onTap: editing ? () {} : onOpenNodes,
           ),
         ),
       ),
@@ -405,12 +457,15 @@ class _PrimaryControlAxis extends ConsumerWidget {
     );
     final modes = GlobeArrival(
       GlobeBeat.mode,
-      child: anchor(
+      child: _anchor(
+        context,
+        layout,
+        editing,
         'mode',
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: IgnorePointer(
-            ignoring: editingControls,
+            ignoring: editing,
             child: _HairlineModeSwitcher(mode: mode),
           ),
         ),
@@ -425,7 +480,6 @@ class _PrimaryControlAxis extends ConsumerWidget {
       status: status,
       titleSize: titleSize,
     );
-    final editing = editingControls;
     Widget button(double size) => SizedBox.square(
       dimension: size,
       child: IgnorePointer(
@@ -435,42 +489,11 @@ class _PrimaryControlAxis extends ConsumerWidget {
     );
 
     if (wide) {
-      return LayoutBuilder(
-        builder: (context, box) => Row(
-          children: [
-            SizedBox(
-              width: (box.maxWidth * .46).clamp(360.0, 440.0),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(4, 12, 0, 12),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(height: 68, child: heading),
-                    const SizedBox(height: 18),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 420),
-                      child: SizedBox(
-                        height: 62,
-                        child: Row(
-                          children: [
-                            button(56),
-                            const SizedBox(width: 14),
-                            Expanded(child: destination),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(height: 38, child: modes),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 24),
-            Expanded(child: globe),
-          ],
-        ),
+      return _buildWide(
+        heading: heading,
+        powerButton: button(56),
+        destination: destination,
+        modes: modes,
       );
     }
     return Column(
@@ -688,102 +711,6 @@ class _AnomalyStrip extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _ExitMap extends ConsumerStatefulWidget {
-  const _ExitMap({
-    required this.link,
-    required this.delay,
-    required this.node,
-    required this.embedded,
-    required this.mode,
-    required this.active,
-    required this.paused,
-    required this.available,
-  });
-
-  final int? delay;
-  final String? node;
-  final GlobeLink link;
-  final bool embedded;
-  final Mode mode;
-  final bool active;
-  final bool paused;
-  final bool available;
-
-  @override
-  ConsumerState<_ExitMap> createState() => _ExitMapState();
-}
-
-class _ExitMapState extends ConsumerState<_ExitMap> {
-  late final OutboundIpProbe _probe;
-
-  @override
-  void initState() {
-    super.initState();
-    _probe = ref.read(outboundIpProbeProvider.notifier);
-    if (widget.node case final name?) _probe.watch(name);
-  }
-
-  @override
-  void didUpdateWidget(_ExitMap oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.node == widget.node) return;
-    if (oldWidget.node case final name?) _probe.unwatch(name);
-    if (widget.node case final name?) _probe.watch(name);
-  }
-
-  @override
-  void dispose() {
-    if (widget.node case final name?) _probe.unwatch(name);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final name = widget.node;
-    final probedCode = name == null
-        ? null
-        : ref.watch(
-            outboundIpProbeProvider.select(
-              (state) => state.entryOf(name).value?.countryCode,
-            ),
-          );
-    final upperProbed = probedCode?.toUpperCase();
-    final hudText = switch ((widget.active, widget.paused, widget.mode)) {
-      (false, _, _) => 'STANDBY',
-      (true, true, _) => 'SUSPENDED',
-      (true, false, Mode.direct) => 'DIRECT · LOCAL',
-      (true, false, Mode.global) when !widget.available =>
-        'GLOBAL · UNAVAILABLE',
-      (true, false, _) when !widget.available => 'EXIT · UNAVAILABLE',
-      _ when upperProbed != null && upperProbed.isNotEmpty =>
-        'LOCAL → ${irisDestinationLabelOf(upperProbed)}',
-      _ => context.appLocalizations.noData,
-    };
-    if (widget.embedded) {
-      return GlobeScene(
-        link: widget.link,
-        active: widget.active && !widget.paused,
-        mode: widget.mode,
-        region: upperProbed,
-        hudText: widget.link == GlobeLink.normal ? hudText : null,
-        surface: context.colorScheme.surface,
-        delay: widget.delay,
-        ink: context.colorScheme.onSurface,
-      );
-    }
-    return IrisMap(
-      embedded: widget.embedded,
-      beat: name == null
-          ? 0
-          : ref.watch(runTimeProvider.select((time) => (time ?? 0) ~/ 1000)),
-      ink: context.colorScheme.irisSlate,
-      node: name,
-      country: upperProbed,
-      hudText: widget.link == GlobeLink.normal ? hudText : null,
     );
   }
 }

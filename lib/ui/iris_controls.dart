@@ -486,17 +486,17 @@ class _SegmentCellState extends State<_SegmentCell> {
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,
                   style:
-                      IrisTypography.sm(
-                        context,
-                        emphasized: widget.selected,
-                        color: widget.selected
-                            ? scheme.irisInk1
-                            : scheme.irisInk2,
-                      ).toTabular.copyWith(
-                        fontWeight: widget.selected
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                      ),
+                      (widget.selected
+                              ? IrisTypography.sm(
+                                  context,
+                                  emphasized: true,
+                                  color: scheme.irisInk1,
+                                )
+                              : IrisTypography.smMedium(
+                                  context,
+                                  color: scheme.irisInk2,
+                                ))
+                          .toTabular,
                 ),
               ),
             ),
@@ -559,15 +559,16 @@ class _IrisListRowState extends State<IrisListRow> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style:
-                  IrisTypography.smMedium(
-                        context,
-                        color: widget.accentValue
-                            ? scheme.irisInk1
-                            : scheme.irisInk3,
-                      )
-                      .copyWith(
-                        fontWeight: widget.accentValue ? FontWeight.w600 : null,
-                      )
+                  (widget.accentValue
+                          ? IrisTypography.sm(
+                              context,
+                              emphasized: true,
+                              color: scheme.irisInk1,
+                            )
+                          : IrisTypography.smMedium(
+                              context,
+                              color: scheme.irisInk3,
+                            ))
                       .toTabular,
             ),
           ),
