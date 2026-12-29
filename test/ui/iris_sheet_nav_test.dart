@@ -1,0 +1,108 @@
+import 'dart:ui' show PointerDeviceKind;
+
+import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/test_app.dart';
+
+void main() {
+  testWidgets('sheet closes from either the default icon or custom label', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const TestApp(
+        wrapInProviderScope: true,
+        child: Center(child: Text('Home')),
+      ),
+    );
+    for (final label in <String?>[null, 'Done']) {
+      final result = showIrisBottomSheet<String>(
+        context: tester.element(find.text('Home')),
+        title: 'Settings',
+        closeLabel: label,
+        builder: (_) => const Text('Options'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Settings'), findsOneWidget);
+      expect(find.text('Options'), findsOneWidget);
+      final close = label == null ? find.byType(GlyphIcon) : find.text(label);
+      await tester.tap(
+        find.descendant(of: find.byType(IrisBottomSheet), matching: close),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(IrisBottomSheet), findsNothing);
+      expect(await result, isNull);
+    }
+  });
+
+  testWidgets('nav highlights hovered tabs and remeasures added destinations', (
+    tester,
+  ) async {
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    const tabs = [
+      IrisTopNavDestination(label: 'Overview', glyph: AppGlyphs.dashboard),
+      IrisTopNavDestination(label: 'Nodes', glyph: AppGlyphs.proxies),
+    ];
+    final selections = <int>[];
+    Future<void> show(int count, int selected) async {
+      await tester.pumpWidget(
+        TestApp(
+          child: Center(
+            child: SizedBox(
+              height: irisTopNavHeight,
+              child: IrisTopNavStrip(
+                destinations: tabs.take(count).toList(),
+                selectedIndex: selected,
+                onSelected: selections.add,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    final strip = find.byType(IrisTopNavStrip);
+    final indicator = find.descendant(
+      of: strip,
+      matching: find.byType(AnimatedPositioned),
+    );
+    await show(1, 0);
+    expect(
+      tester.getCenter(indicator).dx,
+      closeTo(tester.getCenter(find.text('Overview')).dx, 0.01),
+    );
+    await show(2, 0);
+    final nodes = find.text('Nodes');
+    final scheme = tester.element(nodes).colorScheme;
+    expect(tester.widget<Text>(nodes).style?.color, scheme.irisInk2);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(nodes));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(nodes).style?.color, scheme.irisInk1);
+    final box = tester.widget<DecoratedBox>(
+      find.ancestor(of: nodes, matching: find.byType(DecoratedBox)).first,
+    );
+    expect(
+      (box.decoration as ShapeDecoration).color,
+      scheme.onSurface.withValues(alpha: 0.045),
+    );
+    await tester.tap(nodes);
+    expect(selections, [1]);
+    await show(2, 1);
+    expect(
+      tester.getCenter(indicator).dx,
+      closeTo(tester.getCenter(nodes).dx, 0.01),
+    );
+    expect(tester.widget<Text>(nodes).style?.color, scheme.irisAccent);
+  });
+}
