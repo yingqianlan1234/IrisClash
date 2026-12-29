@@ -30,16 +30,7 @@ class IrisGrid {
     bool editing = false,
   }) {
     final wide = size.width >= 780;
-    final rowMetrics =
-        overview &&
-        !editing &&
-        !wide &&
-        slots.length >= 3 &&
-        slots[0].module == IrisModule.speed &&
-        slots[1].module == IrisModule.connections &&
-        slots[2].module == IrisModule.traffic &&
-        slots.take(3).every((s) => s.tier != IrisTier.large);
-    final columns = wide || rowMetrics ? 4 : 2;
+    final columns = wide ? 4 : 2;
     final gap = editing || wide ? 10.0 : 8.0;
     final unit = (size.width + gap) / columns;
     final offset = warning ? 36.0 : 0.0;
@@ -47,17 +38,18 @@ class IrisGrid {
     var column = 0;
     var row = 0.0;
     var last = 0.0;
-    for (final slot in slots) {
-      final span =
-          rowMetrics &&
-              slot.module.columns == 2 &&
-              slot.module != IrisModule.speed
-          ? 4
+    for (final (index, slot) in slots.indexed) {
+      final module = slot.module;
+      final remaining = column == columns ? columns : columns - column;
+      final paired =
+          (index > 0 && slots[index - 1].module.columns == 1 && column > 0) ||
+          (index + 1 < slots.length && slots[index + 1].module.columns == 1);
+      final span = module.columns == 1 && !paired
+          ? remaining
           : wide &&
-                (slot.module == IrisModule.groups ||
-                    slot.module == IrisModule.subscription)
-          ? 4
-          : slot.module.columns;
+                (module == IrisModule.groups || module == IrisModule.subscription)
+          ? columns
+          : module.columns;
       if (column + span > columns) {
         y += row + gap;
         column = 0;
@@ -66,8 +58,6 @@ class IrisGrid {
       final h =
           (editing
               ? slot.tier.height
-              : rowMetrics && slots.take(3).contains(slot)
-              ? 80
               : overview &&
                     slot.module == IrisModule.groups &&
                     slot.tier == IrisTier.medium
@@ -88,7 +78,7 @@ class IrisGrid {
     final heroHeight = editing
         ? (size.height * .43).clamp(324.0, 360.0) * scale
         : overview
-        ? (size.height - offset - last).clamp(280.0 * scale, 520.0 * scale)
+        ? (size.height - offset - last).clamp(248.0 * scale, 520.0 * scale)
         : 248.0 * scale;
     hero = Rect.fromLTWH(0, offset, size.width, heroHeight);
     if (hero.bottom > size.height) first = 'M01';

@@ -379,26 +379,31 @@ class IrisQuotaRuler extends StatelessWidget {
     final scheme = context.colorScheme;
     final clamped = ratio.clamp(0.0, 1.0);
     final warn = clamped >= 0.9;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 10,
-      children: [
-        SizedBox(
-          width: 112,
-          height: 10,
-          child: _GrowingTrack(
-            ratio: clamped,
-            active: warn ? scheme.irisDanger : scheme.irisAccent,
+    return LayoutBuilder(
+      builder: (context, box) => Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: _GrowingTrack(
+              ratio: clamped,
+              active: warn ? scheme.irisDanger : scheme.irisAccent,
+            ),
           ),
-        ),
-        Text(
-          '$usedLabel / $totalLabel',
-          style: AppTextStyle.caption1
-              .of(context, emphasized: warn)
-              .toTabular
-              .copyWith(color: warn ? scheme.irisDanger : scheme.irisInk3),
-        ),
-      ],
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: box.maxWidth * .72),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '$usedLabel / $totalLabel',
+                style: AppTextStyle.caption1
+                    .of(context, emphasized: warn)
+                    .toTabular
+                    .copyWith(color: warn ? scheme.irisDanger : scheme.irisInk3),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

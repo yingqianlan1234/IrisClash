@@ -172,7 +172,10 @@ class _IrisSubscriptionBandState extends ConsumerState<IrisSubscriptionBand>
                             ),
                           ),
                           if (profile?.lastUpdateDate != null)
-                            Flexible(
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: box.maxWidth * .25,
+                              ),
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: LastUpdateTimeText(
@@ -193,16 +196,12 @@ class _IrisSubscriptionBandState extends ConsumerState<IrisSubscriptionBand>
                         ),
                       if (!compact && hasQuota)
                         Flexible(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: IrisQuotaRuler(
-                              ratio:
-                                  (quota.upload + quota.download) / quota.total,
-                              usedLabel: dashboardTraffic(
-                                quota.upload + quota.download,
-                              ),
-                              totalLabel: dashboardTraffic(quota.total),
+                          child: IrisQuotaRuler(
+                            ratio: (quota.upload + quota.download) / quota.total,
+                            usedLabel: dashboardTraffic(
+                              quota.upload + quota.download,
                             ),
+                            totalLabel: dashboardTraffic(quota.total),
                           ),
                         ),
                       if (roomy && profile != null)

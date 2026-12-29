@@ -453,8 +453,8 @@ void main() {
   );
 
   for (final (size, inset, heroHeight) in [
-    (const Size(390, 844), 174.0, 402.0),
-    (const Size(360, 640), 96.0, 288.0),
+    (const Size(390, 844), 174.0, 322.0),
+    (const Size(360, 640), 96.0, 248.0),
   ]) {
     testWidgets('phone shell fits default modules above navigation at $size', (
       tester,

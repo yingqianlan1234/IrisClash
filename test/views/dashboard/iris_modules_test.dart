@@ -7,6 +7,34 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('phone readings pair only when both are visible', () {
+    for (final metric in [IrisModule.traffic, IrisModule.connections]) {
+      for (final paired in [false, true]) {
+        final grid = IrisGrid(
+          defaultSlots([
+            IrisModule.speed,
+            metric,
+            if (paired)
+              metric == IrisModule.traffic
+                  ? IrisModule.connections
+                  : IrisModule.traffic,
+            IrisModule.subscription,
+          ]),
+          const Size(360, 700),
+          overview: true,
+          warning: false,
+          scale: 1,
+        );
+        final speed = grid.rects[IrisModule.speed]!;
+        final reading = grid.rects[metric]!;
+        expect(speed.width, 360);
+        expect(reading.top, speed.bottom + 8);
+        expect(reading.width, paired ? 176 : 360);
+        expect(grid.rects[IrisModule.subscription]!.top, reading.bottom + 8);
+      }
+    }
+  });
+
   test(
     'default and custom grids account for the fixed region, gaps and warning',
     () {

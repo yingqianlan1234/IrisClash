@@ -36,6 +36,46 @@ class _SilentIpProbe extends OutboundIpProbe {
 }
 
 void main() {
+  testWidgets('quota uses the space up to the sync action', (tester) async {
+    final profile = Profile.normal(url: 'https://example.com/sub').copyWith(
+      label: 'Long subscription name for a narrow screen',
+      lastUpdateDate: DateTime.now(),
+      subscriptionInfo: const SubscriptionInfo(download: 4096, total: 8192),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        profilesProvider.overrideWith(() => TestProfiles([profile])),
+        currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+      ],
+    );
+    addTearDown(container.dispose);
+    globalState.container = container;
+    for (final width in [296.0, 390.0]) {
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: TestApp(
+            child: Center(
+              child: SizedBox(
+                width: width,
+                height: 56,
+                child: const IrisSubscriptionBand(groups: []),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final ruler = tester.getRect(find.byType(IrisQuotaRuler));
+      final band = tester.getRect(find.byType(IrisSubscriptionBand));
+      final sync = tester.getRect(find.text(currentAppLocalizations.sync));
+      expect(ruler.left, band.left + 12);
+      expect(ruler.width, greaterThan(width / 2));
+      expect(ruler.right, lessThan(sync.left));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   const normalGroups = [
     Group(
       name: '🖥️ 日常使用',
