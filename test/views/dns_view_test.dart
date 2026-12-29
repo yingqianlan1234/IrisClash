@@ -263,7 +263,7 @@ void main() {
   ) async {
     await pumpView(tester);
     setKeys({DnsOverrideKey.ipv6});
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.text('IPv6'), findsOneWidget);
     await tester.tap(find.byType(Switch).last);
@@ -318,7 +318,7 @@ void main() {
             defaultNameserver: ['223.5.5.5'],
           ),
         );
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text(currentAppLocalizations.listen));
     await tester.pumpAndSettle();
@@ -346,7 +346,7 @@ void main() {
       'out hosts', (tester) async {
     await pumpView(tester);
     setKeys({DnsOverrideKey.enhancedMode});
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text(currentAppLocalizations.dnsMode));
     await tester.pumpAndSettle();

@@ -286,6 +286,7 @@ void main() {
             ),
             findsNothing,
           );
+          await tester.pumpAndSettle();
           expect(tester.getTopLeft(find.byType(ProfileItem)).dy, screenTop);
           expect(position.pixels, position.minScrollExtent);
           expect(itemOffset(), rest);

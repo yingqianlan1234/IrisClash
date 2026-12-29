@@ -22,7 +22,6 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
     final taps = <String>[];
     Future<void> show(String name, {bool reduced = false}) => tester.pumpWidget(
       MediaQuery(
@@ -58,6 +57,7 @@ void main() {
     await show('one', reduced: true);
     expect(tester.getCenter(find.text('one')), start);
     expect(tester.takeException(), isNull);
+    semantics.dispose();
   });
 
   testWidgets(
