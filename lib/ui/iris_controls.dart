@@ -24,9 +24,9 @@ class IrisIconWell extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final (bg, fg) = switch (tone) {
-      IrisIconTone.neutral => (scheme.irisWell, scheme.irisInk2),
-      IrisIconTone.accent => (scheme.irisAccentTint, scheme.irisAccent),
-      IrisIconTone.secondary => (scheme.irisAccent2Tint, scheme.irisAccent2),
+      IrisIconTone.neutral ||
+      IrisIconTone.accent ||
+      IrisIconTone.secondary => (scheme.irisWell, scheme.irisInk2),
       IrisIconTone.warn => (scheme.irisWarnTint, scheme.irisWarn),
       IrisIconTone.danger => (scheme.irisDangerTint, scheme.irisDanger),
     };
@@ -192,8 +192,8 @@ class _IrisDetentSwitchState extends State<IrisDetentSwitch> {
     final enabled = widget.onChanged != null;
     final on = widget.value;
     final duration = context.motionDuration(IrisMotion.mid);
-    final trackColor = on ? scheme.irisAccent : scheme.irisWell;
-    final borderColor = on ? scheme.irisAccent : scheme.irisLineSurface;
+    final trackColor = on ? scheme.irisInk1 : scheme.irisWell;
+    final borderColor = on ? scheme.irisInk1 : scheme.irisLineSurface;
     final puckColor = on ? scheme.irisOnAccent : scheme.irisSurface;
     final switchBody = AnimatedContainer(
       duration: duration,
@@ -217,7 +217,7 @@ class _IrisDetentSwitchState extends State<IrisDetentSwitch> {
             ? AlignmentDirectional.centerEnd
             : AlignmentDirectional.centerStart,
         child: AnimatedContainer(
-          duration: context.motionDuration(IrisMotion.fast),
+          duration: context.motionDuration(const Duration(milliseconds: 140)),
           curve: IrisMotion.springCurve,
           width: _pressed && enabled && !context.disableAnimations ? 25 : 22,
           height: 22,
@@ -265,120 +265,178 @@ class IrisStackedSegmentedRow<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final count = segments.length;
-    final index = segments
-        .indexWhere((segment) => segment.$1 == value)
-        .clamp(0, count > 0 ? count - 1 : 0);
-    final alignX = count <= 1 ? 0.0 : (2.0 * index / (count - 1)) - 1.0;
-    final duration = context.motionDuration(IrisMotion.mid);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        IrisSpace.rowX,
-        IrisSpace.rowY,
-        IrisSpace.rowX,
-        15,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: IrisSpace.stackedGap,
-        children: [
-          Row(
-            spacing: IrisSpace.iconGap,
-            children: [
-              leading,
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  spacing: 10,
-                  children: [
-                    Text(
+    return LayoutBuilder(
+      builder: (context, box) {
+        final inline = box.maxWidth >= 600;
+        final heading = Row(
+          spacing: IrisSpace.iconGap,
+          children: [
+            leading,
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                spacing: 10,
+                children: [
+                  Flexible(
+                    child: Text(
                       title,
                       maxLines: 1,
                       softWrap: false,
                       style: IrisTypography.md(context),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    if (summary != null && summary!.isNotEmpty)
-                      Expanded(
-                        child: Text(
-                          summary!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.end,
-                          style: IrisTypography.sm(
-                            context,
-                            color: scheme.irisInk3,
-                          ),
+                  ),
+                  if (summary != null && summary!.isNotEmpty)
+                    Expanded(
+                      child: Text(
+                        summary!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: IrisTypography.sm(
+                          context,
+                          color: scheme.irisInk3,
                         ),
                       ),
-                  ],
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+        final control = segments.isEmpty
+            ? null
+            : Semantics(
+                container: true,
+                label: title,
+                child: IrisSegments<T>(
+                  segments: segments,
+                  value: value,
+                  onChanged: onChanged,
+                  height: inline ? 34 : IrisSpace.segTrackHeight,
                 ),
+              );
+        return Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: IrisSpace.rowX,
+            vertical: inline ? 11 : IrisSpace.rowY,
+          ),
+          child: inline
+              ? Row(
+                  spacing: 16,
+                  children: [
+                    Expanded(child: heading),
+                    if (control != null) SizedBox(width: 240, child: control),
+                  ],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: IrisSpace.stackedGap,
+                  children: [heading, ?control],
+                ),
+        );
+      },
+    );
+  }
+}
+
+class IrisSegments<T> extends StatelessWidget {
+  const IrisSegments({
+    super.key,
+    required this.segments,
+    required this.value,
+    required this.onChanged,
+    this.height,
+  });
+  final List<(T, String)> segments;
+  final T value;
+  final ValueChanged<T> onChanged;
+  final double? height;
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final height =
+        this.height ?? (MediaQuery.sizeOf(context).width > 600 ? 36.0 : 38.0);
+    final count = segments.length;
+    if (count == 0) return const SizedBox.shrink();
+    final index = segments
+        .indexWhere((segment) => segment.$1 == value)
+        .clamp(0, count - 1);
+    final alignX = count <= 1 ? 0.0 : (2.0 * index / (count - 1)) - 1.0;
+    final duration = context.motionDuration(IrisMotion.mid);
+
+    final track = DecoratedBox(
+      decoration: ShapeDecoration(
+        color: scheme.irisWell,
+        shape: IrisRadius.trackShape(
+          side: BorderSide(color: scheme.irisLineHairline, width: 1),
+        ),
+      ),
+      child: SizedBox(
+        height: height,
+        child: Padding(
+          padding: const EdgeInsets.all(IrisSpace.segTrackPadding),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              IgnorePointer(
+                child: AnimatedAlign(
+                  alignment: AlignmentDirectional(alignX, 0),
+                  duration: duration,
+                  curve: IrisMotion.springCurve,
+                  child: FractionallySizedBox(
+                    widthFactor: 1 / count,
+                    heightFactor: 1,
+                    child: DecoratedBox(
+                      decoration: ShapeDecoration(
+                        color: scheme.irisSurface,
+                        shape: IrisRadius.thumbShape(
+                          side: BorderSide(
+                            color: scheme.irisLineThumb,
+                            width: 1,
+                          ),
+                        ),
+                        shadows: IrisShadows.thumb(scheme.brightness),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (itemValue, itemLabel) in segments)
+                    Expanded(
+                      child: _SegmentCell(
+                        label: itemLabel,
+                        selected: itemValue == value,
+                        onTap: () => onChanged(itemValue),
+                      ),
+                    ),
+                ],
               ),
             ],
           ),
-          if (count > 0)
-            Semantics(
-              container: true,
-              label: title,
-              child: DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: scheme.irisWell,
-                  shape: IrisRadius.trackShape(
-                    side: BorderSide(color: scheme.irisLineHairline, width: 1),
-                  ),
-                ),
-                child: SizedBox(
-                  height: IrisSpace.segTrackHeight,
-                  child: Padding(
-                    padding: const EdgeInsets.all(IrisSpace.segTrackPadding),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        IgnorePointer(
-                          child: AnimatedAlign(
-                            alignment: AlignmentDirectional(alignX, 0),
-                            duration: duration,
-                            curve: IrisMotion.springCurve,
-                            child: FractionallySizedBox(
-                              widthFactor: 1 / count,
-                              heightFactor: 1,
-                              child: DecoratedBox(
-                                decoration: ShapeDecoration(
-                                  color: scheme.irisSurface,
-                                  shape: IrisRadius.thumbShape(
-                                    side: BorderSide(
-                                      color: scheme.irisLineThumb,
-                                      width: 1,
-                                    ),
-                                  ),
-                                  shadows: IrisShadows.thumb(scheme.brightness),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final (itemValue, itemLabel) in segments)
-                              Expanded(
-                                child: _SegmentCell(
-                                  label: itemLabel,
-                                  selected: itemValue == value,
-                                  onTap: () => onChanged(itemValue),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
+        ),
       ),
+    );
+    if (this.height != null) return track;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final rtl = Directionality.of(context) == TextDirection.rtl;
+        return GestureDetector(
+          onHorizontalDragEnd: (details) {
+            final fraction = details.localPosition.dx / box.maxWidth;
+            final target = ((rtl ? 1 - fraction : fraction) * count)
+                .floor()
+                .clamp(0, count - 1);
+            if (target != index) onChanged(segments[target].$1);
+          },
+          child: track,
+        );
+      },
     );
   }
 }
@@ -420,15 +478,25 @@ class _SegmentCellState extends State<_SegmentCell> {
           child: Center(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Text(
-                widget.label,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                style: IrisTypography.sm(
-                  context,
-                  emphasized: widget.selected,
-                  color: widget.selected ? scheme.irisInk1 : scheme.irisInk2,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style:
+                      IrisTypography.sm(
+                        context,
+                        emphasized: widget.selected,
+                        color: widget.selected
+                            ? scheme.irisInk1
+                            : scheme.irisInk2,
+                      ).toTabular.copyWith(
+                        fontWeight: widget.selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                      ),
                 ),
               ),
             ),
@@ -490,10 +558,17 @@ class _IrisListRowState extends State<IrisListRow> {
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: IrisTypography.smMedium(
-                context,
-                color: widget.accentValue ? scheme.irisAccent : scheme.irisInk3,
-              ).toTabular,
+              style:
+                  IrisTypography.smMedium(
+                        context,
+                        color: widget.accentValue
+                            ? scheme.irisInk1
+                            : scheme.irisInk3,
+                      )
+                      .copyWith(
+                        fontWeight: widget.accentValue ? FontWeight.w600 : null,
+                      )
+                      .toTabular,
             ),
           ),
         ?widget.trailing,
@@ -505,14 +580,17 @@ class _IrisListRowState extends State<IrisListRow> {
           ),
       ],
     );
+    final desktop = MediaQuery.sizeOf(context).width > 600;
     final row = AnimatedContainer(
-      duration: context.motionDuration(IrisMotion.fast),
+      duration: context.motionDuration(const Duration(milliseconds: 120)),
       curve: IrisMotion.springCurve,
       color: bg,
-      constraints: const BoxConstraints(minHeight: IrisSpace.rowMinHeight),
-      padding: const EdgeInsets.symmetric(
+      constraints: BoxConstraints(
+        minHeight: desktop ? 50 : IrisSpace.rowMinHeight,
+      ),
+      padding: EdgeInsets.symmetric(
         horizontal: IrisSpace.rowX,
-        vertical: IrisSpace.rowY,
+        vertical: desktop ? 11 : IrisSpace.rowY,
       ),
       child: Row(
         spacing: IrisSpace.iconGap,

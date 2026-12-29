@@ -38,7 +38,7 @@ double _contrastRatio(Color a, Color b) {
 void main() {
   registerNodeRoutes();
   registerNodeMotion();
-  testWidgets('desktop group index does not repeat group titles '
+  testWidgets('desktop group index and panel both name the current group '
       'and browsing groups preserves selection', (tester) async {
     final (container, action, _) = await pumpNodes(tester);
 
@@ -46,7 +46,7 @@ void main() {
       find.text(currentAppLocalizations.nodePolicyFailover),
       findsNWidgets(2),
     );
-    expect(find.text('日常使用'), findsOneWidget);
+    expect(find.text('日常使用'), findsNWidgets(2));
     expect(find.text('静态住宅IP'), findsOneWidget);
     expect(find.text('Telegram'), findsOneWidget);
     expect(find.text('SG'), findsNothing);
@@ -263,7 +263,7 @@ void main() {
 
   for (final brightness in Brightness.values) {
     testWidgets(
-      '$brightness selected node and group sign contrast on inverse and paper surfaces',
+      '$brightness selected node and group sign contrast on card and paper surfaces',
       (tester) async {
         await pumpNodes(
           tester,
@@ -273,10 +273,10 @@ void main() {
           },
         );
         final dark = brightness == Brightness.dark;
-        final paper = Color(dark ? 0xFF141414 : 0xFFF8F7F5);
-        final block = Color(dark ? 0xFF7FA790 : 0xFF3A5A4A);
-        final ink = Color(dark ? 0xFFF2F2F2 : 0xFF202020);
-        final inverse = Color(dark ? 0xFF0F1713 : 0xFFF7FAF8);
+        final paper = Color(dark ? 0xFF111111 : 0xFFF5F5F5);
+        final block = Color(dark ? 0xFF1C1C1C : 0xFFFFFFFF);
+        final ink = Color(dark ? 0xFFF2F2F2 : 0xFF171717);
+        final signal = Color(dark ? 0xFF609BFF : 0xFF2563EB);
         Color surface(Finder owner) {
           final frame = find.descendant(
             of: owner,
@@ -342,9 +342,9 @@ void main() {
             )
             .style!
             .color!;
-        expect(nameColor, inverse);
-        expect(protoColor, Color(dark ? 0xFF14221B : 0xFFDCE6E0));
-        expect(delayColor, inverse);
+        expect(nameColor, ink);
+        expect(protoColor, Color(dark ? 0xFF8A8A8A : 0xFF737373));
+        expect(delayColor, Color(dark ? 0xFF4ADE80 : 0xFF15803D));
         expect(_contrastRatio(cellBg, nameColor), greaterThanOrEqualTo(4.5));
         expect(_contrastRatio(cellBg, protoColor), greaterThanOrEqualTo(4.5));
         expect(_contrastRatio(cellBg, delayColor), greaterThanOrEqualTo(4.5));
@@ -353,7 +353,18 @@ void main() {
           const ValueKey('🖥️ 日常使用.🇭🇰 香港 伪装住宅'),
         );
         final unselectedBg = surface(unselectedCell);
-        expect(_contrastRatio(cellBg, paper), greaterThanOrEqualTo(3));
+        expect(
+          tester
+              .widget<GlyphIcon>(
+                find.descendant(
+                  of: selectedCell,
+                  matching: find.byGlyph(AppGlyphs.check),
+                ),
+              )
+              .color,
+          signal,
+        );
+        expect(_contrastRatio(cellBg, signal), greaterThanOrEqualTo(3));
         expect(_contrastRatio(paper, ink), greaterThanOrEqualTo(4.5));
         expect(unselectedBg.a, 0);
         expect(
@@ -394,10 +405,17 @@ void main() {
       expect(firstCellRect.top, greaterThan(matrixRect.bottom));
       expect(thirdCellRect.bottom, lessThanOrEqualTo(fourthCellRect.top));
       expect(thirdCellRect.left, fourthCellRect.left);
-      expect(matrixRect.height, greaterThanOrEqualTo(64));
+      expect(matrixRect.height, greaterThanOrEqualTo(56 + 6));
       expect(matrixRect.bottom, lessThanOrEqualTo(thirdCellRect.top));
       expect(
-        tester.getRect(find.text('日常使用')).right,
+        tester
+            .getRect(
+              find.descendant(
+                of: find.byKey(const ValueKey('deck')),
+                matching: find.text('日常使用'),
+              ),
+            )
+            .right,
         lessThan(matrixRect.left),
       );
       expect(
@@ -406,10 +424,20 @@ void main() {
       );
       expect(matrixRect.height, lessThan(220));
 
-      final residentialHeaderBefore = tester.getRect(find.text('静态住宅IP'));
+      final residentialHeaderBefore = tester.getRect(
+        find.descendant(
+          of: find.byKey(const ValueKey('deck')),
+          matching: find.text('静态住宅IP'),
+        ),
+      );
       await tester.tap(find.text('静态住宅IP'));
       await tester.pumpAndSettle();
-      final residentialHeaderAfter = tester.getRect(find.text('静态住宅IP'));
+      final residentialHeaderAfter = tester.getRect(
+        find.descendant(
+          of: find.byKey(const ValueKey('deck')),
+          matching: find.text('静态住宅IP'),
+        ),
+      );
       expect(residentialHeaderAfter.top, equals(residentialHeaderBefore.top));
       expect(tester.takeException(), isNull);
     },

@@ -564,12 +564,12 @@ class _MiniScreenPainter extends CustomPainter {
         );
       }
       final ink = isSelected
-          ? colorScheme.primary
+          ? colorScheme.irisInk1
           : colorScheme.onSurfaceVariant;
       _fill(
         canvas,
         Rect.fromCircle(center: icon, radius: unit * 0.45),
-        ink,
+        isSelected ? colorScheme.irisSignal : ink,
         AppShape.circle,
       );
       _fill(

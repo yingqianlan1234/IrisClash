@@ -274,7 +274,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
             Semantics(
               container: true,
               label: l.httpCapture,
-              child: Switch(
+              child: IrisDetentSwitch(
                 value: capture,
                 onChanged: loading || _capturing ? null : _capture,
               ),
@@ -389,12 +389,11 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       return Padding(
         padding: const EdgeInsets.only(top: 4),
         child: IrisGlazedSheet(
-          accentRailColor: scheme.irisAccent,
           children: [
             IrisListRow(
               leading: const IrisIconWell(
                 glyph: AppGlyphs.verified,
-                tone: IrisIconTone.accent,
+                tone: IrisIconTone.neutral,
               ),
               title: Text(l.securityTitle),
               subtitle: Text(l.loading),
@@ -410,7 +409,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           IrisGlazedSheet(
-            accentRailColor: _warned ? scheme.irisDanger : scheme.irisAccent,
+            accentRailColor: _warned ? scheme.irisDanger : null,
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -430,7 +429,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
                         context,
                         leading: const IrisIconWell(
                           glyph: AppGlyphs.verified,
-                          tone: IrisIconTone.accent,
+                          tone: IrisIconTone.neutral,
                         ),
                         title: '${l.securityTitle} · ${l.securityOff}',
                         expanded: show,

@@ -97,7 +97,7 @@ class IrisBottomSheet extends StatelessWidget {
                                 style: IrisTypography.sm(
                                   context,
                                   emphasized: true,
-                                  color: scheme.irisAccent,
+                                  color: scheme.irisInk1,
                                 ),
                               )
                             : GlyphIcon(

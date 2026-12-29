@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
+import 'iris_controls.dart';
+
 sealed class _ListItemAction {
   const _ListItemAction();
 }
@@ -433,6 +435,8 @@ class ListItem<T> extends StatelessWidget {
           ),
         );
       case final _ToggleAction toggleAction:
+        final glazed =
+            context.findAncestorWidgetOfExactType<IrisGlazedSheet>() != null;
         return _buildRow(
           context,
           position: position,
@@ -441,11 +445,16 @@ class ListItem<T> extends StatelessWidget {
               : () {
                   toggleAction.onChanged!(!toggleAction.value);
                 },
-          trailingInset: Switch.edgeInset,
-          trailing: Switch(
-            value: toggleAction.value,
-            onChanged: toggleAction.onChanged,
-          ),
+          trailingInset: glazed ? 0 : Switch.edgeInset,
+          trailing: glazed
+              ? IrisDetentSwitch(
+                  value: toggleAction.value,
+                  onChanged: toggleAction.onChanged,
+                )
+              : Switch(
+                  value: toggleAction.value,
+                  onChanged: toggleAction.onChanged,
+                ),
         );
       case _DefaultAction():
         return _buildRow(context, position: position, onTap: onTap);

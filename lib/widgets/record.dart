@@ -52,6 +52,28 @@ class RecordLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (tone == RecordTone.neutral) {
+      const radius = 5.0;
+      final scheme = context.colorScheme;
+      final chip = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: ShapeDecoration(
+          color: scheme.irisWell,
+          shape: AppShape.all(radius),
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTextStyle.caption2
+              .of(context)
+              .copyWith(color: scheme.irisInk2),
+        ),
+      );
+      return onPressed == null
+          ? chip
+          : PressRegion(onTap: onPressed, child: chip);
+    }
     return TonalChip(
       label: label,
       color: tone.labelContainerColor(context),
@@ -147,7 +169,10 @@ class RecordSelectedRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        SurfaceScope(level: context.raisedSurfaceLevel, child: child),
+        ColoredBox(
+          color: context.colorScheme.irisSurfaceHover,
+          child: SurfaceScope(level: context.raisedSurfaceLevel, child: child),
+        ),
         PositionedDirectional(
           start: 0,
           top: 0,
@@ -157,7 +182,7 @@ class RecordSelectedRow extends StatelessWidget {
               width: 3,
               height: 16,
               decoration: ShapeDecoration(
-                color: context.colorScheme.irisAccent,
+                color: context.colorScheme.irisSignal,
                 shape: AppShape.full,
               ),
             ),

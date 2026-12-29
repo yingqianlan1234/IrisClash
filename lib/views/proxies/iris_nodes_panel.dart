@@ -334,7 +334,15 @@ class _IrisNodesExpandedPanelState
                   AnimatedOpacity(
                     duration: context.motionDuration(IrisMotion.feedback),
                     opacity: selected ? 1 : 0,
-                    child: StatusDot(color: c.block, hollow: false),
+                    child: SizedBox.square(
+                      dimension: 6,
+                      child: DecoratedBox(
+                        decoration: ShapeDecoration(
+                          shape: AppShape.circle,
+                          color: c.scheme.irisSignal,
+                        ),
+                      ),
+                    ),
                   ),
                   Flexible(child: Text(label)),
                 ],

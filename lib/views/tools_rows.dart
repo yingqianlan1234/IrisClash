@@ -13,7 +13,9 @@ Widget _disclosureRow(
     title: Text(title),
     trailing: AnimatedRotation(
       turns: expanded ? .25 : 0,
-      duration: context.motionDuration(IrisMotion.feedback),
+      duration: context.motionDuration(
+        Duration(milliseconds: expanded ? 240 : 180),
+      ),
       curve: IrisMotion.enter,
       child: GlyphIcon(
         AppGlyphs.chevronForward,

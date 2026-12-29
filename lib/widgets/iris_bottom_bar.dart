@@ -174,7 +174,7 @@ class _IrisBottomBarState extends ConsumerState<IrisBottomBar> {
   Widget _destination(NavigationItem item, int index, String alert) {
     final selected = index == widget.selectedIndex;
     final colors = context.colorScheme;
-    final ink = selected ? colors.irisAccent : colors.irisInk3;
+    final ink = selected ? colors.irisInk1 : colors.irisInk3;
     final label = item.label.label;
     void activate() => widget.onSelected(index);
     return Semantics(
@@ -205,7 +205,7 @@ class _IrisBottomBarState extends ConsumerState<IrisBottomBar> {
                       item.glyph,
                       size: 19,
                       fill: selected ? 1 : 0,
-                      color: ink,
+                      color: selected ? colors.irisSignal : ink,
                     ),
                     if (alert.isNotEmpty)
                       PositionedDirectional(
@@ -230,7 +230,7 @@ class _IrisBottomBarState extends ConsumerState<IrisBottomBar> {
                     context,
                     emphasized: selected,
                     color: ink,
-                  ),
+                  ).copyWith(fontSize: 12),
                 ),
               ],
             ),

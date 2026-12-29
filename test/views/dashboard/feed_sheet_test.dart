@@ -113,8 +113,8 @@ void main() {
       await tester.pumpAndSettle();
 
       if (label == 'Live connections') {
-        final tabs = tester.widget<SegmentedControl<ConnectionStatus>>(
-          find.byType(SegmentedControl<ConnectionStatus>),
+        final tabs = tester.widget<IrisSegments<ConnectionStatus>>(
+          find.byType(IrisSegments<ConnectionStatus>),
         );
         expect(tabs.value, ConnectionStatus.active);
         expect(find.text(status), findsOneWidget);

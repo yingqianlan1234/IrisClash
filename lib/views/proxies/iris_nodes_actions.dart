@@ -93,7 +93,7 @@ class _PanelButton extends StatelessWidget {
   }
 }
 
-class _InlineTextAction extends StatelessWidget {
+class _InlineTextAction extends StatefulWidget {
   const _InlineTextAction({
     required this.label,
     required this.glyph,
@@ -105,25 +105,34 @@ class _InlineTextAction extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_InlineTextAction> createState() => _InlineTextActionState();
+}
+
+class _InlineTextActionState extends State<_InlineTextAction> {
+  bool hover = false;
+  @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
+    final ink = hover ? scheme.irisInk1 : scheme.irisInk2;
+    final label = widget.label;
     return Semantics(
       button: true,
       label: label,
       child: PressRegion(
-        onTap: onTap,
+        onTap: widget.onTap,
+        onHover: (value) => setState(() => hover = value),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 15),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: 5,
             children: [
-              NeonIcon(glyph, size: 14, color: scheme.irisSlate),
+              NeonIcon(widget.glyph, size: 14, color: ink),
               Text(
                 label,
                 style: AppTextStyle.caption1
                     .of(context, emphasized: true)
-                    .copyWith(color: scheme.irisSlate),
+                    .copyWith(color: ink),
               ),
             ],
           ),

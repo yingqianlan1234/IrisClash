@@ -176,7 +176,30 @@ class GroupSign extends ConsumerWidget {
       label: '${s.enterGroup} $title',
       child: PressRegion(
         onTap: onTap,
-        child: hero ? _heroFrame(context, c, inner) : inner,
+        child: hero
+            ? _heroFrame(context, c, inner)
+            : !active
+            ? inner
+            : DecoratedBox(
+                decoration: ShapeDecoration(
+                  shape: IrisRadius.trackShape(),
+                  color: c.surface,
+                ),
+                child: Stack(
+                  alignment: AlignmentDirectional.centerStart,
+                  children: [
+                    inner,
+                    Container(
+                      width: 2,
+                      height: 20,
+                      decoration: ShapeDecoration(
+                        shape: AppShape.full,
+                        color: c.scheme.irisSignal,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
       ),
     );
   }
@@ -236,7 +259,7 @@ class GroupSign extends ConsumerWidget {
         child: GlyphIcon(
           AppGlyphs.chevronForward,
           size: 14,
-          color: active ? c.block : c.muted,
+          color: active ? c.scheme.irisSignal : c.muted,
         ),
       ),
     ],
@@ -258,7 +281,7 @@ class GroupSign extends ConsumerWidget {
         : switch (delay) {
             null || 0 => s.nodeUntested,
             < 0 => s.serviceUnavailable,
-            > 120 => s.nodeSlow,
+            >= 600 => s.nodeSlow,
             _ => s.nodeClear,
           };
     final tone = c.latency(busy ? null : delay);

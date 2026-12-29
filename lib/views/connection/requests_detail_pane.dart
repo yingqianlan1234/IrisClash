@@ -6,14 +6,14 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-const _detailMinWidth = 480.0;
-const _listWidth = 392.0;
-const _detailMargin = EdgeInsetsDirectional.fromSTEB(4, 0, 12, 12);
+const _detailMinWidth = 420.0;
+
+const _detailMargin = EdgeInsetsDirectional.fromSTEB(0, 0, 0, 12);
 
 /// The bar spans both panes; the list keeps its header to itself, and the
 /// pane beside it starts level with the header.
 class RequestsSplitLayout extends StatelessWidget {
-  static final minWidth = _listWidth + RequestsDetailPane.minWidth;
+  static const minWidth = 900.0;
 
   final Widget header;
   final Widget list;
@@ -34,9 +34,12 @@ class RequestsSplitLayout extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: (width * 0.62)
-                .clamp(0.0, width - RequestsDetailPane.minWidth)
-                .toDouble(),
+            width: (width * .58)
+                .clamp(440.0, 760.0)
+                .clamp(
+                  0.0,
+                  (width - RequestsDetailPane.minWidth - 16).clamp(0.0, width),
+                ),
             child: Padding(
               padding: EdgeInsets.only(top: barInset),
               child: Column(
@@ -57,6 +60,7 @@ class RequestsSplitLayout extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(width: 16),
           Expanded(child: detail),
         ],
       ),
@@ -162,7 +166,15 @@ class RequestsDetailPane extends StatelessWidget {
         };
         return RequestDetailFrame(
           top: top,
-          child: detail == null ? overview : _DetailCard(detail),
+          child: IrisSwitcher(
+            duration: IrisMotion.fast,
+            reverseDuration: IrisMotion.fast,
+            fill: true,
+            child: KeyedSubtree(
+              key: ValueKey((segment, selected.value, httpId, dnsQuery)),
+              child: detail == null ? overview : _DetailCard(detail),
+            ),
+          ),
         );
       },
     );

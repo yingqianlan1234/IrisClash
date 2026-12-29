@@ -116,7 +116,7 @@ void main() {
   Future<void> pickSegment(WidgetTester tester, String segment) async {
     await tester.tap(
       find.descendant(
-        of: find.byType(SegmentedControl<RequestsSegment>),
+        of: find.byType(IrisSegments<RequestsSegment>),
         matching: find.text(segment),
       ),
     );
@@ -369,8 +369,8 @@ void main() {
       tester,
       const RequestsView(entry: RequestsEntry.activeConnections),
     );
-    final tabs = find.byType(SegmentedControl<ConnectionStatus>);
-    final control = tester.widget<SegmentedControl<ConnectionStatus>>(tabs);
+    final tabs = find.byType(IrisSegments<ConnectionStatus>);
+    final control = tester.widget<IrisSegments<ConnectionStatus>>(tabs);
     expect(control.value, ConnectionStatus.active);
     expect(control.segments, [
       (ConnectionStatus.all, 'All 0'),
@@ -398,7 +398,7 @@ void main() {
     await tester.tap(find.descendant(of: tabs, matching: find.text('All 0')));
     await tester.pumpAndSettle();
     expect(
-      tester.widget<SegmentedControl<ConnectionStatus>>(tabs).value,
+      tester.widget<IrisSegments<ConnectionStatus>>(tabs).value,
       ConnectionStatus.all,
     );
     expect(savedConnections(), refiltered.copyWith(status: 'all'));

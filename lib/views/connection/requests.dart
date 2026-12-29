@@ -336,7 +336,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     final offersCapture = ref.watch(
       patchClashConfigProvider.select(_offersCapture),
     );
-    final body = IrisPageArrival(
+    final body = IrisSectionArrival(
       destination: _segment,
       child: Stack(
         fit: StackFit.passthrough,
@@ -360,14 +360,29 @@ class _RequestsViewState extends ConsumerState<RequestsView>
                 (_) => _settleDetail(),
               );
             }
-            return _buildPage(
-              body,
-              mobile: mobile,
-              split: split,
-              activeCount: activeCount,
-              hasActive: hasActive,
-              showsHttp: showsHttp,
-              offersCapture: offersCapture,
+            final margin = mobile
+                ? 0.0
+                : width >= 900 && width < 916
+                ? (width - 876) / 2
+                : 20.0;
+            return Padding(
+              padding: EdgeInsets.symmetric(horizontal: margin),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: width < 840 ? 760 : 1360,
+                  ),
+                  child: _buildPage(
+                    body,
+                    mobile: mobile,
+                    split: split,
+                    activeCount: activeCount,
+                    hasActive: hasActive,
+                    showsHttp: showsHttp,
+                    offersCapture: offersCapture,
+                  ),
+                ),
+              ),
             );
           },
         ),
@@ -557,7 +572,7 @@ class _RequestsHeader extends StatelessWidget {
             padding: EdgeInsets.symmetric(
               horizontal: context.listInsets.margin,
             ),
-            child: SegmentedControl<RequestsSegment>(
+            child: IrisSegments<RequestsSegment>(
               segments: [
                 (
                   RequestsSegment.connections,
@@ -591,7 +606,7 @@ bool _showsHttp(PatchClashConfig state) => httpCapturing(state);
 
 bool _offersCapture(PatchClashConfig state) => state.mitm.enable;
 
-const _headerTop = 4.0;
+const _headerTop = 8.0;
 
 class _LiveRates extends ConsumerWidget {
   const _LiveRates();
@@ -608,10 +623,10 @@ class _LiveRates extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: 4,
         children: [
-          NeonIcon(AppGlyphs.trafficDown, size: 14, color: scheme.irisAccent),
+          NeonIcon(AppGlyphs.trafficDown, size: 14, color: scheme.irisInk1),
           Text('${sample.down.traffic.show}/s', style: style),
           const SizedBox(width: 4),
-          NeonIcon(AppGlyphs.trafficUp, size: 14, color: scheme.irisAccent2),
+          NeonIcon(AppGlyphs.trafficUp, size: 14, color: scheme.irisInk3),
           Text('${sample.up.traffic.show}/s', style: style),
         ],
       ),

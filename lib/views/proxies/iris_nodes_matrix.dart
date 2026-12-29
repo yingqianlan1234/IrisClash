@@ -206,7 +206,9 @@ class _NodeCellState extends ConsumerState<NodeCell> {
               children: [
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    padding: EdgeInsets.symmetric(
+                      vertical: MediaQuery.sizeOf(context).width > 600 ? 9 : 11,
+                    ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -216,10 +218,15 @@ class _NodeCellState extends ConsumerState<NodeCell> {
                           labelData.text,
                           style: AppTextStyle.callout
                               .of(context, emphasized: inUse)
-                              .copyWith(color: c.ink),
+                              .copyWith(
+                                color: c.ink,
+                                fontWeight: inUse ? FontWeight.w600 : null,
+                              ),
                         ),
                         Text(
                           subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: AppTextStyle.footnote
                               .of(context)
                               .copyWith(color: c.muted),
@@ -230,10 +237,10 @@ class _NodeCellState extends ConsumerState<NodeCell> {
                 ),
                 if (pinned) GlyphIcon(AppGlyphs.pin, size: 14, color: c.ink),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: 64,
-                    minWidth: 54,
-                    maxWidth: 106,
+                  constraints: BoxConstraints(
+                    minWidth: 76,
+                    maxWidth: 76,
+                    minHeight: MediaQuery.sizeOf(context).width > 600 ? 56 : 60,
                   ),
                   child: Semantics(
                     button: true,
@@ -242,11 +249,17 @@ class _NodeCellState extends ConsumerState<NodeCell> {
                       behavior: HitTestBehavior.opaque,
                       onTap: phase == null ? _testSingle : () {},
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 9),
-                        child: NodeDelay(
-                          colors: c,
-                          delay: delay,
-                          busy: phase != null,
+                        padding: const EdgeInsets.only(right: 6),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: NodeDelay(
+                              colors: c,
+                              delay: delay,
+                              busy: phase != null,
+                            ),
+                          ),
                         ),
                       ),
                     ),

@@ -39,54 +39,66 @@ class ConditionFilterRow<T extends Object, S extends Enum>
       listenable: controller,
       builder: (context, _) {
         final order = this.order?.call(context);
-        final stacked = statusTabs && summary != null;
-        return Padding(
-          padding: EdgeInsets.symmetric(horizontal: context.listInsets.margin),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 8,
-            children: [
-              if (stacked) _StatusTabs(controller: controller),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        return WidthBuilder(
+          builder: (context, width) {
+            final stacked = statusTabs && summary != null && width < 520;
+            return Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: context.listInsets.margin,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 8,
                 children: [
-                  Flexible(
+                  if (stacked) _StatusTabs(controller: controller),
+                  SizedBox(
+                    height: width >= 520 && statusTabs ? 36 : null,
                     child: Row(
-                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       spacing: 8,
                       children: [
-                        if (!stacked)
-                          Flexible(
-                            child: statusTabs
-                                ? _StatusTabs(controller: controller)
-                                : _StatusMenuButton(controller: controller),
+                        Flexible(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 8,
+                            children: [
+                              if (!stacked)
+                                Flexible(
+                                  child: statusTabs
+                                      ? _StatusTabs(controller: controller)
+                                      : _StatusMenuButton(
+                                          controller: controller,
+                                        ),
+                                ),
+                              ?order,
+                            ],
                           ),
-                        ?order,
+                        ),
+                        if (summary case final summary?)
+                          Expanded(child: summary),
+                        if (addsConditions)
+                          TonalButtonTheme(
+                            size: TonalButtonSize.section,
+                            child: AppBarActionButton(
+                              data: IconButtonData(
+                                glyph: AppGlyphs.add,
+                                tooltip: context.appLocalizations.addCondition,
+                                onPressed: () => showConditionDialog<T>(
+                                  context,
+                                  controller: controller,
+                                ),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
-                  if (summary case final summary?) Expanded(child: summary),
-                  if (addsConditions)
-                    TonalButtonTheme(
-                      size: TonalButtonSize.section,
-                      child: AppBarActionButton(
-                        data: IconButtonData(
-                          glyph: AppGlyphs.add,
-                          tooltip: context.appLocalizations.addCondition,
-                          onPressed: () => showConditionDialog<T>(
-                            context,
-                            controller: controller,
-                          ),
-                        ),
-                      ),
-                    ),
+                  if (addsConditions && ConditionBlock.showsFor(controller))
+                    ConditionBlock<T>(controller: controller),
                 ],
               ),
-              if (addsConditions && ConditionBlock.showsFor(controller))
-                ConditionBlock<T>(controller: controller),
-            ],
-          ),
+            );
+          },
         );
       },
     );
@@ -234,7 +246,7 @@ class _StatusTabs<T extends Object, S extends Enum> extends StatelessWidget {
       ),
       child: ListenableBuilder(
         listenable: controller.counted,
-        builder: (context, _) => SegmentedControl<S>(
+        builder: (context, _) => IrisSegments<S>(
           segments: [
             for (final status in controller.statuses)
               (

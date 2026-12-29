@@ -64,10 +64,10 @@ class _IrisApertureMarkState extends State<IrisApertureMark>
         animation: _controller,
         builder: (context, _) {
           final t = _controller.value;
-          final bg = Color.lerp(scheme.irisWell, scheme.irisAccentTint, t)!;
-          final outer = Color.lerp(scheme.irisInk3, scheme.irisAccent, t)!;
-          final blade = Color.lerp(scheme.irisInk2, scheme.irisAccent, t)!;
-          final core = Color.lerp(scheme.irisInk3, scheme.irisAccent, t)!;
+          final bg = scheme.irisWell;
+          final outer = Color.lerp(scheme.irisInk3, scheme.irisInk1, t)!;
+          final blade = Color.lerp(scheme.irisInk2, scheme.irisInk1, t)!;
+          final core = Color.lerp(scheme.irisInk3, scheme.irisSignal, t)!;
           return SizedBox.square(
             dimension: widget.size,
             child: DecoratedBox(

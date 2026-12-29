@@ -659,9 +659,7 @@ void main() {
     expect(empty, findsOneWidget);
     expect(find.text('Top hosts'), findsOneWidget);
     final list = tester.getRect(find.byType(ScrollToEndBox));
-    final segment = tester.getRect(
-      find.byType(SegmentedControl<RequestsSegment>),
-    );
+    final segment = tester.getRect(find.byType(IrisSegments<RequestsSegment>));
     expect(
       tester.getRect(find.byTooltip('Search')).left,
       greaterThan(list.right),

@@ -18,7 +18,7 @@ import 'package:fl_clash/views/diagnostics.dart';
 import 'package:fl_clash/views/navigation.dart';
 import 'package:fl_clash/views/theme.dart';
 import 'package:fl_clash/views/views.dart';
-import 'package:fl_clash/widgets/widgets.dart' show Switch;
+import 'package:fl_clash/widgets/widgets.dart' show IrisDetentSwitch;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -360,13 +360,13 @@ void main() {
         of: find.byWidgetPredicate(
           (w) => w is Semantics && w.properties.label == l.httpCapture,
         ),
-        matching: find.byType(Switch),
+        matching: find.byType(IrisDetentSwitch),
       );
-      expect(tester.widget<Switch>(control).value, isFalse);
+      expect(tester.widget<IrisDetentSwitch>(control).value, isFalse);
       expect(find.text(l.captureNeedsDecryption), findsOneWidget);
       patch.update((s) => s.copyWith(mitm: s.mitm.copyWith(enable: true)));
       await tester.pumpAndSettle();
-      expect(tester.widget<Switch>(control).value, isTrue);
+      expect(tester.widget<IrisDetentSwitch>(control).value, isTrue);
       for (final label in [
         l.allowLan,
         l.externalController,

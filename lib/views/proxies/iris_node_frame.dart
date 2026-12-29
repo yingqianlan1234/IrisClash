@@ -4,29 +4,16 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
 class NodeInk {
-  NodeInk(BuildContext context, [bool selected = false])
-    : scheme = context.colorScheme,
-      dark = context.colorScheme.brightness == Brightness.dark,
-      inverted = selected;
+  NodeInk(BuildContext context) : scheme = context.colorScheme;
   final ColorScheme scheme;
-  final bool dark, inverted;
   Color get paper => scheme.irisCanvas;
   Color get surface => scheme.irisSurface;
   Color get well => scheme.irisWell;
-  Color get block => scheme.irisAccent;
-  Color get ink => inverted ? scheme.irisOnAccent : scheme.irisInk1;
-  Color get muted =>
-      inverted ? scheme.irisSelectedSecondaryFg : scheme.irisInk3;
+  Color get block => scheme.irisInk1;
+  Color get ink => scheme.irisInk1;
+  Color get muted => scheme.irisInk3;
   Color get line => scheme.irisLineHairline;
-  Color get down => inverted ? scheme.irisSelectedErrorFg : scheme.irisDanger;
-  Color latency(int? delay) {
-    if (delay == null || delay == 0) return muted;
-    if (delay < 0) return down;
-    if (delay > 120) {
-      return inverted ? scheme.irisSelectedWarningFg : scheme.irisWarn;
-    }
-    return inverted ? ink : scheme.irisAccent;
-  }
+  Color latency(int? delay) => scheme.delayColor(delay) ?? muted;
 }
 
 class NodeFrame extends StatefulWidget {
@@ -90,42 +77,57 @@ class _NodeFrameState extends State<NodeFrame>
           ),
         ]).animate(_pulse),
         child: TweenAnimationBuilder<double>(
-          duration: context.motionDuration(IrisMotion.mid),
+          duration: context.motionDuration(const Duration(milliseconds: 200)),
           curve: IrisMotion.springCurve,
           tween: Tween(begin: end, end: end),
           builder: (context, t, _) {
-            final colors = NodeInk(context, t >= .5);
-            return Transform.scale(
-              scale: 1 - .018 * (1 - (2 * t - 1).abs()),
-              child: DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: Color.lerp(
-                    colors.block.withValues(alpha: 0),
-                    colors.block,
-                    IrisMotion.springCurve.transform(t),
-                  )!,
-                  shape: IrisRadius.sheetShape(),
-                ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 64),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 32,
-                        child: t == 0
-                            ? null
-                            : Transform.scale(
-                                scale: Curves.easeOut.transform(t),
-                                child: GlyphIcon(
-                                  AppGlyphs.check,
-                                  color: colors.ink,
-                                  size: 16,
-                                ),
-                              ),
-                      ),
-                      Expanded(child: widget.builder(colors)),
-                    ],
+            final colors = NodeInk(context);
+            final scheme = colors.scheme;
+            final signal = scheme.irisSignal.withValues(alpha: t);
+            return DecoratedBox(
+              decoration: ShapeDecoration(
+                color: colors.surface.withValues(alpha: t),
+                shape: IrisRadius.trackShape(
+                  side: BorderSide(
+                    color: colors.ink.withValues(alpha: .22 * t),
                   ),
+                ),
+                shadows: t == 0
+                    ? null
+                    : BoxShadow.lerpList(
+                        null,
+                        IrisShadows.thumb(scheme.brightness),
+                        t,
+                      ),
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: MediaQuery.sizeOf(context).width > 600 ? 56 : 60,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 3,
+                      height: 20,
+                      decoration: ShapeDecoration(
+                        shape: AppShape.full,
+                        color: signal,
+                      ),
+                    ),
+                    SizedBox(
+                      width: 29,
+                      child: t == 0
+                          ? null
+                          : Center(
+                              child: GlyphIcon(
+                                AppGlyphs.check,
+                                color: signal,
+                                size: 16,
+                              ),
+                            ),
+                    ),
+                    Expanded(child: widget.builder(colors)),
+                  ],
                 ),
               ),
             );

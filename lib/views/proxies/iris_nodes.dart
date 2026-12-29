@@ -206,13 +206,15 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
     final primary =
         resolveOverviewPrimaryGroup(mode, groups, matchTarget: match) ??
         groups.first;
-    return ColoredBox(
-      color: NodeInk(context).paper,
-      child: PageStorage(
-        bucket: _bucket,
-        child: LayoutBuilder(
-          builder: (context, box) =>
-              _layout(context, box, groups, visible, catalog, primary),
+    return IrisHeaderOverlay(
+      child: ColoredBox(
+        color: NodeInk(context).paper,
+        child: PageStorage(
+          bucket: _bucket,
+          child: LayoutBuilder(
+            builder: (context, box) =>
+                _layout(context, box, groups, visible, catalog, primary),
+          ),
         ),
       ),
     );
@@ -257,40 +259,64 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
             key: const ValueKey('wide'),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(width: 290, child: deck),
-              const SizedBox(width: 24),
+              SizedBox(width: box.maxWidth >= 1200 ? 336 : 312, child: deck),
+              SizedBox(
+                width: 20,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Container(
+                      width: 1,
+                      color: context.colorScheme.irisLineHairline,
+                    ),
+                  ),
+                ),
+              ),
               Expanded(child: NodeTransition(child: detail!)),
             ],
           )
         : detail ?? deck;
+    final mobile = box.maxWidth <= 600;
+    final x = mobile
+        ? 16.0
+        : _wide
+        ? 24.0
+        : 20.0;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        16,
-        MediaQuery.paddingOf(context).top + 12,
-        16,
+        x,
+        MediaQuery.paddingOf(context).top + (mobile ? 56 : 12),
+        x,
         0,
       ),
-      child: CallbackShortcuts(
-        bindings: {
-          if (back) const SingleActivator(LogicalKeyboardKey.escape): _back,
-        },
-        child: Focus(
-          autofocus: true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onHorizontalDragStart: back ? (_) => _drag = 0 : null,
-            onHorizontalDragUpdate: back ? (d) => _drag += d.delta.dx : null,
-            onHorizontalDragEnd: back
-                ? (d) {
-                    if (_drag > box.maxWidth * .24 ||
-                        _drag > 24 && (d.primaryVelocity ?? 0) > 520) {
-                      _back();
-                    }
-                    _drag = 0;
-                  }
-                : null,
-            onHorizontalDragCancel: back ? () => _drag = 0 : null,
-            child: NodeTransition(key: ValueKey(_wide), child: content),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: _wide ? 1280 : 760),
+          child: CallbackShortcuts(
+            bindings: {
+              if (back) const SingleActivator(LogicalKeyboardKey.escape): _back,
+            },
+            child: Focus(
+              autofocus: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragStart: back ? (_) => _drag = 0 : null,
+                onHorizontalDragUpdate: back
+                    ? (d) => _drag += d.delta.dx
+                    : null,
+                onHorizontalDragEnd: back
+                    ? (d) {
+                        if (_drag > box.maxWidth * .24 ||
+                            _drag > 24 && (d.primaryVelocity ?? 0) > 520) {
+                          _back();
+                        }
+                        _drag = 0;
+                      }
+                    : null,
+                onHorizontalDragCancel: back ? () => _drag = 0 : null,
+                child: NodeTransition(key: ValueKey(_wide), child: content),
+              ),
+            ),
           ),
         ),
       ),
@@ -507,16 +533,17 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
               children: [
                 if (back) _backButton(g.name, searching, wide),
                 Expanded(
-                  child: wide && !back
-                      ? const SizedBox.shrink()
-                      : Text(
-                          catalog.groupOf(g.name).text,
-                          style: AppTextStyle.headline
-                              .of(context)
-                              .copyWith(color: NodeInk(context).ink),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                  child: Text(
+                    catalog.groupOf(g.name).text,
+                    style: AppTextStyle.custom(
+                      context,
+                      size: 18,
+                      leading: 23,
+                      weight: FontWeight.w600,
+                    ).copyWith(color: NodeInk(context).ink),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 _icon('node-search', s.search, Glyphs.search, () {
                   if (searching == (_search != null)) _toggleSearch();
@@ -637,7 +664,12 @@ class _GroupTabsState extends State<_GroupTabs> {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     border: g.name == widget.selected
-                        ? Border(bottom: BorderSide(color: c.block, width: 2))
+                        ? Border(
+                            bottom: BorderSide(
+                              color: c.scheme.irisSignal,
+                              width: 2,
+                            ),
+                          )
                         : null,
                   ),
                   child: Padding(
@@ -708,7 +740,7 @@ class _Filters extends ConsumerWidget {
                           ? GlyphIcon(
                               AppGlyphs.check,
                               size: 16,
-                              color: scheme.irisAccent,
+                              color: scheme.irisSignal,
                             )
                           : null,
                       onTap: tap,
@@ -772,7 +804,18 @@ class _Filters extends ConsumerWidget {
             spacing: 4,
             children: [
               const GlyphIcon(AppGlyphs.filter, size: 18),
-              if (n > 0) Text('$n'),
+              if (n > 0)
+                Semantics(
+                  label: '$n',
+                  child: Container(
+                    width: 6,
+                    height: 6,
+                    decoration: ShapeDecoration(
+                      shape: AppShape.circle,
+                      color: context.colorScheme.irisSignal,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

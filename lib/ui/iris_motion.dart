@@ -179,9 +179,9 @@ class _IrisDisclosureState extends State<IrisDisclosure>
       _progress.animateTo(
         widget.open ? 1 : 0,
         duration: context.motionDuration(
-          widget.open ? IrisMotion.expand : IrisMotion.leave,
+          Duration(milliseconds: widget.open ? 240 : 180),
         ),
-        curve: widget.open ? IrisMotion.reveal : IrisMotion.exit,
+        curve: IrisMotion.reveal,
       );
     }
   }
@@ -280,6 +280,63 @@ class _IrisPageArrivalState extends State<IrisPageArrival>
         child: child,
       ),
       child: RepaintBoundary(child: widget.child),
+    ),
+  );
+}
+
+class IrisSectionArrival extends StatefulWidget {
+  const IrisSectionArrival({
+    super.key,
+    required this.destination,
+    required this.child,
+  });
+  final Object? destination;
+  final Widget child;
+  @override
+  State<IrisSectionArrival> createState() => _IrisSectionArrivalState();
+}
+
+class _IrisSectionArrivalState extends State<IrisSectionArrival>
+    with SingleTickerProviderStateMixin {
+  late final progress = AnimationController(
+    vsync: this,
+    value: 1,
+    duration: const Duration(milliseconds: 180),
+  );
+  late final eased = progress.drive(CurveTween(curve: IrisMotion.enter));
+  @override
+  void didUpdateWidget(IrisSectionArrival oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.destination != widget.destination &&
+        !context.disableAnimations) {
+      progress.forward(from: 0);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (context.disableAnimations) progress.value = 1;
+  }
+
+  @override
+  void dispose() {
+    progress.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: FadeTransition(
+      opacity: eased,
+      child: AnimatedBuilder(
+        animation: eased,
+        builder: (_, child) => Transform.translate(
+          offset: Offset(0, 6 * (1 - eased.value)),
+          child: child,
+        ),
+        child: RepaintBoundary(child: widget.child),
+      ),
     ),
   );
 }
