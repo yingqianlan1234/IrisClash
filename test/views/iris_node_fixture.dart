@@ -114,13 +114,15 @@ Future<(ProviderContainer, _StubProxiesAction, _StubOutboundIpProbe)> pumpNodes(
   final effectiveGroups = groups ?? defaultGroups;
   final action = _StubProxiesAction();
   final ipProbe = _StubOutboundIpProbe(initialProbeState);
-  final profile = (sync == null
-      ? Profile.normal()
-      : Profile.normal(url: 'https://example.com/profile.yaml')).copyWith(
-    currentGroupName: effectiveGroups.first.name,
-    selectedMap: selectedMap,
-    unfoldSet: unfoldSet,
-  );
+  final profile =
+      (sync == null
+              ? Profile.normal()
+              : Profile.normal(url: 'https://example.com/profile.yaml'))
+          .copyWith(
+            currentGroupName: effectiveGroups.first.name,
+            selectedMap: selectedMap,
+            unfoldSet: unfoldSet,
+          );
   final container = ProviderContainer(
     overrides: [
       if (sync != null) profilesActionProvider.overrideWith(() => sync),
@@ -204,11 +206,13 @@ class _SyncAction extends ProfilesAction {
   @override
   Future<void> updateProfile(Profile profile, {bool ifMissing = false}) async {
     calls.add(profile.id);
-    ref.read(profilesProvider.notifier).put(
-      profile.copyWith(
-        lastUpdateDate: DateTime.now(),
-        unfoldSet: {defaultGroups.first.name},
-      ),
-    );
+    ref
+        .read(profilesProvider.notifier)
+        .put(
+          profile.copyWith(
+            lastUpdateDate: DateTime.now(),
+            unfoldSet: Set.of(profile.unfoldSet),
+          ),
+        );
   }
 }

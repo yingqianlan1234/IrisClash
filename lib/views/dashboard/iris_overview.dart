@@ -338,10 +338,10 @@ class _IrisOverviewState extends ConsumerState<IrisOverview> {
   }
 
   void _openNodes(WidgetRef ref, String? name) {
+    ref.read(currentPageLabelProvider.notifier).toPage(PageLabel.proxies);
     if (name != null) {
       ref.read(proxiesActionProvider.notifier).updateCurrentUnfoldSet({name});
     }
-    ref.read(currentPageLabelProvider.notifier).toPage(PageLabel.proxies);
   }
 }
 

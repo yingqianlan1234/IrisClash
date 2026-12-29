@@ -157,6 +157,9 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
     final byName = {for (final g in groups) g.name: g};
     ref.listen(unfoldSetProvider, (_, names) {
       if (ref.read(currentProfileIdProvider) != profileId) return;
+      if (!_active && ref.read(currentPageLabelProvider) != PageLabel.proxies) {
+        return;
+      }
       final name = names.where(byName.containsKey).firstOrNull;
       if (name != null) _browse(name, replace: true);
     });

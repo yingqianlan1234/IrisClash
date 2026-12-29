@@ -6,12 +6,7 @@ void registerNodeRoutes() {
     tester,
   ) async {
     final sync = _SyncAction();
-    final (container, _, _) = await pumpNodes(
-      tester,
-      size: phone,
-      sync: sync,
-      unfoldSet: const {},
-    );
+    final (container, _, _) = await pumpNodes(tester, size: phone, sync: sync);
     final controller = PageController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -29,9 +24,16 @@ void registerNodeRoutes() {
                   child: IrisSubscriptionBand(groups: defaultGroups),
                 ),
               ),
-              const PageActivityScope(
-                isActive: false,
-                child: IgnorePointer(child: ProxiesView(nodes: true)),
+              Consumer(
+                builder: (_, ref, child) {
+                  final active =
+                      ref.watch(currentPageLabelProvider) == PageLabel.proxies;
+                  return PageActivityScope(
+                    isActive: active,
+                    child: IgnorePointer(ignoring: !active, child: child),
+                  );
+                },
+                child: const ProxiesView(nodes: true),
               ),
             ],
           ),
@@ -55,8 +57,33 @@ void registerNodeRoutes() {
     expect(container.read(currentPageLabelProvider), PageLabel.dashboard);
     expect(controller.page, 0);
     expect(button.hitTestable(), findsOneWidget);
+    final retained = find.byType(IrisNodesExpandedPanel, skipOffstage: false);
+    expect(retained, findsNothing);
+    expect(container.read(unfoldSetProvider), {defaultGroups.first.name});
+    container.read(proxiesActionProvider.notifier).updateCurrentUnfoldSet({
+      defaultGroups.last.name,
+    });
+    await tester.pumpAndSettle();
+    expect(retained, findsNothing);
+    expect(controller.page, 0);
+    container.read(currentPageLabelProvider.notifier).toPage(PageLabel.proxies);
+    container.read(proxiesActionProvider.notifier).updateCurrentUnfoldSet({
+      defaultGroups[1].name,
+    });
+    await tester.pumpAndSettle();
+    expect(retained, findsOneWidget);
+    expect(controller.page, 0);
+    controller.jumpToPage(1);
+    await tester.pumpAndSettle();
     expect(
-      find.byType(IrisNodesExpandedPanel, skipOffstage: false),
+      tester.widget<IrisNodesExpandedPanel>(retained).group.name,
+      defaultGroups[1].name,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(retained, findsNothing);
+    expect(
+      find.byKey(const ValueKey('primary-exit')).hitTestable(),
       findsOneWidget,
     );
   });
