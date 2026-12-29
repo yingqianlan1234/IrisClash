@@ -517,72 +517,79 @@ class _IrisNodesExpandedPanelState
       key: ValueKey('target-$name'),
       active: selected,
       pulse: selected && name == _located ? _pulse : 0,
-      builder: (c) => Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              button: true,
-              enabled: !relay || available,
-              label: '${relay ? s.enterGroup : s.useAsExit} $title',
-              child: PressRegion(
-                onTap: !relay
-                    ? choose
-                    : available
-                    ? () => widget.onEnter(name)
-                    : null,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: AppTextStyle.callout
-                            .of(context, emphasized: selected)
-                            .copyWith(color: c.ink),
-                      ),
-                      if (relay)
+      builder: (c) => LayoutBuilder(
+        builder: (context, box) => Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: Semantics(
+                button: true,
+                enabled: !relay || available,
+                label: '${relay ? s.enterGroup : s.useAsExit} $title',
+                child: PressRegion(
+                  onTap: !relay
+                      ? choose
+                      : available
+                      ? () => widget.onEnter(name)
+                      : null,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          !available
-                              ? s.serviceUnavailable
-                              : '${s.proxyGroup} · ${exit == null || exit.isEmpty ? '—' : widget.labelCatalog.nodeOf(exit).text} ›',
-                          style: AppTextStyle.footnote
-                              .of(context)
-                              .copyWith(color: c.muted),
+                          title,
+                          style: AppTextStyle.callout
+                              .of(context, emphasized: selected)
+                              .copyWith(color: c.ink),
                         ),
-                    ],
+                        if (relay)
+                          Text(
+                            !available
+                                ? s.serviceUnavailable
+                                : '${s.proxyGroup} · ${exit == null || exit.isEmpty ? '—' : widget.labelCatalog.nodeOf(exit).text} ›',
+                            style: AppTextStyle.footnote
+                                .of(context)
+                                .copyWith(color: c.muted),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          if (available)
-            Flexible(
-              child: PressRegion(
-                onTap: busy
-                    ? null
-                    : () => ref
-                          .read(proxiesActionProvider.notifier)
-                          .proxyDelayTest(proxy, widget.group.testUrl),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: NodeDelay(colors: c, delay: delay, busy: busy),
+            if (available)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: box.maxWidth * .24),
+                child: PressRegion(
+                  onTap: busy
+                      ? null
+                      : () => ref
+                            .read(proxiesActionProvider.notifier)
+                            .proxyDelayTest(proxy, widget.group.testUrl),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: NodeDelay(colors: c, delay: delay, busy: busy),
+                  ),
+                ),
+              ),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth * .34),
+              child: Semantics(
+                label: '${s.useAsExit} $title',
+                selected: selected,
+                child: _PanelButton(
+                  label: relay
+                      ? (computed ? s.pinGroup : s.useGroup)
+                      : s.select,
+                  color: c.ink,
+                  glyph: pinned ? AppGlyphs.pin : null,
+                  onPressed: choose,
                 ),
               ),
             ),
-          Flexible(
-            child: Semantics(
-              label: '${s.useAsExit} $title',
-              selected: selected,
-              child: _PanelButton(
-                label: relay ? (computed ? s.pinGroup : s.useGroup) : s.select,
-                color: c.ink,
-                glyph: pinned ? AppGlyphs.pin : null,
-                onPressed: choose,
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

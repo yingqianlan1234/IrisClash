@@ -247,6 +247,21 @@ void registerNodeRoutes() {
       expect(action.testedBatches, [
         ['备用连接'],
       ]);
+      final relay = target('备用连接');
+      final delay = find.descendant(
+        of: relay,
+        matching: find.byType(NodeDelay),
+      );
+      final pin = find.descendant(
+        of: relay,
+        matching: find.text(strings.pinGroup),
+      );
+      final bounds = tester.getRect(relay);
+      expect(tester.getRect(delay).left, greaterThan(bounds.center.dx));
+      expect(
+        tester.getRect(pin).left,
+        greaterThan(tester.getRect(delay).right),
+      );
       final top = tester.getTopLeft(target('备用连接'));
       await enter(tester, '备用连接');
       expect(tester.widget<IrisNodesExpandedPanel>(panel).group.name, '备用连接');
