@@ -75,7 +75,7 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 150));
     final arriving = tester.getRect(button());
-    expect(arriving.center, offsetMoreOrLessEquals(rest.center));
+    expect(arriving.center, rest.center);
     expect(arriving.width, greaterThan(rest.width));
 
     await tester.pumpAndSettle();
