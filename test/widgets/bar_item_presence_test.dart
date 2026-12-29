@@ -75,8 +75,8 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 150));
     final arriving = tester.getRect(button());
-    // The zoom transform resamples the rest rect through Matrix4, whose
-    // rounding can leave the centre 1 ULP (2^-48) off at this geometry.
+    // prism_ui/Flutter zoom (transformRect) puts top and bottom in different
+    // binades, shifting dy by 1 ULP (2^-48) outside the parent repo’s control.
     expect(arriving.center.dx, rest.center.dx);
     expect(
       arriving.center.dy,
