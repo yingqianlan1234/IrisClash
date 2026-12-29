@@ -198,7 +198,7 @@ void main() {
     );
     expect(
       tester.getTopLeft(status).dy - tester.getTopLeft(sheet).dy,
-      tester.element(sheet).contentTopPadding,
+      tester.element(status).contentTopPadding,
     );
   });
 

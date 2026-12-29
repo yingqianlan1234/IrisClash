@@ -565,8 +565,8 @@ void main() {
 
       expect(find.byType(Image), findsOneWidget);
       expect(find.text('C'), findsNothing);
-      expect(wellSize(tester), const Size.square(40));
-      expect(tester.getSize(find.byType(Image)), const Size.square(40));
+      expect(wellSize(tester), const Size.square(36));
+      expect(tester.getSize(find.byType(Image)), const Size.square(36));
       expect(
         find.descendant(
           of: find.byType(TrackerAppWell),
@@ -631,7 +631,7 @@ void main() {
       await pumpRow(tester, 'com.plain', source: App());
       expect(find.byType(Image), findsNothing);
       expect(find.text('C'), findsOneWidget);
-      expect(wellSize(tester), const Size.square(40));
+      expect(wellSize(tester), const Size.square(36));
 
       await tester.pumpWidget(const SizedBox.shrink());
     });
@@ -647,7 +647,7 @@ void main() {
         await pumpRow(tester, process, source: App());
         expect(find.byType(Image), findsNothing, reason: process);
         expect(find.text('C'), findsNothing, reason: process);
-        expect(wellSize(tester), const Size.square(40), reason: process);
+        expect(wellSize(tester), const Size.square(36), reason: process);
 
         held[process]!.complete();
         await tester.pump();
@@ -664,7 +664,7 @@ void main() {
             reason: process,
           );
         }
-        expect(wellSize(tester), const Size.square(40), reason: process);
+        expect(wellSize(tester), const Size.square(36), reason: process);
         await tester.pumpWidget(const SizedBox.shrink());
       }
     });

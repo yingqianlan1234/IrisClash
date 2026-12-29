@@ -251,7 +251,7 @@ void main() {
     );
     expect(
       tester.getRect(hero).top,
-      tester.getRect(find.byType(AppBar)).bottom + 12,
+      tester.getRect(find.byType(AppBar)).bottom + 8,
     );
     expect(tester.takeException(), null);
 

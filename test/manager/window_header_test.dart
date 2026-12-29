@@ -367,18 +367,18 @@ void main() {
       final context = tester.element(_glyph(CaptionGlyph.close));
       final themeStyle = ButtonTheme.of(context).icon!;
       final colorScheme = Theme.of(context).colorScheme;
-      final onSurface = colorScheme.onSurface;
+      final ink = colorScheme.irisInk2;
       expect(themeStyle.shape, AppShape.none);
       expect(themeStyle.minimumSize, size);
       expect(themeStyle.pressLook, PressLook.none);
       expect(
         themeStyle.overlayColor?.resolve({WidgetState.hovered}),
-        colorScheme.onSurfaceVariant.withValues(alpha: 0.08),
+        colorScheme.irisInk1.withValues(alpha: 0.06),
       );
-      expect(themeStyle.foregroundColor?.resolve({}), onSurface);
+      expect(themeStyle.foregroundColor?.resolve({}), ink);
       expect(
         themeStyle.foregroundColor?.resolve({WidgetState.pressed}),
-        onSurface,
+        ink,
       );
     });
 

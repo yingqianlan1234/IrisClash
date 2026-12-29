@@ -45,10 +45,7 @@ void main() {
   }
 
   Rect rectOf(WidgetTester tester, String text) =>
-      tester.getRect(find.widgetWithText(TonalChip, text));
-
-  double naturalWidthOf(WidgetTester tester, String label) =>
-      TonalChip.widthOf(tester.element(find.byType(RecordLabelLine)), label);
+      tester.getRect(find.widgetWithText(RecordLabel, text));
 
   RenderBox lineBox(WidgetTester tester) =>
       tester.renderObject<RenderBox>(find.byType(RecordLabelLine));
@@ -89,11 +86,7 @@ void main() {
     expect(reason.left, moreOrLessEquals(age.right + 4));
     expect(cut(tester, 'connection reset by peer'), isFalse);
 
-    final labels =
-        naturalWidthOf(tester, 'Hong Kong 02') +
-        naturalWidthOf(tester, '2:14') +
-        naturalWidthOf(tester, 'connection reset by peer') +
-        8;
+    final labels = node.width + age.width + reason.width + 8;
     await pumpLine(tester, width: labels + 124);
     expect(cut(tester, 'api.example.com'), isTrue);
     expect(
@@ -115,11 +108,12 @@ void main() {
       'fits', (tester) async {
     await pumpLine(tester, width: 1000, text: 'A', labels: ['2:14']);
     final text = tester.getRect(find.text('A'));
+    final labelWidth = rectOf(tester, '2:14').width;
     expect(text.width, lessThan(2 * text.height));
 
     await pumpLine(
       tester,
-      width: text.width + 4 + naturalWidthOf(tester, '2:14'),
+      width: text.width + 4 + labelWidth,
       text: 'A',
       labels: ['2:14'],
     );
@@ -128,7 +122,7 @@ void main() {
 
     await pumpLine(
       tester,
-      width: text.width + 3 + naturalWidthOf(tester, '2:14'),
+      width: text.width + 3 + labelWidth,
       text: 'A',
       labels: ['2:14'],
     );
@@ -168,6 +162,9 @@ void main() {
   testWidgets('with no room left for the text only the last label cuts, '
       'the ones before it keep their width, and one left room for no more '
       'than an ellipsis goes', (tester) async {
+    await pumpLine(tester, width: 1000);
+    final nodeNatural = rectOf(tester, 'Hong Kong 02').width;
+    final ageNatural = rectOf(tester, '2:14').width;
     const width = 300.0;
     await pumpLine(tester, width: width);
 
@@ -176,11 +173,8 @@ void main() {
     final age = rectOf(tester, '2:14');
     final reason = rectOf(tester, 'connection reset by peer');
     expect(node.left, 0);
-    expect(
-      node.width,
-      moreOrLessEquals(naturalWidthOf(tester, 'Hong Kong 02')),
-    );
-    expect(age.width, moreOrLessEquals(naturalWidthOf(tester, '2:14')));
+    expect(node.width, moreOrLessEquals(nodeNatural));
+    expect(age.width, moreOrLessEquals(ageNatural));
     expect(reason.left, moreOrLessEquals(age.right + 4));
     expect(reason.right, moreOrLessEquals(width));
     expect(cut(tester, 'Hong Kong 02'), isFalse);
@@ -189,7 +183,7 @@ void main() {
 
     await pumpLine(tester, width: age.right + 8);
     expect(
-      find.widgetWithText(TonalChip, 'connection reset by peer').hitTestable(),
+      find.widgetWithText(RecordLabel, 'connection reset by peer').hitTestable(),
       findsNothing,
     );
     expect(rectOf(tester, '2:14').right, moreOrLessEquals(age.right));

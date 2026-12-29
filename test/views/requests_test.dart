@@ -1996,7 +1996,7 @@ void main() {
 
     final rows = topDown<TrackerInfoItem>(tester);
     expect(rows.map((row) => row.trackerInfo.id), [15, 22]);
-    expect(find.widgetWithText(TonalChip, '×3'), findsOneWidget);
+    expect(find.widgetWithText(RecordLabel, '×3'), findsOneWidget);
     expect(recordLinesIn(tester), [
       'DOMAIN [!Timeout] [×3]',
       'DOMAIN [!Timeout]',
@@ -2004,7 +2004,7 @@ void main() {
 
     await pickStatus(tester, 'All 5');
     expect(find.byType(TrackerInfoItem), findsNWidgets(5));
-    expect(find.widgetWithText(TonalChip, '×3'), findsNothing);
+    expect(find.widgetWithText(RecordLabel, '×3'), findsNothing);
 
     await teardownView(tester);
   });

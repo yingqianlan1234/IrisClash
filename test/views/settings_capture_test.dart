@@ -25,7 +25,7 @@ void main() {
       of: find.byWidgetPredicate(
         (w) => w is Semantics && w.properties.label == l.httpCapture,
       ),
-      matching: find.byType(Switch),
+      matching: find.byType(IrisDetentSwitch),
     );
     for (final label in [l.cancel, l.confirm]) {
       await tester.tap(control);
@@ -40,7 +40,7 @@ void main() {
     }
     verify(() => harness.mocks.api.generateMitmCertificate()).called(1);
     expect(harness.saved(), initial.copyWith(enable: true, capture: false));
-    expect(tester.widget<Switch>(control).value, isFalse);
+    expect(tester.widget<IrisDetentSwitch>(control).value, isFalse);
     await tester.tap(control);
     await tester.pumpAndSettle();
     expect(harness.saved(), initial.copyWith(enable: true));

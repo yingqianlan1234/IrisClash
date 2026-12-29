@@ -94,7 +94,7 @@ void main() {
     );
     expect(
       (box.decoration as ShapeDecoration).color,
-      scheme.onSurface.withValues(alpha: 0.045),
+      scheme.onSurface.withValues(alpha: 0.05),
     );
     await tester.tap(nodes);
     expect(selections, [1]);
