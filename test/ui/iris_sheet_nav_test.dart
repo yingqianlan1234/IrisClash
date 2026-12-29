@@ -105,4 +105,54 @@ void main() {
     );
     expect(tester.widget<Text>(nodes).style?.color, scheme.irisAccent);
   });
+
+  testWidgets(
+    'header overlay tracks scroll progress while disabled and re-enabled',
+    (tester) async {
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      Future<void> pump({required bool enabled}) async {
+        await tester.pumpWidget(
+          TestApp(
+            child: IrisHeaderOverlay(
+              enabled: enabled,
+              header: enabled ? const SizedBox.shrink() : null,
+              child: SingleChildScrollView(
+                controller: controller,
+                child: const SizedBox(width: double.infinity, height: 1200),
+              ),
+            ),
+          ),
+        );
+      }
+
+      double progress() => tester
+          .widget<IrisHeaderVeil>(find.byType(IrisHeaderVeil))
+          .progress
+          .value;
+
+      await pump(enabled: true);
+      expect(progress(), 0);
+
+      controller.jumpTo(100);
+      await tester.pump();
+      expect(progress(), 1);
+
+      await pump(enabled: false);
+      expect(find.byType(IrisHeaderVeil), findsNothing);
+
+      controller.jumpTo(0);
+      await tester.pump();
+
+      await pump(enabled: true);
+      expect(progress(), 0);
+
+      await pump(enabled: false);
+      controller.jumpTo(100);
+      await tester.pump();
+
+      await pump(enabled: true);
+      expect(progress(), 1);
+    },
+  );
 }

@@ -437,7 +437,7 @@ class _IrisHeaderOverlayState extends State<IrisHeaderOverlay> {
       children: [
         Positioned.fill(
           child: NotificationListener<ScrollNotification>(
-            onNotification: active ? progress.update : null,
+            onNotification: progress.update,
             child: _HeaderTopPadding(top: top, child: widget.child),
           ),
         ),
