@@ -11,10 +11,12 @@ import 'iris_visibility_panel.dart';
 class IrisTool extends StatelessWidget {
   const IrisTool({
     super.key,
+    this.calibrate = false,
     required this.label,
     required this.glyph,
     required this.onTap,
   });
+  final bool calibrate;
   final String label;
   final Glyph glyph;
   final VoidCallback onTap;
@@ -25,13 +27,15 @@ class IrisTool extends StatelessWidget {
       button: true,
       child: PressRegion(
         onTap: onTap,
+        shape: AppShape.circle,
+        hoverColor: context.colorScheme.irisSurfaceHover,
         child: SizedBox.square(
-          dimension: 44,
+          dimension: calibrate ? 40 : 44,
           child: Center(
             child: NeonIcon(
               glyph,
               size: 18,
-              color: context.colorScheme.onSurface,
+              color: context.colorScheme.irisInk2,
             ),
           ),
         ),
@@ -76,7 +80,7 @@ class IrisEditBar extends StatelessWidget {
               DecoratedBox(
                 decoration: ShapeDecoration(
                   shape: IrisRadius.thumbShape(),
-                  color: adding ? context.colorScheme.irisAccentTint : null,
+                  color: adding ? context.colorScheme.irisSurfaceActive : null,
                 ),
                 child: IrisTool(
                   label: s.add,
@@ -94,7 +98,7 @@ class IrisEditBar extends StatelessWidget {
                     child: DecoratedBox(
                       decoration: ShapeDecoration(
                         shape: IrisRadius.thumbShape(),
-                        color: context.colorScheme.irisAccent,
+                        color: context.colorScheme.irisInk1,
                       ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(

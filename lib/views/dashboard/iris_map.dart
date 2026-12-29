@@ -154,7 +154,7 @@ class _IrisMapState extends State<IrisMap> with TickerProviderStateMixin {
     final hud =
         widget.hudText ??
         (widget.node != null && resolvedDest != null
-            ? '${widget.originTag} -> $resolvedDest'
+            ? '${widget.originTag} → $resolvedDest'
             : widget.originTag);
     return AspectRatio(
       aspectRatio: 760 / 320,

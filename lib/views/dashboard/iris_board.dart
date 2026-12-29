@@ -27,11 +27,22 @@ class IrisGrid {
     required bool warning,
     required double scale,
     bool overview = false,
+    int groupCount = 0,
+    double? windowWidth,
     bool editing = false,
   }) {
     final wide = size.width >= 780;
     final columns = wide ? 4 : 2;
-    final gap = editing || wide ? 10.0 : 8.0;
+    final gap = wide
+        ? 12.0
+        : editing || (windowWidth ?? size.width) > 600
+        ? 10.0
+        : 8.0;
+    final rows = wide
+        ? (groupCount.clamp(0, 6) + 1) ~/ 2
+        : groupCount.clamp(0, 4);
+    final groupHeight = rows == 0 ? 104.0 : (wide ? 64.0 : 60.0) + rows * 45;
+    final heights = <double, double>{};
     final unit = (size.width + gap) / columns;
     final offset = warning ? 36.0 : 0.0;
     var y = gap;
@@ -47,7 +58,8 @@ class IrisGrid {
       final span = module.columns == 1 && !paired
           ? remaining
           : wide &&
-                (module == IrisModule.groups || module == IrisModule.subscription)
+                (module == IrisModule.groups ||
+                    module == IrisModule.subscription)
           ? columns
           : module.columns;
       if (column + span > columns) {
@@ -56,34 +68,41 @@ class IrisGrid {
         row = 0;
       }
       final h =
-          (editing
+          (!overview || editing
               ? slot.tier.height
-              : overview &&
-                    slot.module == IrisModule.groups &&
-                    slot.tier == IrisTier.medium
-              ? 56
-              : overview &&
-                    slot.module == IrisModule.speed &&
-                    slot.tier == IrisTier.medium
-              ? 96
-              : slot.tier.height) *
+              : switch (module) {
+                  IrisModule.speed => wide ? 108.0 : 96.0,
+                  IrisModule.traffic ||
+                  IrisModule.connections => wide ? 108.0 : 92.0,
+                  IrisModule.subscription => wide ? 64.0 : 76.0,
+                  IrisModule.groups => groupHeight,
+                  _ => slot.tier.height,
+                }) *
           scale;
       final rect = Rect.fromLTWH(column * unit, y, unit * span - gap, h);
       rects[slot.module] = rect;
 
       last = math.max(last, rect.bottom);
       row = math.max(row, h);
+      heights[y] = row;
       column += span;
     }
     final heroHeight = editing
         ? (size.height * .43).clamp(324.0, 360.0) * scale
         : overview
-        ? (size.height - offset - last).clamp(248.0 * scale, 520.0 * scale)
+        ? wide
+              ? ((windowWidth ?? size.width) >= 1100 ? 340.0 : 320.0)
+              : 224.0 + (size.width * .55).clamp(188.0, 220.0)
         : 248.0 * scale;
     hero = Rect.fromLTWH(0, offset, size.width, heroHeight);
     if (hero.bottom > size.height) first = 'M01';
     rects.updateAll((module, rect) {
-      final placed = rect.translate(0, hero.bottom);
+      final placed = Rect.fromLTWH(
+        rect.left,
+        rect.top + hero.bottom,
+        rect.width,
+        heights[rect.top]!,
+      );
       if (placed.bottom > size.height) first ??= module.id;
       return placed;
     });
@@ -104,12 +123,14 @@ class IrisBoard extends ConsumerStatefulWidget {
     required this.active,
     required this.alert,
     required this.hero,
+    this.groupCount = 0,
     required this.tile,
   });
   final ScrollController controller;
   final bool active;
   final Widget? alert;
   final Widget hero;
+  final int groupCount;
   final Widget Function(IrisSlot slot) tile;
   @override
   ConsumerState<IrisBoard> createState() => _IrisBoardState();
@@ -193,27 +214,9 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
     finish();
   }
 
-  List<IrisSlot> _defaults(Size size, bool wide) {
-    final roomy = wide && size.height >= (widget.alert == null ? 686 : 722);
-    return [
-      for (final slot in defaultSlots(irisDefaults))
-        if (roomy && slot.module == IrisModule.groups)
-          (module: slot.module, tier: IrisTier.large)
-        else if (roomy && slot.module.initial == IrisTier.small)
-          (module: slot.module, tier: IrisTier.medium)
-        else if (!wide &&
-            size.height < (widget.alert == null ? 616 : 652) &&
-            (slot.module == IrisModule.groups ||
-                slot.module == IrisModule.speed))
-          (module: slot.module, tier: IrisTier.small)
-        else
-          slot,
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
-    final mobile = ViewScope.isMobileOf(context);
+    final mobile = MediaQuery.sizeOf(context).width <= 600;
     final saved = ref.watch(
       appSettingProvider.select((s) => s.irisOverviewModules),
     );
@@ -234,30 +237,31 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
         change: editing ? updatePreview : null,
         child: LayoutBuilder(
           builder: (context, box) {
-            final margin =
-                (box.maxHeight - top - bottom - 540).clamp(0.0, 16.0) / 2;
+            final width = MediaQuery.sizeOf(context).width;
+            final x = editing
+                ? 18.0
+                : width >= 840
+                ? 24.0
+                : width > 600
+                ? 20.0
+                : 12.0;
             final insets = EdgeInsets.fromLTRB(
-              editing
-                  ? 18
-                  : mobile
-                  ? 12
-                  : 24,
-              top + margin,
-              editing
-                  ? 18
-                  : mobile
-                  ? 12
-                  : 24,
-              bottom + margin,
+              x,
+              top + (mobile ? 56 : 12),
+              x,
+              bottom + 12,
             );
             final size = Size(
-              math.min(1220, box.maxWidth - insets.horizontal),
+              math.min(
+                width >= 840 ? 1160 : 760,
+                box.maxWidth - insets.horizontal,
+              ),
               box.maxHeight - insets.vertical,
             );
-            final wide = size.width >= 780;
+
             final allSlots =
                 draft ??
-                (saved == null ? _defaults(size, wide) : readSlots(saved));
+                (saved == null ? defaultSlots(irisDefaults) : readSlots(saved));
             final slots = editing
                 ? allSlots
                 : [
@@ -276,6 +280,8 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
               editing ? Size(size.width, math.max(0, size.height - 82)) : size,
               warning: widget.alert != null,
               overview: true,
+              groupCount: widget.groupCount,
+              windowWidth: width,
               editing: editing,
               scale: scale,
             );
@@ -366,7 +372,7 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
       },
     );
     return Padding(
-      padding: insets,
+      padding: insets.copyWith(top: editing ? insets.top : 0),
       child: Center(
         child: SizedBox(
           width: size.width,
@@ -391,8 +397,7 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
                       : () => setState(() {
                           selected = null;
                           draft = importSlots([
-                            for (final m in IrisModule.values)
-                              if (m.legacy case final legacy?) legacy,
+                            for (final m in IrisModule.values) ?m.legacy,
                           ]);
                           page = IrisPanel.globe;
                         }),
@@ -408,6 +413,7 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
                       child: SingleChildScrollView(
                         controller: widget.controller,
                         padding: EdgeInsets.only(
+                          top: editing ? 0 : insets.top,
                           bottom: editing
                               ? math.max(
                                   height + 10,
@@ -555,11 +561,12 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
                 ),
               if (!editing)
                 Positioned(
-                  right: 2,
-                  top: 0,
+                  right: 0,
+                  top: grid.hero.width >= 780 ? 0 : 64,
                   child: GlobeArrival(
                     GlobeBeat.status,
                     child: IrisTool(
+                      calibrate: true,
                       label: strings.irisCalibrate,
                       glyph: AppGlyphs.edit,
                       onTap: edit,
@@ -591,7 +598,9 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
                     ? GlobeBeat.ribbon
                     : GlobeBeat.metric,
                 child: IrisFrame(
-                  index: i + 1,
+                  index: !editing && slot.module == IrisModule.speed
+                      ? 0
+                      : i + 1,
                   muted: !widget.active || editing,
                   editing: editing,
                   onEdit: edit,

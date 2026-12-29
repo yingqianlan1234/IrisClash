@@ -125,7 +125,7 @@ void main() {
       ('normal groups', normalGroups),
     ]) {
       testWidgets(
-        'full shell keeps last content visible without overflow and 0-20% bottom whitespace '
+        'full shell keeps last content visible without overflow and content-sized groups '
         '($caseLabel at ${size.width.toInt()}x${size.height.toInt()})',
         (tester) async {
           tester.view.physicalSize = size;
@@ -215,7 +215,14 @@ void main() {
           final navRect = tester.getRect(find.byType(IrisTopNavBar));
           final viewportRect = tester.getRect(find.byType(IrisOverview));
           expect(navRect.height, irisTopNavHeight);
-          expect(viewportRect.top, greaterThanOrEqualTo(navRect.bottom - 0.5));
+          expect(viewportRect.top, navRect.top);
+          final hero = tester.getRect(find.byKey(const ValueKey('M01')));
+          expect(hero.top, navRect.bottom + 12);
+          expect(hero.height, 340);
+          expect(hero.width, 1160);
+          expect(tester.getSize(find.byType(IrisSpeed)).height, 108);
+          expect(tester.getSize(find.byType(IrisTraffic)).height, 108);
+          expect(tester.getSize(find.byType(IrisConnections)).height, 108);
           expect(viewportRect.bottom, lessThanOrEqualTo(size.height + 0.5));
 
           final scrollable = tester.state<ScrollableState>(
@@ -271,14 +278,12 @@ void main() {
           expect(lastRect.top, greaterThanOrEqualTo(viewportRect.top));
           expect(lastRect.bottom, lessThanOrEqualTo(viewportRect.bottom));
 
-          final remainingShare =
-              (viewportRect.bottom - lastRect.bottom) / viewportRect.height;
+          expect(subRect.height, 64);
+          expect(lastRect.top, subRect.bottom + 12);
+          expect(lastRect.height, groups.length == 2 ? 109 : 199);
           expect(
-            remainingShare,
-            inInclusiveRange(0.0, 0.20),
-            reason:
-                'bottom whitespace share ${(remainingShare * 100).toStringAsFixed(1)}% '
-                'outside [0%, 20%] at $size ($caseLabel)',
+            viewportRect.bottom - lastRect.bottom,
+            size.height - (60 + 340 + 108 + 64 + 36 + lastRect.height),
           );
           expect(tester.takeException(), isNull);
         },

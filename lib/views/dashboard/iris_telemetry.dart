@@ -20,26 +20,43 @@ class IrisSpeed extends ConsumerWidget {
     final latest = samples.safeLast(const Traffic());
     final scheme = context.colorScheme;
     final strings = context.appLocalizations;
+    final width = MediaQuery.sizeOf(context).width;
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: width >= 840
+          ? 12
+          : width > 600
+          ? 10
+          : 8,
       children: [
         for (final down in [true, false]) ...[
           Expanded(
-            child: _TelemetryCell(
-              label: down ? strings.download : strings.upload,
-              value: down ? latest.down : latest.up,
-              kind: _Reading.speed,
-              direction: down ? '↓ ' : '↑ ',
-              foot: IrisHalftoneWave(
-                values: [
-                  for (final sample in samples.skip(
-                    math.max(0, samples.length - 12),
-                  ))
-                    (down ? sample.down : sample.up).toDouble(),
-                ],
-                stroke: down ? scheme.irisAccent : scheme.irisAccent2,
-                dotInk: (down ? scheme.irisAccent : scheme.irisAccent2)
-                    .withValues(alpha: 0.09),
-                dashed: !down,
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: scheme.irisSurface,
+                shape: IrisRadius.sheetShape(
+                  side: BorderSide(color: scheme.irisLineSurface),
+                ),
+                shadows: IrisShadows.surface(scheme.brightness),
+              ),
+              child: _TelemetryCell(
+                label: down ? strings.download : strings.upload,
+                value: down ? latest.down : latest.up,
+                kind: _Reading.speed,
+                direction: down ? '↓ ' : '↑ ',
+                foot: IrisHalftoneWave(
+                  values: [
+                    for (final sample in samples.skip(
+                      math.max(0, samples.length - 12),
+                    ))
+                      (down ? sample.down : sample.up).toDouble(),
+                  ],
+                  stroke: down ? scheme.irisInk1 : scheme.irisInk3,
+                  dotInk: (down ? scheme.irisInk1 : scheme.irisInk3).withValues(
+                    alpha: 0.08,
+                  ),
+                  dashed: !down,
+                ),
               ),
             ),
           ),
@@ -60,7 +77,11 @@ class IrisConnections extends ConsumerWidget {
       kind: _Reading.conns,
       foot: Text(
         context.appLocalizations.captureLive,
-        style: DashboardText.label(context),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTextStyle.caption1
+            .of(context)
+            .copyWith(color: context.colorScheme.irisInk3),
       ),
       onTap: () => ref
           .read(currentPageLabelProvider.notifier)
@@ -80,7 +101,6 @@ class IrisTraffic extends ConsumerWidget {
       value: bytes,
       kind: _Reading.traffic,
       onTap: () => showUsageSheet(context),
-      compactFoot: true,
       foot: Center(
         child: _GrowingTrack(
           ratio: bytes == 0 ? 0 : total.down / bytes,
@@ -111,7 +131,6 @@ class _TelemetryCell extends StatelessWidget {
     required this.foot,
     this.onTap,
     this.direction,
-    this.compactFoot = false,
   });
 
   final String label;
@@ -120,7 +139,6 @@ class _TelemetryCell extends StatelessWidget {
   final _Reading kind;
   final Widget foot;
   final VoidCallback? onTap;
-  final bool compactFoot;
 
   @override
   Widget build(BuildContext context) {
@@ -128,31 +146,57 @@ class _TelemetryCell extends StatelessWidget {
         kind == _Reading.speed && GlobeScope.of(context)?.change != null;
     final content = LayoutBuilder(
       builder: (context, box) {
-        final compact =
-            box.maxHeight < 90 && (box.maxWidth >= 110 || box.maxHeight < 76);
+        final compact = box.maxHeight < 90;
+        final scheme = context.colorScheme;
+        final scale = math.max(
+          1.0,
+          MediaQuery.textScalerOf(context).scale(16) / 16,
+        );
         return Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: calibration
-                ? 0
-                : box.maxWidth < 110
+            horizontal: compact
                 ? 3
+                : box.maxHeight >= 108
+                ? 16
                 : 12,
-            vertical: compact || box.maxWidth < 110 ? 3 : 12,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (!calibration)
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    style: DashboardText.cardTitle(context),
+              if (!compact) ...[
+                SizedBox(
+                  height: 18 * scale,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyle.caption1
+                              .of(context)
+                              .copyWith(
+                                height: 16 / 12,
+                                fontWeight: FontWeight.w500,
+                                color: scheme.irisInk2,
+                              ),
+                        ),
+                      ),
+                      Text(
+                        direction?.trim() ??
+                            (kind == _Reading.conns ? '↗' : '⇅'),
+                        style: AppTextStyle.caption1
+                            .of(context)
+                            .copyWith(color: scheme.irisInk3),
+                      ),
+                    ],
                   ),
                 ),
-              Expanded(
+                SizedBox(height: 6 * scale),
+              ],
+              SizedBox(
+                height: compact ? math.max(0.0, box.maxHeight - 6) : 28 * scale,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
@@ -185,30 +229,54 @@ class _TelemetryCell extends StatelessWidget {
                                     ? text
                                     : text.substring(0, split),
                               ),
-                              if (split >= 0)
-                                TextSpan(
-                                  text: text.substring(split),
-                                  style: DashboardText.label(context).toTabular,
+                              if (split >= 0) ...[
+                                const WidgetSpan(
+                                  alignment: PlaceholderAlignment.baseline,
+                                  baseline: TextBaseline.alphabetic,
+                                  child: SizedBox(width: 4),
                                 ),
+                                TextSpan(
+                                  text: text.substring(split + 1),
+                                  style: AppTextStyle.caption1
+                                      .of(context)
+                                      .toTabular
+                                      .copyWith(
+                                        color: scheme.irisInk3,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                ),
+                              ],
                             ],
                           ),
-                          style: DashboardText.figure(
-                            context,
-                            AppTextStyle.title2,
-                          ).toTabular,
+                          style:
+                              AppTextStyle.custom(
+                                context,
+                                size: 22,
+                                leading: 26,
+                                weight: FontWeight.w600,
+                              ).toTabular.copyWith(
+                                letterSpacing: -.44,
+                                color: scheme.irisInk1,
+                              ),
                         );
                       },
                     ),
                   ),
                 ),
               ),
-              if ((!compact || compactFoot) &&
-                  GlobeScope.of(context)?.layout.level(kind.name) != 'compact')
+              if (!compact) ...[
+                SizedBox(height: 8 * scale),
                 SizedBox(
-                  height: compact ? 5 : box.maxHeight * .28,
+                  height: 20 * scale,
                   width: double.infinity,
-                  child: foot,
+                  child: kind == _Reading.conns
+                      ? Align(
+                          alignment: Alignment.centerLeft,
+                          child: FittedBox(fit: BoxFit.scaleDown, child: foot),
+                        )
+                      : foot,
                 ),
+              ],
             ],
           ),
         );
@@ -328,7 +396,7 @@ class _HalftoneWavePainter extends CustomPainter {
       );
     }
     final linePaint = Paint()
-      ..color = dashed ? stroke.withValues(alpha: 0.82) : stroke
+      ..color = stroke
       ..strokeWidth = dashed ? 1.25 : 1.75
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
@@ -398,7 +466,9 @@ class IrisQuotaRuler extends StatelessWidget {
                 style: AppTextStyle.caption1
                     .of(context, emphasized: warn)
                     .toTabular
-                    .copyWith(color: warn ? scheme.irisDanger : scheme.irisInk3),
+                    .copyWith(
+                      color: warn ? scheme.irisDanger : scheme.irisInk3,
+                    ),
               ),
             ),
           ),
@@ -447,7 +517,7 @@ class _QuotaTrackPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    const barHeight = 5.0;
+    const barHeight = 4.0;
     final top = (size.height - barHeight) / 2;
     const radius = Radius.circular(barHeight / 2);
     final trackRect = Rect.fromLTWH(0, top, size.width, barHeight);

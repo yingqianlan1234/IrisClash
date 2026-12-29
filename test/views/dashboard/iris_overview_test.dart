@@ -236,7 +236,7 @@ void main() {
     );
 
     final statusText = tester.widget<Text>(find.text(strings.connected));
-    expect(statusText.style?.fontSize, inInclusiveRange(44.0, 50.0));
+    expect(statusText.style?.fontSize, 36.0);
 
     // Browsing another group does not shift the primary rule exit.
     container.read(proxiesActionProvider.notifier).updateCurrentUnfoldSet({
@@ -453,22 +453,25 @@ void main() {
   );
 
   for (final (size, inset, heroHeight) in [
-    (const Size(390, 844), 174.0, 322.0),
-    (const Size(360, 640), 96.0, 248.0),
+    (const Size(390, 844), 174.0, 425.3),
+    (const Size(360, 640), 96.0, 412.0),
   ]) {
-    testWidgets('phone shell fits default modules above navigation at $size', (
-      tester,
-    ) async {
-      await pumpOverview(tester, size: size, inset: inset);
-      final frames = find.byType(IrisFrame);
-      expect(frames, findsNWidgets(6));
-      final last = tester.getRect(find.byType(IrisGroupQuickStrip));
-      expect(last.bottom, lessThanOrEqualTo(size.height - inset));
-      final first = tester.getRect(frames.first);
-      expect(first.height, heroHeight);
-      expect(last.bottom - first.top, lessThanOrEqualTo(670));
-      expect(
-        tester
+    testWidgets(
+      'phone shell scrolls default modules clear of navigation at $size',
+      (tester) async {
+        await pumpOverview(tester, size: size, inset: inset);
+        final frames = find.byType(IrisFrame);
+        expect(frames, findsNWidgets(6));
+        final last = tester.getRect(find.byType(IrisGroupQuickStrip));
+        final first = tester.getRect(frames.first);
+        expect(first.height, closeTo(heroHeight, .01));
+        expect(first.top, 56);
+        expect(last.height, 240);
+        expect(
+          last.bottom - first.top,
+          closeTo(heroHeight + 96 + 92 + 76 + 240 + 32, .01),
+        );
+        final position = tester
             .state<ScrollableState>(
               find
                   .descendant(
@@ -477,12 +480,18 @@ void main() {
                   )
                   .first,
             )
-            .position
-            .maxScrollExtent,
-        28,
-      );
-      expect(tester.takeException(), isNull);
-    });
+            .position;
+        expect(
+          position.maxScrollExtent,
+          closeTo(last.bottom + 28 + 12 + inset - size.height, .01),
+        );
+        expect(
+          last.bottom - position.maxScrollExtent,
+          lessThanOrEqualTo(size.height - inset),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
   testWidgets(
     'stopped overview stays readable and edit cancellation is local',

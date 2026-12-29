@@ -13,16 +13,26 @@ class _DotBuffer {
   static const _land = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.centerRight,
-    colors: [Color(0xff668984), Color(0xff153936), Color(0xff081e20)],
+    colors: [Color(0xff525252), Color(0xff262626), Color(0xff111111)],
   );
   static const _sea = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.centerRight,
-    colors: [Color(0xffb5c7bf), Color(0xff829f99), Color(0xff688a87)],
+    colors: [Color(0xffBDBDBD), Color(0xff9E9E9E), Color(0xff858585)],
   );
   static const _bounds = Rect.fromLTWH(11, 11, 368, 368);
   static final _landInk = _land.createShader(_bounds);
   static final _seaInk = _sea.createShader(_bounds);
+  static final _darkLand = const LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.centerRight,
+    colors: [Color(0xffE5E5E5), Color(0xffA3A3A3), Color(0xff737373)],
+  ).createShader(_bounds);
+  static final _darkSea = const LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.centerRight,
+    colors: [Color(0xff666666), Color(0xff4A4A4A), Color(0xff333333)],
+  ).createShader(_bounds);
   static const steps = 16;
   final buckets = List.generate(steps * 2, (_) => Float32List(128));
   final lengths = Uint32List(steps * 2);
@@ -55,7 +65,9 @@ class _DotBuffer {
       final solid = i >= steps;
       if (calibrating) {
         paint
-          ..shader = solid != dark ? _landInk : _seaInk
+          ..shader = dark
+              ? (solid ? _darkLand : _darkSea)
+              : (solid ? _landInk : _seaInk)
           ..color = ink.withValues(alpha: opacity)
           ..strokeWidth = (solid ? 3.2 : 1.64) * (.48 + .52 * z) * densityScale;
       } else {

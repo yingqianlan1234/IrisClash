@@ -52,7 +52,7 @@ class IrisCalibrationPanel extends StatelessWidget {
               alignment: Alignment.center,
               decoration: ShapeDecoration(
                 shape: IrisRadius.thumbShape(),
-                color: active ? scheme.irisAccentTint : null,
+                color: active ? scheme.irisSurfaceActive : null,
               ),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -61,7 +61,7 @@ class IrisCalibrationPanel extends StatelessWidget {
                   style: IrisTypography.sm(
                     context,
                     emphasized: true,
-                    color: active ? scheme.irisAccent : scheme.irisInk2,
+                    color: active ? scheme.irisInk1 : scheme.irisInk2,
                   ),
                 ),
               ),
@@ -304,8 +304,8 @@ class _GlobeControlsState extends State<_GlobeControls> {
                             size: Size.infinite,
                             painter: _FogTrack(
                               (fog - .55) / .8,
-                              scheme.onSurface,
-                              SurfaceLevel.card.colorOf(scheme),
+                              scheme.irisInk1,
+                              scheme.irisOnAccent,
                             ),
                           ),
                         ),
@@ -426,8 +426,8 @@ class _FogTrack extends CustomPainter {
     canvas.drawLine(Offset(radius, y), Offset(radius + width, y), paint);
     canvas.drawLine(Offset(radius, y), thumb, paint..color = ink);
     canvas.drawCircle(thumb, radius + 2, paint..color = paper);
-    canvas.drawCircle(thumb, radius, paint..color = const Color(0xff315852));
-    canvas.drawCircle(thumb, 2, paint..color = const Color(0xffffffff));
+    canvas.drawCircle(thumb, radius, paint..color = ink);
+    canvas.drawCircle(thumb, 2, paint..color = paper);
   }
 
   @override

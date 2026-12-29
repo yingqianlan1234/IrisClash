@@ -66,27 +66,27 @@ void main() {
       }
 
       await pumpMap(country: 'US');
-      expect(find.text('LOCAL -> US'), findsOneWidget);
+      expect(find.text('LOCAL → US'), findsOneWidget);
       expect(find.text('US'), findsOneWidget);
       expect(find.textContaining('LAX'), findsNothing);
 
       await pumpMap(country: 'US', city: 'NYC');
-      expect(find.text('LOCAL -> US·NYC'), findsOneWidget);
+      expect(find.text('LOCAL → US·NYC'), findsOneWidget);
       expect(find.text('US·NYC'), findsOneWidget);
       expect(find.textContaining('LAX'), findsNothing);
 
       await pumpMap(country: 'US', city: 'SJC');
-      expect(find.text('LOCAL -> US·SJC'), findsOneWidget);
+      expect(find.text('LOCAL → US·SJC'), findsOneWidget);
       expect(find.text('US·SJC'), findsOneWidget);
       expect(find.textContaining('NYC'), findsNothing);
 
       await pumpMap(country: 'JP');
-      expect(find.text('LOCAL -> JP'), findsOneWidget);
+      expect(find.text('LOCAL → JP'), findsOneWidget);
       expect(find.text('JP'), findsOneWidget);
       expect(find.textContaining('NRT'), findsNothing);
 
       await pumpMap(country: 'SE');
-      expect(find.text('LOCAL -> SE'), findsOneWidget);
+      expect(find.text('LOCAL → SE'), findsOneWidget);
     },
   );
 
@@ -159,7 +159,7 @@ void main() {
 
       final map = find.byType(GlobeScene);
       expect(
-        find.descendant(of: map, matching: find.text('LOCAL -> US')),
+        find.descendant(of: map, matching: find.text('LOCAL → US')),
         findsOneWidget,
       );
       expect(

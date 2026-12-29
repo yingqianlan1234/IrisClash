@@ -85,31 +85,19 @@ class _IrisOverviewState extends ConsumerState<IrisOverview> {
         ref.watch(serviceFaultsProvider.select((s) => s.isNotEmpty)) ||
         ref.watch(mitmModulesToAgreeProvider.select((s) => s.isNotEmpty)) ||
         ref.watch(liveConfigWarningGroupsProvider.select((s) => s.isNotEmpty));
-    final wide = MediaQuery.sizeOf(context).width >= 828;
-    return IrisBoard(
-      controller: widget.controller,
-      active: active && !paused,
-      alert: hasIssue ? const _AnomalyStrip() : null,
-      hero: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned(
-            top: 46,
-            bottom: 12,
-            left: 0,
-            right: 0,
-            child: GlobeArrival(GlobeBeat.globe, child: _map(true, wide)),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-            child: Consumer(
-              builder: (context, ref, _) => _controls(context, ref, wide),
-            ),
-          ),
-        ],
-      ),
-      tile: (slot) => Consumer(
-        builder: (context, ref, _) => _tile(context, ref, slot, wide),
+    final wide = MediaQuery.sizeOf(context).width >= 840;
+    return IrisHeaderOverlay(
+      child: IrisBoard(
+        controller: widget.controller,
+        active: active && !paused,
+        alert: hasIssue ? const _AnomalyStrip() : null,
+        groupCount: _groups.display(ref).length,
+        hero: Consumer(
+          builder: (context, ref, _) => _controls(context, ref, wide),
+        ),
+        tile: (slot) => Consumer(
+          builder: (context, ref, _) => _tile(context, ref, slot, wide),
+        ),
       ),
     );
   }
@@ -211,25 +199,21 @@ class _IrisOverviewState extends ConsumerState<IrisOverview> {
               (mode == Mode.global
                   ? GroupName.GLOBAL.name
                   : strings.outboundExit);
-    return IgnorePointer(
-      ignoring: GlobeScope.of(context)?.change != null,
-      child: _PrimaryControlAxis(
-        wide: wide,
-        active: active,
-        paused: paused,
-        mode: mode,
-        status: status,
-        groupTitle: groupTitle,
-        groupLabel: isDirect || group == null
-            ? null
-            : labels.groupOf(group.name),
-        exit: exit,
-        exitLabel: isDirect || !hasExit
-            ? null
-            : labels.nodeOf(node, groupName: group.name),
-        delay: delay,
-        onOpenNodes: () => _openNodes(ref, group?.name),
-      ),
+    return _PrimaryControlAxis(
+      wide: wide,
+      globe: GlobeArrival(GlobeBeat.globe, child: _map(true, wide)),
+      active: active,
+      paused: paused,
+      mode: mode,
+      status: status,
+      groupTitle: groupTitle,
+      groupLabel: isDirect || group == null ? null : labels.groupOf(group.name),
+      exit: exit,
+      exitLabel: isDirect || !hasExit
+          ? null
+          : labels.nodeOf(node, groupName: group.name),
+      delay: delay,
+      onOpenNodes: () => _openNodes(ref, group?.name),
     );
   }
 
@@ -288,38 +272,20 @@ class _IrisOverviewState extends ConsumerState<IrisOverview> {
   }
 
   Widget _tile(BuildContext context, WidgetRef ref, IrisSlot slot, bool wide) {
-    final strings = context.appLocalizations;
     late final displayGroups = _groups.display(ref);
     return switch (slot.module) {
       IrisModule.speed => const IrisSpeed(),
       IrisModule.traffic => const IrisTraffic(),
       IrisModule.connections => const IrisConnections(),
       IrisModule.subscription => IrisSubscriptionBand(groups: displayGroups),
-      IrisModule.groups =>
-        displayGroups.isEmpty
-            ? Align(
-                alignment: GlobeScope.of(context)?.change != null
-                    ? Alignment.centerLeft
-                    : Alignment.center,
-                child: Text(
-                  strings.proxyGroupsAfterStart,
-                  style: DashboardText.label(context),
-                ),
-              )
-            : IrisGroupQuickStrip(
-                groups: displayGroups,
-                labelCatalog: _groups.labels(ref),
-                wide: wide,
-                limit: wide
-                    ? 5
-                    : switch (slot.tier) {
-                        IrisTier.small => 2,
-                        IrisTier.medium => 4,
-                        IrisTier.large => 6,
-                      },
-                onAll: () => _openNodes(ref, null),
-                onOpenGroup: (name) => _openNodes(ref, name),
-              ),
+      IrisModule.groups => IrisGroupQuickStrip(
+        groups: displayGroups,
+        labelCatalog: _groups.labels(ref),
+        wide: wide,
+        limit: wide ? 6 : 4,
+        onAll: () => _openNodes(ref, null),
+        onOpenGroup: (name) => _openNodes(ref, name),
+      ),
       IrisModule.map => _map(false, true),
       IrisModule.rules => const IrisRuleHits(),
       IrisModule.delays => IrisDelays(group: _groups.primary(ref)),
@@ -348,6 +314,7 @@ class _IrisOverviewState extends ConsumerState<IrisOverview> {
 class _PrimaryControlAxis extends ConsumerWidget {
   const _PrimaryControlAxis({
     required this.wide,
+    required this.globe,
     required this.active,
     required this.paused,
     required this.mode,
@@ -361,6 +328,7 @@ class _PrimaryControlAxis extends ConsumerWidget {
   });
 
   final bool wide;
+  final Widget globe;
   final bool active;
   final bool paused;
   final Mode mode;
@@ -378,6 +346,7 @@ class _PrimaryControlAxis extends ConsumerWidget {
     final isDirect = mode == Mode.direct;
     final scope = GlobeScope.of(context);
     final layout = scope?.layout;
+    final editingControls = scope?.change != null;
     Widget anchor(String key, Widget child) {
       final level = layout?.level(key);
       if (level == 'hidden' && scope?.change == null) {
@@ -407,18 +376,13 @@ class _PrimaryControlAxis extends ConsumerWidget {
       return Transform.scale(scale: level == 'compact' ? .83 : 1, child: child);
     }
 
-    final limb = layout?.limb == true;
-    final titleSize = limb
-        ? 30.0
-        : wide
-        ? 46.0
-        : 22.0;
+    final titleSize = wide ? 36.0 : 26.0;
     final destination = GlobeArrival(
       GlobeBeat.control,
       child: anchor(
         'exit',
         ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: wide ? 390 : 320),
+          constraints: const BoxConstraints(maxWidth: 420),
           child: IrisPrimaryExitCard(
             isDirect: isDirect,
             groupTitle: groupTitle,
@@ -426,7 +390,7 @@ class _PrimaryControlAxis extends ConsumerWidget {
             exit: exit,
             exitLabel: exitLabel,
             delay: delay,
-            onTap: onOpenNodes,
+            onTap: editingControls ? () {} : onOpenNodes,
           ),
         ),
       ),
@@ -436,13 +400,7 @@ class _PrimaryControlAxis extends ConsumerWidget {
       child: IrisPowerSwitch(
         running: active,
         suspended: paused,
-        accent: isDirect
-            ? scheme.irisInk1
-            : (delay ?? 0) >= GlobeMotion.slowDelay
-            ? scheme.irisWarn
-            : mode == Mode.global
-            ? scheme.irisAccent2
-            : scheme.irisAccent,
+        accent: scheme.irisInk1,
       ),
     );
     final modes = GlobeArrival(
@@ -450,37 +408,80 @@ class _PrimaryControlAxis extends ConsumerWidget {
       child: anchor(
         'mode',
         ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: limb ? 280 : 390),
-          child: _HairlineModeSwitcher(mode: mode),
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: IgnorePointer(
+            ignoring: editingControls,
+            child: _HairlineModeSwitcher(mode: mode),
+          ),
         ),
       ),
     );
     final heading = irisStatusHeading(
       context,
-      limb: limb,
+      limb: wide,
       active: active,
       paused: paused,
       mode: mode,
       status: status,
       titleSize: titleSize,
     );
-    if (limb) {
-      return HorizonBuoys(
-        heading: heading,
-        modes: modes,
-        destination: destination,
-        power: power,
+    final editing = editingControls;
+    Widget button(double size) => SizedBox.square(
+      dimension: size,
+      child: IgnorePointer(
+        ignoring: editing,
+        child: FittedBox(child: power),
+      ),
+    );
+
+    if (wide) {
+      return LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            SizedBox(
+              width: (box.maxWidth * .46).clamp(360.0, 440.0),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 12, 0, 12),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(height: 68, child: heading),
+                    const SizedBox(height: 18),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: SizedBox(
+                        height: 62,
+                        child: Row(
+                          children: [
+                            button(56),
+                            const SizedBox(width: 14),
+                            Expanded(child: destination),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(height: 38, child: modes),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 24),
+            Expanded(child: globe),
+          ],
+        ),
       );
     }
     return Column(
       children: [
-        heading,
-        const Spacer(),
-        destination,
+        SizedBox(height: editing ? 54 : 64, child: heading),
+        Expanded(child: globe),
+        SizedBox(height: 54, child: destination),
         const SizedBox(height: 8),
-        power,
+        button(52),
         const SizedBox(height: 8),
-        modes,
+        SizedBox(height: 38, child: modes),
       ],
     );
   }
@@ -516,7 +517,7 @@ class _HairlineModeSwitcher extends ConsumerWidget {
           ),
         ),
         child: SizedBox(
-          height: IrisSpace.segTrackHeight,
+          height: 38,
           child: Padding(
             padding: const EdgeInsets.all(IrisSpace.segTrackPadding),
             child: Stack(
@@ -759,7 +760,7 @@ class _ExitMapState extends ConsumerState<_ExitMap> {
         'GLOBAL · UNAVAILABLE',
       (true, false, _) when !widget.available => 'EXIT · UNAVAILABLE',
       _ when upperProbed != null && upperProbed.isNotEmpty =>
-        'LOCAL -> ${irisDestinationLabelOf(upperProbed)}',
+        'LOCAL → ${irisDestinationLabelOf(upperProbed)}',
       _ => context.appLocalizations.noData,
     };
     if (widget.embedded) {

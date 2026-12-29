@@ -2,11 +2,10 @@ import 'dart:math' as math;
 
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/config.dart';
-import 'package:fl_clash/ui/ui.dart' show AppTextStyle;
+import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/widgets/active_polling.dart';
 import 'package:flutter/widgets.dart';
 
-import '../iris_motion.dart';
 import 'globe_calibration.dart';
 import 'globe_geometry.dart';
 import 'globe_frames.dart';
@@ -39,7 +38,7 @@ abstract final class GlobeMotion {
   static final endSpeed = math.exp(-decay * coast.inMilliseconds / 1000);
   static const settle = Duration(milliseconds: 420);
   static const expand = Duration(milliseconds: 440);
-  static const slowDelay = 300;
+  static const slowDelay = 600;
 }
 
 class GlobeScene extends StatelessWidget {
@@ -317,12 +316,9 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
   Color _accent(Color ink) {
     final dark = ink.computeLuminance() > .5;
     if (_direct || !widget.data.active) return ink;
-    final target = _slow
-        ? Color(dark ? 0xFFC98B6B : 0xFF94563A)
-        : _global
-        ? Color(dark ? 0xFF82A0A8 : 0xFF4B6268)
-        : Color(dark ? 0xFF7FA790 : 0xFF3A5A4A);
-    return Color.lerp(ink, target, dark ? 0.85 : 0.72)!;
+    return _slow
+        ? Color(dark ? 0xFFF59E0B : 0xFFB45309)
+        : Color(dark ? 0xFF609BFF : 0xFF2563EB);
   }
 
   @override
@@ -331,8 +327,29 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
     final accent = _accent(ink);
     return LayoutBuilder(
       builder: (context, box) {
-        final size = box.biggest.shortestSide;
-        final horizon = HorizonGeometry(box.biggest);
+        final wide = MediaQuery.sizeOf(context).width >= 840;
+        final scheme = context.colorScheme;
+        final size = math.min(
+          box.maxWidth - (wide ? 32 : 48),
+          math.min(
+            wide ? 304.0 : double.infinity,
+            box.maxHeight - (wide ? 36 : 24),
+          ),
+        );
+        final hudY = box.maxHeight / 2 - (wide ? 6 : 4) - 24;
+        final clearance = size / 2 + 12;
+        final rim = math.sqrt(
+          math.max(0.0, clearance * clearance - hudY * hudY),
+        );
+        final right = box.maxWidth / 2 - (wide ? 4 : 8);
+        final shift = _layout!.limb
+            ? math.max(
+                0.0,
+                math.min((box.maxWidth - size) / 2 - 16, right - rim - 100),
+              )
+            : 0.0;
+        final hudWidth = (right - shift - rim).clamp(24.0, 146.0);
+        final hud = Rect.fromLTWH(right - shift - hudWidth, hudY, hudWidth, 24);
         if (_geometry.region != _region || _geometry.global != _global) {
           _geometry = _OrbitGeometry(_region, _global);
         }
@@ -345,7 +362,7 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
             1,
             GlobeTexture.maxPixels,
           ),
-          Color.lerp(ink, accent, _global ? .65 : .23)!.toARGB32(),
+          ink.toARGB32(),
         );
         if (_view == null ||
             (!_drag &&
@@ -389,9 +406,7 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
               child: AnimatedSlide(
                 duration: _still ? Duration.zero : GlobeMotion.expand,
                 curve: Curves.easeOut,
-                offset: _layout!.limb
-                    ? Offset(horizon.shift / box.maxWidth, 0)
-                    : Offset.zero,
+                offset: Offset(shift / box.maxWidth, 0),
                 child: Center(
                   child: SizedBox.square(
                     dimension: size,
@@ -405,13 +420,7 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
                       onHorizontalDragUpdate: calibrating ? null : rotate,
                       onHorizontalDragCancel: calibrating ? null : cancel,
                       onHorizontalDragEnd: calibrating ? null : end,
-                      child: AnimatedScale(
-                        scale:
-                            (_layout!.limb ? horizon.scale : 1.0) *
-                            (_global && widget.data.active ? 1.018 : 1),
-                        duration: _still ? Duration.zero : GlobeMotion.expand,
-                        child: _layers(context, ink, accent, route, size),
-                      ),
+                      child: _layers(context, ink, accent, route, size, hud),
                     ),
                   ),
                 ),
@@ -419,20 +428,41 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
             ),
             if (widget.data.hudText case final label?)
               Positioned(
-                top: 12,
-                left: 0,
-                right: 0,
+                bottom: wide ? 6 : 4,
+                right: wide ? 4 : 8,
                 child: IgnorePointer(
-                  child: Center(
-                    child: Text(
-                      label,
-                      style: AppTextStyle.caption2
-                          .of(context)
-                          .copyWith(
-                            decoration: TextDecoration.none,
-                            letterSpacing: 1.2,
-                            color: ink,
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: scheme.irisSurface.withValues(alpha: .88),
+                      shape: AppShape.all(_hudRadius).copyWith(
+                        side: BorderSide(color: scheme.irisLineSurface),
+                      ),
+                    ),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: hudWidth,
+                        maxHeight: 24,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            style: AppTextStyle.caption2
+                                .of(context)
+                                .toTabular
+                                .copyWith(
+                                  color: scheme.irisInk2,
+                                  letterSpacing: .6,
+                                  fontWeight: FontWeight.w500,
+                                ),
                           ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -449,6 +479,7 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
     Color accent,
     List<GlobeDot> route,
     double size,
+    Rect hud,
   ) => Stack(
     fit: StackFit.expand,
     children: [
@@ -467,14 +498,14 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
                       focal: const Alignment(-.19, -.39),
                       colors: ink.computeLuminance() > .5
                           ? const [
-                              Color(0xFF14211B),
-                              Color(0x8323382E),
-                              Color(0x357FA790),
+                              Color(0xFF1A1A1A),
+                              Color(0x8C242424),
+                              Color(0x333A3A3A),
                             ]
                           : const [
-                              Color(0xFFEEF3EF),
-                              Color(0x83DCE7E0),
-                              Color(0x353A5A4A),
+                              Color(0xFFEFEFEF),
+                              Color(0x8CE4E4E4),
+                              Color(0x33CFCFCF),
                             ],
                       stops: const [0, .77, 1],
                     ),
@@ -555,40 +586,71 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
         ),
       ),
       if (widget.data.region case final region?)
-        _regionLabel(context, region, ink, route, size),
+        _regionLabel(context, region, ink, route, size, hud),
     ],
   );
 
+  static const _hudRadius = 6.0, _codeRadius = 5.0;
   Widget _regionLabel(
     BuildContext context,
     String region,
     Color ink,
     List<GlobeDot> route,
     double size,
-  ) => ValueListenableBuilder<GlobeKey>(
-    valueListenable: _view!,
-    builder: (context, key, child) {
-      final country = irisCountries[region];
-      if (country == null) {
-        return const SizedBox.shrink();
-      }
-      final camera = GlobeView(key.longitude, key.latitude);
-      final exit = camera.project(globePoint(country.$1, country.$2));
-      if (exit.z <= 0) {
-        return const SizedBox.shrink();
-      }
-      return Center(
-        child: Transform.translate(
-          offset: globeLabelOffset(camera, route, size),
-          child: child,
+    Rect hud,
+  ) {
+    if (region.length != 2 || route.isEmpty) return const SizedBox.shrink();
+    final scheme = context.colorScheme;
+    final style = AppTextStyle.caption2
+        .of(context, emphasized: true)
+        .toTabular
+        .copyWith(color: ink);
+    final painter = TextPainter(
+      text: TextSpan(text: region, style: style),
+      textScaler: MediaQuery.textScalerOf(context),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final width = math.max(28.0, painter.width + 10);
+    painter.dispose();
+    return ValueListenableBuilder<GlobeKey>(
+      valueListenable: _view!,
+      builder: (context, key, child) {
+        final camera = GlobeView(key.longitude, key.latitude);
+        final exit = camera.project(route.last);
+        final placement = _labelPlacement(camera, route, size, width, hud);
+        if (placement == null) return const SizedBox.shrink();
+        return AnimatedOpacity(
+          opacity: exit.z <= .12 ? 0 : 1,
+          duration: _still ? Duration.zero : const Duration(milliseconds: 150),
+          child: CustomPaint(
+            painter: placement.$2 == null
+                ? null
+                : _Leader(
+                    Offset(exit.x, exit.y) * (size * 184 / 390),
+                    placement.$2!,
+                    scheme.irisInk3.withValues(alpha: .35),
+                  ),
+            child: Center(
+              child: Transform.translate(offset: placement.$1, child: child),
+            ),
+          ),
+        );
+      },
+      child: Container(
+        width: width,
+        height: 18,
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+        decoration: ShapeDecoration(
+          color: scheme.irisCanvas.withValues(alpha: .90),
+          shape: AppShape.all(
+            _codeRadius,
+          ).copyWith(side: BorderSide(color: scheme.irisLineSurface)),
         ),
-      );
-    },
-    child: Text(
-      region,
-      style: AppTextStyle.caption2
-          .of(context)
-          .copyWith(decoration: TextDecoration.none, color: ink),
-    ),
-  );
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(region, style: style),
+        ),
+      ),
+    );
+  }
 }
