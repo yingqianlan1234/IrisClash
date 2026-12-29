@@ -125,7 +125,7 @@ class _IrisBottomBarState extends ConsumerState<IrisBottomBar> {
                         child: DecoratedBox(
                           key: const ValueKey('iris-navigation-ink'),
                           decoration: ShapeDecoration(
-                            color: colors.irisAccentTint,
+                            color: colors.irisSurfaceActive,
                             shape: AppShape.full,
                           ),
                         ),

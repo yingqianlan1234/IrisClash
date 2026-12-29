@@ -147,7 +147,7 @@ void main() {
     expect(texture.view.value, texture.texture);
     expect(
       tester.widget<Text>(find.text('7800')).style!.color,
-      const Color(0xff18201c),
+      const Color(0xff202020),
     );
     expect(tester.takeException(), isNull);
   });

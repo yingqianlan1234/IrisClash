@@ -273,9 +273,9 @@ void main() {
           },
         );
         final dark = brightness == Brightness.dark;
-        final paper = Color(dark ? 0xFF101513 : 0xFFF6F7F4);
+        final paper = Color(dark ? 0xFF141414 : 0xFFF8F7F5);
         final block = Color(dark ? 0xFF7FA790 : 0xFF3A5A4A);
-        final ink = Color(dark ? 0xFFECF2EE : 0xFF18201C);
+        final ink = Color(dark ? 0xFFF2F2F2 : 0xFF202020);
         final inverse = Color(dark ? 0xFF0F1713 : 0xFFF7FAF8);
         Color surface(Finder owner) {
           final frame = find.descendant(

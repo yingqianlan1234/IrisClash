@@ -842,7 +842,7 @@ void main() {
         ),
       );
       expect(theme.brightness, Brightness.dark);
-      expect(theme.colorScheme.surface, const Color(0xff101513));
+      expect(theme.colorScheme.surface, const Color(0xff141414));
       expect(theme.elevated, isNot(same(theme)));
       expect(theme.bodyTextStyle.fontFamily, 'Inter');
     });
