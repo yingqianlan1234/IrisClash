@@ -11,6 +11,7 @@ import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
+import 'package:fl_clash/views/dashboard/iris_overview_bands.dart';
 import 'package:fl_clash/views/proxies/iris_nodes_matrix.dart';
 import 'package:fl_clash/views/proxies/iris_node_frame.dart';
 import 'package:fl_clash/views/proxies/iris_node_transition.dart';

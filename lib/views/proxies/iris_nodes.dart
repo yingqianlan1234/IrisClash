@@ -596,9 +596,23 @@ class _GroupTabsState extends State<_GroupTabs> {
   @override
   void initState() {
     super.initState();
+    _centerSelected();
+  }
+
+  @override
+  void didUpdateWidget(_GroupTabs oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected != widget.selected) _centerSelected();
+  }
+
+  void _centerSelected() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final tab = _active.currentContext;
-      if (tab != null) Scrollable.ensureVisible(tab, alignment: .5);
+      if (tab == null) return;
+      final target = tab.findRenderObject();
+      if (target == null || !target.attached) return;
+      Scrollable.of(tab).position.ensureVisible(target, alignment: .5);
     });
   }
 

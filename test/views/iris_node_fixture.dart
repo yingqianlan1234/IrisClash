@@ -92,6 +92,7 @@ final defaultGroups = [
 Future<(ProviderContainer, _StubProxiesAction, _StubOutboundIpProbe)> pumpNodes(
   WidgetTester tester, {
   _CloseCounter? close,
+  _SyncAction? sync,
   double? textScale,
   bool reduced = false,
   Locale? locale,
@@ -113,13 +114,16 @@ Future<(ProviderContainer, _StubProxiesAction, _StubOutboundIpProbe)> pumpNodes(
   final effectiveGroups = groups ?? defaultGroups;
   final action = _StubProxiesAction();
   final ipProbe = _StubOutboundIpProbe(initialProbeState);
-  final profile = Profile.normal().copyWith(
+  final profile = (sync == null
+      ? Profile.normal()
+      : Profile.normal(url: 'https://example.com/profile.yaml')).copyWith(
     currentGroupName: effectiveGroups.first.name,
     selectedMap: selectedMap,
     unfoldSet: unfoldSet,
   );
   final container = ProviderContainer(
     overrides: [
+      if (sync != null) profilesActionProvider.overrideWith(() => sync),
       if (close != null) ...[
         systemActionProvider.overrideWith(() => close),
         shownPageLabelProvider.overrideWith((_) => PageLabel.proxies),
@@ -191,5 +195,20 @@ class _CloseCounter extends SystemAction {
   @override
   Future<void> handleClose([bool exit = true]) async {
     calls++;
+  }
+}
+
+class _SyncAction extends ProfilesAction {
+  final calls = <int>[];
+
+  @override
+  Future<void> updateProfile(Profile profile, {bool ifMissing = false}) async {
+    calls.add(profile.id);
+    ref.read(profilesProvider.notifier).put(
+      profile.copyWith(
+        lastUpdateDate: DateTime.now(),
+        unfoldSet: {defaultGroups.first.name},
+      ),
+    );
   }
 }

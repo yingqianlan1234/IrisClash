@@ -2,6 +2,56 @@ part of 'iris_nodes_test.dart';
 
 void registerNodeRoutes() {
   const phone = Size(390, 844);
+  testWidgets('sync cannot scroll the home pager to a retained group', (
+    tester,
+  ) async {
+    final sync = _SyncAction();
+    final (container, _, _) = await pumpNodes(
+      tester,
+      size: phone,
+      sync: sync,
+      unfoldSet: const {},
+    );
+    final controller = PageController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: TestApp(
+          child: PageView(
+            controller: controller,
+            allowImplicitScrolling: true,
+            physics: const NeverScrollableScrollPhysics(),
+            children: [
+              Center(
+                child: SizedBox(
+                  height: 80,
+                  child: IrisSubscriptionBand(groups: defaultGroups),
+                ),
+              ),
+              const PageActivityScope(
+                isActive: false,
+                child: IgnorePointer(child: ProxiesView(nodes: true)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final button = find.text(currentAppLocalizations.sync);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(sync.calls, [container.read(currentProfileIdProvider)]);
+    expect(container.read(currentPageLabelProvider), PageLabel.dashboard);
+    expect(controller.page, 0);
+    expect(button.hitTestable(), findsOneWidget);
+    expect(
+      find.byType(IrisNodesExpandedPanel, skipOffstage: false),
+      findsOneWidget,
+    );
+  });
+
   const backup = Group(
     name: '备用连接',
     type: GroupType.Smart,
