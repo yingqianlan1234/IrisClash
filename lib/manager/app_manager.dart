@@ -199,22 +199,6 @@ class AppEnvManager extends ConsumerWidget {
   }
 }
 
-class _TopPaddingRemoved extends StatelessWidget {
-  const _TopPaddingRemoved({required this.removeTop, required this.child});
-
-  final bool removeTop;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return MediaQuery.removePadding(
-      context: context,
-      removeTop: removeTop,
-      child: child,
-    );
-  }
-}
-
 class AppSidebarContainer extends ConsumerWidget {
   final Widget child;
 
@@ -252,10 +236,11 @@ class AppSidebarContainer extends ConsumerWidget {
     final currentIndex = navigationState.currentIndex;
     final backdropOpacity = ref.watch(windowBlurProvider);
     final page = SurfaceLevel.page.colorOf(context.colorScheme);
-    final chrome = context.colorScheme.chromeSurface;
+
     final showsInlineTopNav =
         viewMode != ViewMode.mobile && !IrisTopNavScope.isProvided(context);
-    final running = ref.watch(isStartProvider);
+    final running =
+        ref.watch(isStartProvider) && !ref.watch(servicePausedProvider);
     final sensitiveActive = ref.watch(
       patchClashConfigProvider.select(
         (config) =>
@@ -272,42 +257,32 @@ class AppSidebarContainer extends ConsumerWidget {
     _clearSideBarWidth(context, ref);
     return Container(
       color: backdropOpacity != null ? Colors.transparent : page,
-      child: Column(
-        children: [
-          if (showsInlineTopNav)
-            IrisTopNavBar(
-              brandTitle: appTitle(
-                developerBuild: ref.watch(isDeveloperBuildProvider),
+      child: !showsInlineTopNav
+          ? child
+          : IrisHeaderOverlay(
+              opacity: backdropOpacity,
+              header: IrisTopNavBar(
+                brandTitle: appTitle(
+                  developerBuild: ref.watch(isDeveloperBuildProvider),
+                ),
+                running: running,
+                leadingInset: system.isMacOS ? 62 : leadingInset,
+                destinations: [
+                  for (final item in navigationItems)
+                    IrisTopNavDestination(
+                      label: item.label.label,
+                      glyph: item.glyph,
+                      badgeAlert:
+                          item.label == PageLabel.tools && sensitiveActive,
+                    ),
+                ],
+                selectedIndex: currentIndex,
+                onSelected: (index) {
+                  _handleToPage(ref, navigationItems[index].label);
+                },
               ),
-              running: running,
-              leadingInset: leadingInset,
-              backgroundColor: backdropOpacity != null
-                  ? chrome.withValues(alpha: backdropOpacity)
-                  : chrome,
-              destinations: [
-                for (final item in navigationItems)
-                  IrisTopNavDestination(
-                    label: item.label.label,
-                    glyph: item.glyph,
-                    badgeAlert:
-                        item.label == PageLabel.tools && sensitiveActive,
-                  ),
-              ],
-              selectedIndex: currentIndex,
-              onSelected: (index) {
-                _handleToPage(ref, navigationItems[index].label);
-              },
+              child: child,
             ),
-          Expanded(
-            child: ClipRect(
-              child: _TopPaddingRemoved(
-                removeTop: showsInlineTopNav,
-                child: child,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

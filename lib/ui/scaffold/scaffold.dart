@@ -8,6 +8,8 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 
+import '../iris_top_nav.dart';
+
 part 'scaffold_actions.dart';
 part 'scaffold_search_motion.dart';
 part 'scaffold_search.dart';
@@ -117,6 +119,7 @@ class Scaffold extends StatefulWidget {
 class ScaffoldState extends State<Scaffold>
     with SingleTickerProviderStateMixin {
   late final ValueNotifier<AppBarSearchState?> _appBarState;
+  final _headerProgress = IrisHeaderProgress();
   final ValueNotifier<bool> _loadingNotifier = ValueNotifier(false);
   final _textController = TextEditingController();
   final _searchFocusNode = FocusNode();
@@ -362,6 +365,7 @@ class ScaffoldState extends State<Scaffold>
     _searchOrigin.dispose();
     _searchCovered.dispose();
     _cover?.removeStatusListener(_syncLoading);
+    _headerProgress.dispose();
     _loadingNotifier.dispose();
     super.dispose();
   }
@@ -623,7 +627,7 @@ class ScaffoldState extends State<Scaffold>
     final uncovered = ReverseAnimation(sheetCoverOf(context));
     return ScaffoldBar(
       isCompact: isCompact,
-      backgroundColor: widget.backgroundColor,
+      backgroundColor: isCompact ? widget.backgroundColor : Colors.transparent,
       loading: _loadingNotifier,
       listenable: Listenable.merge([_appBarState, _searchCovered]),
       builder: (_) {
@@ -656,7 +660,7 @@ class ScaffoldState extends State<Scaffold>
             : leading;
         final appBar = AppBar(
           clipBehavior: Clip.none,
-          toolbarHeight: isCompact ? sheetToolbarHeight : null,
+          toolbarHeight: isCompact ? sheetToolbarHeight : 52,
           centerTitle: isCompact,
           titleTextStyle: compactTitle
               ? AppTextStyle.headline.of(context)
@@ -720,45 +724,73 @@ class ScaffoldState extends State<Scaffold>
     final keywords = widget.keywords;
     final header = widget.header;
     final docked = form.dockedSearch;
-    return PrismScaffold(
-      bar: _buildAppBar(backAction, form),
-      body: SortModeScope(sorting: _sorting, child: widget.body),
-      headerListenable: keywords,
-      headerBuilder: header != null
-          ? (_) => header
-          : keywords == null
-          ? null
-          : (_) => keywords.value.isEmpty
-                ? null
-                : Padding(
-                    padding: const EdgeInsets.only(top: 4, bottom: 16),
-                    child: _buildKeywordsBar(
-                      context,
-                      keywords.value,
-                      caption: widget.keywordsCaption,
+    final bar = _buildAppBar(backAction, form);
+    final mobile = MediaQuery.sizeOf(context).width <= 600 && !form.isCompact;
+    final top = MediaQuery.paddingOf(context).top;
+    return NotificationListener<ScrollNotification>(
+      onNotification: mobile ? _headerProgress.update : null,
+      child: PrismScaffold(
+        bar: form.isCompact
+            ? bar
+            : PreferredSize(
+                preferredSize: const Size.fromHeight(52),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    if (mobile)
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: top + 64,
+                        child: IrisHeaderVeil(
+                          bar: top + 48,
+                          mobile: true,
+                          progress: _headerProgress,
+                        ),
+                      ),
+                    bar,
+                  ],
+                ),
+              ),
+        body: SortModeScope(sorting: _sorting, child: widget.body),
+        headerListenable: keywords,
+        headerBuilder: header != null
+            ? (_) => header
+            : keywords == null
+            ? null
+            : (_) => keywords.value.isEmpty
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 4, bottom: 16),
+                      child: _buildKeywordsBar(
+                        context,
+                        keywords.value,
+                        caption: widget.keywordsCaption,
+                      ),
                     ),
-                  ),
-      foot: docked == null
-          ? null
-          : _buildDockedSearch(
-              context,
-              searchState: docked,
-              controller: _textController,
-              focusNode: _searchFocusNode,
-              onCancel: _handleCancelDockedSearch,
-            ),
-      footHidden: _sorting,
-      footInset: BottomInsetScope.dockedSearchInset,
-      footActions: form.pop?.atFoot == true
-          ? _buildFootActions(
-              context,
-              confirmation: widget.confirmationAction!,
-              loading: widget.isLoading,
-              onCancel: _closeSheet,
-            )
-          : null,
-      backgroundColor: widget.backgroundColor,
-      resizeToAvoidBottomInset: widget.resizeToAvoidBottomInset,
+        foot: docked == null
+            ? null
+            : _buildDockedSearch(
+                context,
+                searchState: docked,
+                controller: _textController,
+                focusNode: _searchFocusNode,
+                onCancel: _handleCancelDockedSearch,
+              ),
+        footHidden: _sorting,
+        footInset: BottomInsetScope.dockedSearchInset,
+        footActions: form.pop?.atFoot == true
+            ? _buildFootActions(
+                context,
+                confirmation: widget.confirmationAction!,
+                loading: widget.isLoading,
+                onCancel: _closeSheet,
+              )
+            : null,
+        backgroundColor: widget.backgroundColor,
+        resizeToAvoidBottomInset: widget.resizeToAvoidBottomInset,
+      ),
     );
   }
 }

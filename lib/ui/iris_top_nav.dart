@@ -1,12 +1,12 @@
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
-import 'iris_motion.dart';
 import 'iris_theme.dart';
 
-const irisTopNavHeight = 44.0;
+const irisTopNavHeight = 48.0;
 
 class IrisTopNavDestination {
   const IrisTopNavDestination({
@@ -56,16 +56,16 @@ class IrisTopNavBrand extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final content = Padding(
-      padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           DecoratedBox(
             decoration: ShapeDecoration(
-              color: running ? scheme.irisAccent : Colors.transparent,
+              color: running ? scheme.irisStatusOk : Colors.transparent,
               shape: AppShape.full.copyWith(
                 side: BorderSide(
-                  color: running ? scheme.irisAccent : scheme.irisInk3,
+                  color: running ? scheme.irisStatusOk : scheme.irisInk3,
                   width: 1.5,
                 ),
               ),
@@ -80,7 +80,7 @@ class IrisTopNavBrand extends StatelessWidget {
               softWrap: false,
               style: AppTextStyle.subheadline
                   .of(context, emphasized: true)
-                  .copyWith(color: scheme.irisInk1, letterSpacing: -0.2),
+                  .copyWith(color: scheme.irisInk1, letterSpacing: -0.3),
             ),
           ],
         ],
@@ -145,12 +145,13 @@ class _IrisTopNavStripState extends State<IrisTopNavStrip> {
       return;
     }
     final offset = itemBox.localToGlobal(Offset.zero, ancestor: rowBox);
-    const inset = 10.0;
+    final inset = widget.compact ? 10.0 : 14.0;
     final left = offset.dx + inset;
-    final width = (itemBox.size.width - inset * 2).clamp(
-      16.0,
-      itemBox.size.width,
-    );
+    final width =
+        (itemBox.size.width -
+                inset * 2 -
+                (widget.destinations[index].badgeAlert ? 11 : 0))
+            .clamp(16.0, itemBox.size.width);
     if (!_hasMetrics ||
         (left - _indicatorLeft).abs() > 0.5 ||
         (width - _indicatorWidth).abs() > 0.5) {
@@ -187,7 +188,7 @@ class _IrisTopNavStripState extends State<IrisTopNavStrip> {
       return const SizedBox.shrink();
     }
     final scheme = context.colorScheme;
-    final duration = context.motionDuration(IrisMotion.peer);
+    final duration = context.motionDuration(const Duration(milliseconds: 220));
     return FocusTraversalGroup(
       policy: WidgetOrderTraversalPolicy(),
       child: Focus(
@@ -218,13 +219,18 @@ class _IrisTopNavStripState extends State<IrisTopNavStrip> {
               if (_hasMetrics)
                 AnimatedPositioned(
                   duration: duration,
-                  curve: IrisMotion.springCurve,
+                  curve: const Cubic(.22, 1, .36, 1),
                   left: _indicatorLeft,
-                  bottom: 0,
+                  bottom: 6,
                   width: _indicatorWidth,
                   height: 2,
                   child: IgnorePointer(
-                    child: ColoredBox(color: scheme.irisAccent),
+                    child: DecoratedBox(
+                      decoration: ShapeDecoration(
+                        shape: AppShape.full,
+                        color: scheme.irisSignal,
+                      ),
+                    ),
                   ),
                 ),
             ],
@@ -261,13 +267,17 @@ class _TopNavTabState extends State<_TopNavTab> {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final fg = widget.selected
-        ? scheme.irisAccent
+        ? scheme.irisInk1
         : _hovered
         ? scheme.irisInk1
         : scheme.irisInk2;
     final style = AppTextStyle.subheadline
         .of(context, emphasized: widget.selected)
-        .copyWith(color: fg);
+        .copyWith(
+          color: fg,
+          fontSize: 14,
+          fontWeight: widget.selected ? FontWeight.w600 : FontWeight.w500,
+        );
     return Semantics(
       button: true,
       selected: widget.selected,
@@ -276,38 +286,43 @@ class _TopNavTabState extends State<_TopNavTab> {
         onTap: widget.onTap,
         onHover: (value) => setState(() => _hovered = value),
         onFocusChange: (value) => setState(() => _focused = value),
-        child: DecoratedBox(
-          decoration: ShapeDecoration(
-            color: _hovered && !widget.selected
-                ? scheme.onSurface.withValues(alpha: 0.045)
-                : Colors.transparent,
-            shape: AppShape.xs.copyWith(
-              side: _focused ? focusRingSide(scheme) : BorderSide.none,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: _hovered && !widget.selected
+                  ? scheme.onSurface.withValues(alpha: 0.05)
+                  : Colors.transparent,
+              shape: AppShape.sm.copyWith(
+                side: _focused ? focusRingSide(scheme) : BorderSide.none,
+              ),
             ),
-          ),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: widget.compact ? 10 : 14),
-            child: Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    widget.destination.label,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: style,
-                  ),
-                  if (widget.destination.badgeAlert) ...[
-                    const SizedBox(width: 5),
-                    DecoratedBox(
-                      decoration: ShapeDecoration(
-                        color: scheme.error,
-                        shape: AppShape.full,
-                      ),
-                      child: const SizedBox.square(dimension: 5),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.compact ? 10 : 14,
+              ),
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      widget.destination.label,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: style,
                     ),
+                    if (widget.destination.badgeAlert) ...[
+                      const SizedBox(width: 5),
+                      DecoratedBox(
+                        decoration: ShapeDecoration(
+                          color: scheme.error,
+                          shape: AppShape.full,
+                        ),
+                        child: const SizedBox.square(dimension: 6),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -343,18 +358,16 @@ class IrisTopNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
     return Surface(
-      color: backgroundColor ?? scheme.chromeSurface,
-      shape: Border(bottom: BorderSide(color: scheme.irisHairline, width: 1)),
+      color: backgroundColor ?? Colors.transparent,
       child: SizedBox(
         height: height,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final width = constraints.maxWidth - leadingInset;
-            final compactNav = width < 760;
-            final showBrand = width >= 540;
-            final compactBrand = width < 700;
+            final width = constraints.maxWidth;
+            final compactNav = width < 820;
+            final showBrand = width >= 600;
+            final compactBrand = width < 760;
             return Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -381,6 +394,177 @@ class IrisTopNavBar extends StatelessWidget {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+class IrisHeaderOverlay extends StatefulWidget {
+  const IrisHeaderOverlay({
+    super.key,
+    required this.child,
+    this.header,
+    this.height = irisTopNavHeight,
+    this.opacity,
+  });
+  final Widget child;
+  final Widget? header;
+  final double height;
+  final double? opacity;
+  @override
+  State<IrisHeaderOverlay> createState() => _IrisHeaderOverlayState();
+}
+
+class _IrisHeaderOverlayState extends State<IrisHeaderOverlay> {
+  final progress = IrisHeaderProgress();
+  @override
+  void dispose() {
+    progress.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final mobile = widget.header == null;
+    final top = mobile ? media.padding.top : widget.height;
+    if (mobile && media.size.width > 600) return widget.child;
+    final bar = mobile ? top + 48 : top;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: NotificationListener<ScrollNotification>(
+            onNotification: progress.update,
+            child: MediaQuery(
+              data: media.copyWith(
+                padding: media.padding.copyWith(top: top),
+                viewPadding: media.viewPadding.copyWith(top: top),
+              ),
+              child: widget.child,
+            ),
+          ),
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: bar + (mobile ? 16 : 18),
+          child: IrisHeaderVeil(
+            bar: bar,
+            mobile: mobile,
+            opacity: widget.opacity,
+            progress: progress,
+          ),
+        ),
+        if (widget.header != null)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: bar,
+            child: widget.header!,
+          ),
+      ],
+    );
+  }
+}
+
+class IrisHeaderProgress extends ValueNotifier<double> {
+  IrisHeaderProgress() : super(0);
+  bool update(ScrollNotification event) {
+    final metrics = event.metrics;
+    if (metrics.axis == Axis.vertical && event is ScrollUpdateNotification) {
+      value = ((metrics.pixels - metrics.minScrollExtent) / 24).clamp(0.0, 1.0);
+    }
+    return false;
+  }
+}
+
+class IrisHeaderVeil extends StatelessWidget {
+  const IrisHeaderVeil({
+    super.key,
+    required this.bar,
+    required this.mobile,
+    this.opacity,
+    required this.progress,
+  });
+  final double bar;
+  final bool mobile;
+  final double? opacity;
+  final IrisHeaderProgress progress;
+  @override
+  Widget build(BuildContext context) {
+    final blur =
+        LiquidGlassScope.of(context) &&
+        !MediaQuery.disableAnimationsOf(context);
+    final scheme = context.colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    return IgnorePointer(
+      child: ValueListenableBuilder<double>(
+        valueListenable: progress,
+        builder: (context, t, _) {
+          double mix(double a, double b) => a + (b - a) * t;
+          Widget band(double height, double sigma) => SizedBox(
+            height: height,
+            width: double.infinity,
+            child: ClipRect(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(
+                  sigmaX: sigma,
+                  sigmaY: sigma,
+                  tileMode: TileMode.clamp,
+                ),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          );
+          final alpha = !blur
+              ? [.98, .88, .45]
+              : mobile
+              ? [
+                  mix(.86, .96),
+                  mix(.64, dark ? .82 : .84),
+                  mix(.24, dark ? .36 : .40),
+                ]
+              : [
+                  mix(.88, .94),
+                  mix(.70, dark ? .80 : .82),
+                  mix(.30, dark ? .38 : .42),
+                ];
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              if (blur)
+                Column(
+                  children: [
+                    band(bar, mix(10, mobile ? 16 : 14)),
+                    band(mobile ? 9 : 10, mix(4, mobile ? 7 : 6)),
+                    band(mobile ? 7 : 8, mix(1.5, mobile ? 2.5 : 2)),
+                  ],
+                ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: mobile
+                        ? const [0, .62, .82, 1]
+                        : const [0, .58, .78, 1],
+                    colors: [
+                      for (final a in [
+                        alpha.first * (opacity ?? 1),
+                        alpha[1],
+                        alpha[2],
+                        0.0,
+                      ])
+                        scheme.irisCanvas.withValues(alpha: a),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

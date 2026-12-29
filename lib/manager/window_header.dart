@@ -33,6 +33,7 @@ class WindowHeaderContainer extends StatelessWidget {
           provided: hasTopNav,
           child: WindowHeaderLayout(
             height: height,
+            opacity: ref.watch(windowBlurProvider),
             header: WindowHeader(height: height, showNavigation: hasTopNav),
             child: child!,
           ),
@@ -48,26 +49,23 @@ class WindowHeaderLayout extends StatelessWidget {
     super.key,
     required this.height,
     required this.header,
+    this.opacity,
     required this.child,
   });
 
   final double height;
   final Widget header;
+  final double? opacity;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return Overlay.wrap(
-      child: Stack(
-        children: [
-          Column(
-            children: [
-              SizedBox(height: height),
-              Expanded(flex: 1, child: child),
-            ],
-          ),
-          Positioned(top: 0, left: 0, right: 0, child: header),
-        ],
+      child: IrisHeaderOverlay(
+        height: height,
+        opacity: opacity,
+        header: header,
+        child: child,
       ),
     );
   }
@@ -234,7 +232,8 @@ class _WindowHeaderState extends ConsumerState<WindowHeader> {
     Widget? center;
     if (widget.showNavigation) {
       final nav = ref.watch(navigationStateProvider);
-      final running = ref.watch(isStartProvider);
+      final running =
+          ref.watch(isStartProvider) && !ref.watch(servicePausedProvider);
       final sensitiveActive = ref.watch(
         patchClashConfigProvider.select(
           (config) =>
@@ -338,12 +337,11 @@ class WindowHeaderBar extends StatelessWidget {
             maximumSize: getCaptionButtonSize(height),
             padding: EdgeInsets.zero,
             shape: AppShape.none,
-            foregroundColor: WidgetStatePropertyAll(colorScheme.onSurface),
+            iconSize: 14,
+            foregroundColor: WidgetStatePropertyAll(colorScheme.irisInk2),
             overlayColor: WidgetStateProperty.fromMap({
               WidgetState.pressed: colorScheme.onSurfaceVariant.opacity10,
-              WidgetState.hovered: colorScheme.onSurfaceVariant.withValues(
-                alpha: 0.08,
-              ),
+              WidgetState.hovered: colorScheme.irisInk1.withValues(alpha: 0.06),
               WidgetState.focused: colorScheme.onSurfaceVariant.opacity10,
             }),
             pressLook: PressLook.none,
@@ -357,23 +355,17 @@ class WindowHeaderBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final backdropOpacity = this.backdropOpacity;
-    final chromeColor = backdropOpacity != null
-        ? colorScheme.chromeSurface.withValues(alpha: backdropOpacity)
-        : colorScheme.chromeSurface;
+    const chromeColor = Colors.transparent;
     final dragSurface = GestureDetector(
       behavior: HitTestBehavior.translucent,
       onPanStart: (_) {
         onDragStart();
       },
       onDoubleTap: onDoubleTap,
-      child: ColoredBox(color: chromeColor),
+      child: const ColoredBox(color: chromeColor),
     );
     return Surface(
-      color: backdropOpacity != null ? Colors.transparent : colorScheme.surface,
-      shape: Border(
-        bottom: BorderSide(color: colorScheme.irisHairline, width: 1),
-      ),
+      color: Colors.transparent,
       child: SizedBox(
         height: height,
         child: leading != null || center != null
@@ -539,7 +531,7 @@ class WindowHeaderActions extends StatelessWidget {
                   final active =
                       states.contains(WidgetState.hovered) ||
                       states.contains(WidgetState.pressed);
-                  return active ? context.colorScheme.onError : null;
+                  return active ? Colors.white : null;
                 }),
                 overlayColor: WidgetStateProperty.resolveWith((states) {
                   return states.contains(WidgetState.pressed)

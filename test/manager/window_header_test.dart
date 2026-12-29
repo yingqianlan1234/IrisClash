@@ -582,13 +582,11 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the page still fills the window below the header', (
-      tester,
-    ) async {
+    testWidgets('the page extends underneath the header', (tester) async {
       await pumpLayout(tester);
 
       final content = tester.getRect(find.byKey(_contentKey));
-      expect(content.top, _windowsHeaderHeight);
+      expect(content.top, 0);
       expect(content.width, 900);
       expect(content.bottom, 600);
     });
@@ -753,10 +751,7 @@ void main() {
 
       final shows = _hostShowsHeader(version: 15, isMobileView: true);
       expect(find.byType(WindowHeader), shows ? findsOneWidget : findsNothing);
-      expect(
-        tester.getTopLeft(find.byKey(_contentKey)).dy,
-        shows ? kHeaderHeight : 0,
-      );
+      expect(tester.getTopLeft(find.byKey(_contentKey)).dy, 0);
     });
 
     testWidgets('a wide window follows the same rule as the offset', (
@@ -766,10 +761,7 @@ void main() {
 
       final shows = _hostShowsHeader(version: 15, isMobileView: false);
       expect(find.byType(WindowHeader), shows ? findsOneWidget : findsNothing);
-      expect(
-        tester.getTopLeft(find.byKey(_contentKey)).dy,
-        shows ? kHeaderHeight : 0,
-      );
+      expect(tester.getTopLeft(find.byKey(_contentKey)).dy, 0);
     });
 
     testWidgets('the overlay offset clears the header and the app bar', (
