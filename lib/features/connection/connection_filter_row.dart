@@ -42,6 +42,19 @@ class ConditionFilterRow<T extends Object, S extends Enum>
         return WidthBuilder(
           builder: (context, width) {
             final stacked = statusTabs && summary != null && width < 520;
+            final leftControls = Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                if (!stacked)
+                  Flexible(
+                    child: statusTabs
+                        ? _StatusTabs(controller: controller)
+                        : _StatusMenuButton(controller: controller),
+                  ),
+                ?order,
+              ],
+            );
             return Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: context.listInsets.margin,
@@ -57,25 +70,23 @@ class ConditionFilterRow<T extends Object, S extends Enum>
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       spacing: 8,
                       children: [
-                        Flexible(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            spacing: 8,
-                            children: [
-                              if (!stacked)
-                                Flexible(
-                                  child: statusTabs
-                                      ? _StatusTabs(controller: controller)
-                                      : _StatusMenuButton(
-                                          controller: controller,
-                                        ),
-                                ),
-                              ?order,
-                            ],
-                          ),
-                        ),
+                        if (summary != null)
+                          Expanded(
+                            flex: 3,
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: leftControls,
+                            ),
+                          )
+                        else
+                          Flexible(child: leftControls),
                         if (summary case final summary?)
-                          Expanded(child: summary),
+                          Flexible(
+                            child: Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: summary,
+                            ),
+                          ),
                         if (addsConditions)
                           TonalButtonTheme(
                             size: TonalButtonSize.section,

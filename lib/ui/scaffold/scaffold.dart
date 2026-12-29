@@ -14,6 +14,8 @@ part 'scaffold_actions.dart';
 part 'scaffold_search_motion.dart';
 part 'scaffold_search.dart';
 
+const _barHeight = 52.0;
+
 class AppBarSearchState {
   const AppBarSearchState({required this.onSearch, this.query});
 
@@ -660,7 +662,7 @@ class ScaffoldState extends State<Scaffold>
             : leading;
         final appBar = AppBar(
           clipBehavior: Clip.none,
-          toolbarHeight: isCompact ? sheetToolbarHeight : 52,
+          toolbarHeight: isCompact ? sheetToolbarHeight : _barHeight,
           centerTitle: isCompact,
           titleTextStyle: compactTitle
               ? AppTextStyle.headline.of(context)
@@ -733,7 +735,7 @@ class ScaffoldState extends State<Scaffold>
         bar: form.isCompact
             ? bar
             : PreferredSize(
-                preferredSize: const Size.fromHeight(52),
+                preferredSize: const Size.fromHeight(_barHeight),
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [

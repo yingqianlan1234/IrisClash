@@ -442,8 +442,7 @@ class _BarSearch extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
-            final top =
-                constraints.maxHeight - (pageToolbarHeight + height) / 2;
+            final top = constraints.maxHeight - (_barHeight + height) / 2;
             final start = (rtl ? padding.right : padding.left) + inset;
             final end = width - (rtl ? padding.left : padding.right) - inset;
             final actionsRoom = actionsWidth > 0

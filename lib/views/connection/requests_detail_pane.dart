@@ -8,7 +8,7 @@ import 'package:flutter/widgets.dart';
 
 const _detailMinWidth = 420.0;
 
-const _detailMargin = EdgeInsetsDirectional.fromSTEB(0, 0, 0, 12);
+const _detailMargin = EdgeInsetsDirectional.fromSTEB(0, 0, 20, 12);
 
 /// The bar spans both panes; the list keeps its header to itself, and the
 /// pane beside it starts level with the header.

@@ -11,6 +11,6 @@ class NodeTransition extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: NodeInk(context).paper,
-    child: IrisSectionArrival(destination: child.key, child: child),
+    child: IrisPageArrival(destination: child.key, child: child),
   );
 }

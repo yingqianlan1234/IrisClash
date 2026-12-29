@@ -360,27 +360,23 @@ class _RequestsViewState extends ConsumerState<RequestsView>
                 (_) => _settleDetail(),
               );
             }
-            final margin = mobile
-                ? 0.0
-                : width >= 900 && width < 916
-                ? (width - 876) / 2
-                : 20.0;
-            return Padding(
-              padding: EdgeInsets.symmetric(horizontal: margin),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: width < 840 ? 760 : 1360,
-                  ),
-                  child: _buildPage(
-                    body,
-                    mobile: mobile,
-                    split: split,
-                    activeCount: activeCount,
-                    hasActive: hasActive,
-                    showsHttp: showsHttp,
-                    offersCapture: offersCapture,
-                  ),
+            return Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: mobile
+                      ? double.infinity
+                      : width < 840
+                      ? 800
+                      : 1400,
+                ),
+                child: _buildPage(
+                  body,
+                  mobile: mobile,
+                  split: split,
+                  activeCount: activeCount,
+                  hasActive: hasActive,
+                  showsHttp: showsHttp,
+                  offersCapture: offersCapture,
                 ),
               ),
             );
