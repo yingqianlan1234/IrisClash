@@ -2207,7 +2207,7 @@ void main() {
           expect(BottomInsetScope.of(kept), 0);
           expect(
             MediaQuery.paddingOf(kept),
-            const EdgeInsets.only(left: 10, bottom: 24),
+            EdgeInsets.only(left: 10, top: width > 600 ? 48 : 0, bottom: 24),
           );
           expect(find.byType(IrisBottomBar), findsNothing);
           expect(find.byType(NavigationBar), findsNothing);
