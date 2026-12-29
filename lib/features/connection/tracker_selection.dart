@@ -147,27 +147,20 @@ class _TrackerSelectedState extends State<TrackerSelected> {
   }
 
   void _reveal() {
-    if (!mounted) {
-      return;
-    }
+    if (!mounted || !_isSelected) return;
+    final scroll = Scrollable.maybeOf(context, axis: Axis.vertical);
+    if (scroll == null) return;
     final row = context.findRenderObject() as RenderBox?;
-    final viewport =
-        Scrollable.maybeOf(
-              context,
-              axis: Axis.vertical,
-            )?.context.findRenderObject()
-            as RenderBox?;
-    if (row == null || viewport == null || !row.attached) {
-      return;
-    }
+    final viewport = scroll.context.findRenderObject() as RenderBox?;
+    if (row == null || viewport == null || !row.attached) return;
     final top = row.localToGlobal(Offset.zero, ancestor: viewport).dy;
     if (top >= 0 && top + row.size.height <= viewport.size.height) {
       return;
     }
-    Scrollable.ensureVisible(
-      context,
+    scroll.position.ensureVisible(
+      row,
       alignment: 0.5,
-      duration: const Duration(milliseconds: 200),
+      duration: context.motionDuration(const Duration(milliseconds: 200)),
     );
   }
 
