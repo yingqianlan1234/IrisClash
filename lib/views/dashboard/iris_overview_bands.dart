@@ -416,11 +416,17 @@ class IrisGroupQuickStrip extends StatefulWidget {
 
 class _IrisGroupQuickStripState extends State<IrisGroupQuickStrip> {
   bool _hoverAll = false;
-  late final _controller = sheetScrollController(context);
+  ScrollController? _controller;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _controller ??= sheetScrollController(context);
+  }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
