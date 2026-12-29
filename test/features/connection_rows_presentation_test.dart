@@ -223,7 +223,7 @@ void main() {
     rows.showWhere(null, order: ConnectionOrder.speed);
     await tester.pump();
 
-    expect(list.inView(tester), [for (var id = 25; id >= 19; id--) id]);
+    expect(list.inView(tester), [for (var id = 25; id >= 17; id--) id]);
   });
 
   testWidgets('following, rows opening and closing take their ranks in the '
@@ -249,7 +249,7 @@ void main() {
     rows.update(log);
     await tester.pump();
 
-    expect(list.inView(tester), [62, 50, 49, 48, 47, 61, 46]);
+    expect(list.inView(tester), [62, 50, 49, 48, 47, 61, 46, 45, 44]);
     expect(await list.builtPerFrame(tester), everyElement(0));
   });
 
@@ -261,14 +261,14 @@ void main() {
             (info) => info.id.isOdd,
             order: ConnectionOrder.total,
           ),
-          [5, 3, 59, 57, 55, 53, 51],
+          [5, 3, 59, 57, 55, 53, 51, 49, 47],
         ),
         (
           'a search cleared',
           (rows, _) => rows
             ..showWhere((info) => info.id.isOdd, order: ConnectionOrder.total)
             ..showWhere(null, order: ConnectionOrder.total),
-          [5, 4, 3, 60, 59, 58, 57],
+          [5, 4, 3, 60, 59, 58, 57, 56, 55],
         ),
         (
           'a status chosen',
@@ -276,12 +276,12 @@ void main() {
             (info) => info.isActive,
             order: ConnectionOrder.total,
           ),
-          [5, 4, 3, 60, 59, 58, 57],
+          [5, 4, 3, 60, 59, 58, 57, 56, 55],
         ),
         (
           'following again',
           (rows, log) => rows.follow(log),
-          [5, 4, 3, 60, 59, 58, 57],
+          [5, 4, 3, 60, 59, 58, 57, 56, 55],
         ),
       ]) {
     testWidgets('$action shows the ranking in its first frame', (tester) async {
@@ -329,7 +329,7 @@ void main() {
     rows.update(log);
     await tester.pump();
 
-    expect(list.inView(tester), [5, 6, 60, 59, 58, 57, 56]);
+    expect(list.inView(tester), [5, 6, 60, 59, 58, 57, 56, 55, 54]);
   });
 
   for (final (reason, hold, free)
