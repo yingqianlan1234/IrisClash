@@ -149,6 +149,9 @@ void main() {
           final container = ProviderContainer(
             overrides: [
               viewSizeProvider.overrideWithBuild((_, _) => size),
+              coreStatusProvider.overrideWithBuild(
+                (_, _) => CoreStatus.connected,
+              ),
               runTimeProvider.overrideWithBuild((_, _) => 35000),
               patchClashConfigProvider.overrideWithBuild(
                 (_, _) => const PatchClashConfig(mode: Mode.rule),

@@ -237,7 +237,7 @@ class _IrisSubscriptionBandState extends ConsumerState<IrisSubscriptionBand>
                 ),
               ),
               if (wide && !compact && profile != null) ...[
-                const Text('·'),
+                Text('·', style: DashboardText.label(context)),
                 Flexible(
                   child: FittedBox(fit: BoxFit.scaleDown, child: summary),
                 ),

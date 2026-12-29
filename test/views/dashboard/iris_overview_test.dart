@@ -142,6 +142,7 @@ Future<(ProviderContainer, _StubSetupAction)> pumpOverview(
   final container = ProviderContainer(
     overrides: [
       viewSizeProvider.overrideWithBuild((_, _) => size),
+      coreStatusProvider.overrideWithBuild((_, _) => CoreStatus.connected),
       runTimeProvider.overrideWithBuild((_, _) => running ? 35000 : null),
       patchClashConfigProvider.overrideWithBuild(
         (_, _) => PatchClashConfig(mode: mode),

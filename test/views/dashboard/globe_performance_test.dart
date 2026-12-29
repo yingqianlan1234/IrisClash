@@ -66,7 +66,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     final dots = find.byType(GlobeTexture);
-    expect(tester.widget<GlobeTexture>(dots).texture.pixels, 1280);
+    expect(tester.widget<GlobeTexture>(dots).texture.pixels, 1088);
     expect(
       find.ancestor(of: dots, matching: find.byType(Opacity)),
       findsNothing,
@@ -91,7 +91,7 @@ void main() {
     await tester.pumpWidget(_scene('SG'));
     expect(painter(trackKey).shouldRepaint(track), isFalse);
     expect(painter(orbitKey).shouldRepaint(orbit), isFalse);
-    await tester.pumpWidget(_scene('SG', delay: 500));
+    await tester.pumpWidget(_scene('SG', delay: GlobeMotion.slowDelay));
     expect(painter(trackKey).shouldRepaint(track), isTrue);
     expect(painter(orbitKey).shouldRepaint(orbit), isTrue);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -102,11 +102,11 @@ void main() {
     GlobeTexture globe() =>
         tester.widget<GlobeTexture>(find.byType(GlobeTexture));
     final view = globe().view;
-    expect(view.value.pixels, 1280);
+    expect(view.value.pixels, 1088);
     await tester.pumpWidget(_scene('SG', side: 350));
     expect(globe().view, same(view));
-    expect(globe().texture.pixels, 1400);
-    expect(view.value.pixels, 1400);
+    expect(globe().texture.pixels, 1208);
+    expect(view.value.pixels, 1208);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -126,7 +126,7 @@ void main() {
         move?.call();
         await tester.pump(_tick);
         expect(view.value.density, GlobeDensity.standard);
-        expect(view.value.pixels, 1280);
+        expect(view.value.pixels, 1088);
       }
       expect(updates, 4);
     }

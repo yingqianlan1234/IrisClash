@@ -247,7 +247,7 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
                 : 12.0;
             final insets = EdgeInsets.fromLTRB(
               x,
-              top + (mobile ? 56 : 12),
+              top + (mobile && !editing ? 56 : 12),
               x,
               bottom + 12,
             );
