@@ -192,8 +192,6 @@ class _IrisNodesExpandedPanelState
     final isTesting = ref.watch(
       delayTestingGroupsProvider.select((state) => state.contains(group.name)),
     );
-    final node = widget.effectiveNode;
-    final canVerifyExit = node.isNotEmpty && !isBuiltinOutbound(node);
     final member = widget.memberName;
     final sections = [
       (strings.nodes, parts.nodes, 0),
@@ -255,23 +253,7 @@ class _IrisNodesExpandedPanelState
                           onTap: () => widget.onEnter(pre.name),
                           prefix: strings.nodeUpstream,
                         ),
-                      if (_expanded) ...[
-                        Text(
-                          [
-                            strings.tailnetCurrentExit,
-                            catalog.nodeOf(node, groupName: group.name).text,
-                            if (canVerifyExit) strings.verifyExit,
-                          ].join(' · '),
-                          style: AppTextStyle.footnote.of(context),
-                        ),
-                        _RoleContextBar(
-                          key: ValueKey(node),
-                          effectiveNode: canVerifyExit ? node : null,
-                          onOpenConnections: () => ref
-                              .read(currentPageLabelProvider.notifier)
-                              .toPage(PageLabel.requests),
-                        ),
-                      ],
+                      _exitDetails(),
                     ],
                     if (matched.isEmpty) _emptyMembers(hasQuery),
                   ],
@@ -285,6 +267,37 @@ class _IrisNodesExpandedPanelState
           ),
         ),
       ],
+    );
+  }
+
+  Widget _exitDetails() {
+    final strings = context.appLocalizations;
+    final catalog = widget.labelCatalog;
+    final group = widget.group;
+    final node = widget.effectiveNode;
+    final canVerifyExit = node.isNotEmpty && !isBuiltinOutbound(node);
+    return IrisDisclosure(
+      open: _expanded,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            [
+              strings.tailnetCurrentExit,
+              catalog.nodeOf(node, groupName: group.name).text,
+              if (canVerifyExit) strings.verifyExit,
+            ].join(' · '),
+            style: AppTextStyle.footnote.of(context),
+          ),
+          _RoleContextBar(
+            key: ValueKey(node),
+            effectiveNode: canVerifyExit ? node : null,
+            onOpenConnections: () => ref
+                .read(currentPageLabelProvider.notifier)
+                .toPage(PageLabel.requests),
+          ),
+        ],
+      ),
     );
   }
 

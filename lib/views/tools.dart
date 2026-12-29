@@ -412,41 +412,51 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           IrisGlazedSheet(
             accentRailColor: _warned ? scheme.irisDanger : scheme.irisAccent,
             children: [
-              if (_warned)
-                IrisListRow(
-                  leading: const IrisIconWell(
-                    glyph: AppGlyphs.warning,
-                    tone: IrisIconTone.danger,
-                  ),
-                  title: Text(l.securityTitle),
-                )
-              else
-                Focus(
-                  focusNode: _boundary,
-                  child: _disclosureRow(
-                    context,
-                    leading: const IrisIconWell(
-                      glyph: AppGlyphs.verified,
-                      tone: IrisIconTone.accent,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_warned)
+                    IrisListRow(
+                      leading: const IrisIconWell(
+                        glyph: AppGlyphs.warning,
+                        tone: IrisIconTone.danger,
+                      ),
+                      title: Text(l.securityTitle),
+                    )
+                  else
+                    Focus(
+                      focusNode: _boundary,
+                      child: _disclosureRow(
+                        context,
+                        leading: const IrisIconWell(
+                          glyph: AppGlyphs.verified,
+                          tone: IrisIconTone.accent,
+                        ),
+                        title: '${l.securityTitle} · ${l.securityOff}',
+                        expanded: show,
+                        toggle: () => setState(() => _expanded = !show),
+                      ),
                     ),
-                    title: '${l.securityTitle} · ${l.securityOff}',
-                    expanded: show,
-                    toggle: () => setState(() => _expanded = !show),
-                  ),
-                ),
-              if (show) ...[
-                locateSetting(context, 'allowLan', lanSwitch()),
-                locateSetting(
-                  context,
-                  'externalController',
-                  controllerSwitch(),
-                ),
-                locateSetting(context, 'mitm.enable', const MitmEnableItem()),
-              ],
+                  _foldingRows(show, [
+                    locateSetting(context, 'allowLan', lanSwitch()),
+                    locateSetting(
+                      context,
+                      'externalController',
+                      controllerSwitch(),
+                    ),
+                    locateSetting(
+                      context,
+                      'mitm.enable',
+                      const MitmEnableItem(),
+                    ),
+                  ]),
+                ],
+              ),
             ],
           ),
-          if (show)
-            Padding(
+          IrisDisclosure(
+            open: show,
+            child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 IrisSpace.pageX + 4,
                 8,
@@ -462,6 +472,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
                 style: IrisTypography.sm(context, color: scheme.irisInk3),
               ),
             ),
+          ),
         ],
       ),
     );
@@ -528,14 +539,19 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           padding: const EdgeInsets.only(top: IrisSpace.sectionTop),
           child: IrisGlazedSheet(
             children: [
-              _disclosureRow(
-                context,
-                leading: const IrisIconWell(glyph: AppGlyphs.sliders),
-                title: title,
-                expanded: _more,
-                toggle: () => setState(() => _more = !_more),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _disclosureRow(
+                    context,
+                    leading: const IrisIconWell(glyph: AppGlyphs.sliders),
+                    title: title,
+                    expanded: _more,
+                    toggle: () => setState(() => _more = !_more),
+                  ),
+                  _foldingRows(_more, items),
+                ],
               ),
-              if (_more) ...items,
             ],
           ),
         );

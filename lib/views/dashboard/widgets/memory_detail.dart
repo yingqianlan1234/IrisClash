@@ -444,7 +444,13 @@ class _MemoryRows {
             onTap: toggle,
           ),
         ]),
-        if (expanded) ...diagnostics,
+        IrisDisclosure(
+          open: expanded,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: diagnostics,
+          ),
+        ),
       ],
     ];
   }

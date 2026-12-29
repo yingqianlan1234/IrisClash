@@ -54,6 +54,13 @@ void main() {
     await tester.tap(find.text(l.coreAndGeneral));
     await tester.pumpAndSettle();
     final before = container.read(patchClashConfigProvider);
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text(l.coreAndGeneral));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
     for (final label in [
       l.networkAndCore,
       l.vpnAndTun,

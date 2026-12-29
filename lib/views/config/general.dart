@@ -404,7 +404,7 @@ class _GeneralViewState extends State<GeneralView> {
               ),
             ],
           ),
-          if (_expanded) const _GeneralSections(),
+          IrisDisclosure(open: _expanded, child: const _GeneralSections()),
         ],
       ),
     );

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/preferences.dart';
 import 'package:fl_clash/features/connection/ai/gateway.dart';
+import 'package:fl_clash/features/connection/ai/prompt.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
@@ -90,6 +91,16 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(l.aiRecipient), findsOneWidget);
         expect(find.text('${l.aiCount} · 0'), findsOneWidget);
+        expect(gateway.sent, isEmpty);
+        final details = find.text(l.aiDetails);
+        await tester.ensureVisible(details);
+        await tester.tap(details);
+        await tester.pumpAndSettle();
+        expect(find.text(assistantPrompt), findsOneWidget);
+        await tester.ensureVisible(details);
+        await tester.tap(details);
+        await tester.pumpAndSettle();
+        expect(find.text(assistantPrompt), findsNothing);
         expect(gateway.sent, isEmpty);
         if (switchProfile) {
           container.read(currentProfileIdProvider.notifier).value = 2;

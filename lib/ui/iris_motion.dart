@@ -214,7 +214,7 @@ class _IrisDisclosureState extends State<IrisDisclosure>
               excluding: !widget.open,
               child: ExcludeSemantics(
                 excluding: !widget.open,
-                child: Opacity(opacity: t, child: widget.child),
+                child: widget.child,
               ),
             ),
           ),

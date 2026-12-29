@@ -192,6 +192,13 @@ void main() {
     expect(find.byTooltip(l.addOverrideEntry), findsOneWidget);
     expect(find.text(l.advancedDns), findsOneWidget);
     expect(find.text(l.dnsListening), findsNothing);
+    await tester.ensureVisible(find.text(l.advancedDns));
+    await tester.tap(find.text(l.advancedDns));
+    await tester.pumpAndSettle();
+    expect(find.text(l.dnsListening), findsOneWidget);
+    await tester.tap(find.text(l.advancedDns));
+    await tester.pumpAndSettle();
+    expect(find.text(l.dnsListening), findsNothing);
 
     setKeys({DnsOverrideKey.ipv6});
     await tester.pumpAndSettle();

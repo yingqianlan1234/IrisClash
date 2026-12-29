@@ -552,7 +552,10 @@ class _OverviewState extends ConsumerState<_Overview> {
             _moreRow(moreInEffect, issueCounts.dialers + issueCounts.ntp > 0),
           ],
         ),
-        if (_expanded) _MoreSectionsView(profileId, showsTun: showsTun),
+        IrisDisclosure(
+          open: _expanded,
+          child: _MoreSectionsView(profileId, showsTun: showsTun),
+        ),
       ],
     );
   }

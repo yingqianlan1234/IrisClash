@@ -575,34 +575,48 @@ class _GlobalDnsListState extends ConsumerState<_GlobalDnsList> {
             ),
           ],
         ),
-        if (_expanded)
-          for (final (title, keys) in _globalDns.sectionsOf(l, advanced)) ...[
-            generateSection(
-              title: title,
-              items: [
-                for (final key in keys)
-                  if (picked.contains(key))
-                    OverrideEntry(
-                      key: ValueKey(key),
-                      spec: _globalDns,
-                      overrideKey: key,
-                    )
-                  else
-                    locateSetting(
-                      context,
-                      key.path,
-                      FormRow(
-                        leading: EntryButton.add(
-                          onPressed: () => addOverrideKey(ref, _globalDns, key),
-                        ),
-                        title: key.label(l),
-                        onPressed: () => addOverrideKey(ref, _globalDns, key),
-                      ),
-                    ),
+        IrisDisclosure(
+          open: _expanded,
+          child: Builder(
+            builder: (context) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (title, keys) in _globalDns.sectionsOf(
+                  l,
+                  advanced,
+                )) ...[
+                  generateSection(
+                    title: title,
+                    items: [
+                      for (final key in keys)
+                        if (picked.contains(key))
+                          OverrideEntry(
+                            key: ValueKey(key),
+                            spec: _globalDns,
+                            overrideKey: key,
+                          )
+                        else
+                          locateSetting(
+                            context,
+                            key.path,
+                            FormRow(
+                              leading: EntryButton.add(
+                                onPressed: () =>
+                                    addOverrideKey(ref, _globalDns, key),
+                              ),
+                              title: key.label(l),
+                              onPressed: () =>
+                                  addOverrideKey(ref, _globalDns, key),
+                            ),
+                          ),
+                    ],
+                  ),
+                  _DnsNotes(keys: keys.where(picked.contains)),
+                ],
               ],
             ),
-            _DnsNotes(keys: keys.where(picked.contains)),
-          ],
+          ),
+        ),
       ],
     );
   }

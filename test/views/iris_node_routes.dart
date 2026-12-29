@@ -40,6 +40,15 @@ void registerNodeRoutes() {
     );
     await tester.pumpAndSettle();
     final button = find.text(currentAppLocalizations.sync);
+    final key = container.read(currentProfileProvider)!.updatingKey;
+    final keys = container.read(updatingKeysProvider.notifier);
+    final operation = keys.start(key);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 180));
+    await tester.tap(button);
+    expect(sync.calls, isEmpty);
+    keys.stop(key, operation);
+    await tester.pumpAndSettle();
     await tester.tap(button);
     await tester.pumpAndSettle();
     expect(sync.calls, [container.read(currentProfileIdProvider)]);

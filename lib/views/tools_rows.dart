@@ -11,8 +11,10 @@ Widget _disclosureRow(
   child: IrisListRow(
     leading: leading,
     title: Text(title),
-    trailing: RotatedBox(
-      quarterTurns: expanded ? 1 : 0,
+    trailing: AnimatedRotation(
+      turns: expanded ? .25 : 0,
+      duration: context.motionDuration(IrisMotion.feedback),
+      curve: IrisMotion.enter,
       child: GlyphIcon(
         AppGlyphs.chevronForward,
         size: 16,
@@ -334,3 +336,13 @@ class _DeveloperItem extends StatelessWidget {
     );
   }
 }
+
+Widget _foldingRows(bool open, List<Widget> rows) => IrisDisclosure(
+  open: open,
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final row in rows) ...[const IrisSheetDivider(), row],
+    ],
+  ),
+);

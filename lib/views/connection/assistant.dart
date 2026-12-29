@@ -253,13 +253,7 @@ class _AssistantState extends ConsumerState<ConnectionAssistant> {
       Text('${s.aiPriority} · R${change.position + 1}'),
       Text(s.aiImpact),
       Text(change.original == null ? s.aiUndoAdd : s.aiUndoEdit),
-      TextButton(
-        onPressed: () => setState(() {
-          _details = !_details;
-        }),
-        child: Text(s.aiDetails),
-      ),
-      if (_details) Text(rule.rawValue),
+      _detailsButton(s, Text(rule.rawValue)),
       _action(s.aiConfirm, _write),
       _cancel(s),
     ];
@@ -325,6 +319,20 @@ class _AssistantState extends ConsumerState<ConnectionAssistant> {
     ];
   }
 
+  Widget _detailsButton(AppLocalizations s, Widget details) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TextButton(
+        onPressed: () => setState(() => _details = !_details),
+        child: Text(s.aiDetails),
+      ),
+      IrisDisclosure(
+        open: _details,
+        child: Padding(padding: const EdgeInsets.only(top: 14), child: details),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final s = context.appLocalizations;
@@ -364,13 +372,7 @@ class _AssistantState extends ConsumerState<ConnectionAssistant> {
                     ),
                     for (final m in preview.messages.skip(1))
                       Text('${m['role']}\n${m['content']}'),
-                    TextButton(
-                      onPressed: () => setState(() {
-                        _details = !_details;
-                      }),
-                      child: Text(s.aiDetails),
-                    ),
-                    if (_details) const Text(assistantPrompt),
+                    _detailsButton(s, const Text(assistantPrompt)),
                     _action(s.aiSend, _send),
                     _cancel(s),
                   ] else ...[

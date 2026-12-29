@@ -197,7 +197,8 @@ class _IrisSubscriptionBandState extends ConsumerState<IrisSubscriptionBand>
                       if (!compact && hasQuota)
                         Flexible(
                           child: IrisQuotaRuler(
-                            ratio: (quota.upload + quota.download) / quota.total,
+                            ratio:
+                                (quota.upload + quota.download) / quota.total,
                             usedLabel: dashboardTraffic(
                               quota.upload + quota.download,
                             ),
@@ -264,17 +265,20 @@ class _SyncActionButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: 6,
               children: [
-                if (syncing)
-                  const SizedBox.square(
-                    dimension: 14,
-                    child: ActivityIndicator(size: 14),
-                  )
-                else
-                  NeonIcon(
-                    AppGlyphs.refresh,
-                    size: 15,
-                    color: scheme.onSurface,
+                SizedBox.square(
+                  dimension: 15,
+                  child: IrisSwitcher(
+                    duration: IrisMotion.feedback,
+                    reverseDuration: IrisMotion.feedback,
+                    child: syncing
+                        ? const ActivityIndicator(size: 14)
+                        : NeonIcon(
+                            AppGlyphs.refresh,
+                            size: 15,
+                            color: scheme.onSurface,
+                          ),
                   ),
+                ),
                 Text(
                   label,
                   style: AppTextStyle.caption1
