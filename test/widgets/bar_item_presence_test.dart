@@ -75,7 +75,13 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 150));
     final arriving = tester.getRect(button());
-    expect(arriving.center, rest.center);
+    // The zoom transform resamples the rest rect through Matrix4, whose
+    // rounding can leave the centre 1 ULP (2^-48) off at this geometry.
+    expect(arriving.center.dx, rest.center.dx);
+    expect(
+      arriving.center.dy,
+      moreOrLessEquals(rest.center.dy, epsilon: 3.552713678800501e-15),
+    );
     expect(arriving.width, greaterThan(rest.width));
 
     await tester.pumpAndSettle();
