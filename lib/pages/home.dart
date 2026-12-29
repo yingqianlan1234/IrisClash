@@ -367,29 +367,40 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
 
   @override
   Widget build(BuildContext context) {
-    return PageView.builder(
-      controller: _pageController,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: widget.navigationItems.length,
-      findChildIndexCallback: (key) {
-        if (key is! ValueKey<PageLabel>) {
-          return null;
-        }
-        final index = widget.navigationItems.indexWhere(
-          (item) => item.label == key.value,
-        );
-        return index == -1 ? null : index;
-      },
-      itemBuilder: (context, index) {
-        final page = widget.pageBuilder(context, index);
-        return KeyedSubtree(
-          key: page.key,
-          child: LiquidGlassHost(
-            enabled: LiquidGlassScope.of(context),
-            child: page,
-          ),
-        );
-      },
+    return Consumer(
+      builder: (_, ref, child) => IrisPageArrival(
+        destination: ref.watch(shownPageLabelProvider),
+        distance:
+            ref.watch(appSettingProvider.select((s) => s.tabAnimation)) ==
+                TabAnimation.slide
+            ? 8
+            : IrisMotion.lift,
+        child: child!,
+      ),
+      child: PageView.builder(
+        controller: _pageController,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: widget.navigationItems.length,
+        findChildIndexCallback: (key) {
+          if (key is! ValueKey<PageLabel>) {
+            return null;
+          }
+          final index = widget.navigationItems.indexWhere(
+            (item) => item.label == key.value,
+          );
+          return index == -1 ? null : index;
+        },
+        itemBuilder: (context, index) {
+          final page = widget.pageBuilder(context, index);
+          return KeyedSubtree(
+            key: page.key,
+            child: LiquidGlassHost(
+              enabled: LiquidGlassScope.of(context),
+              child: page,
+            ),
+          );
+        },
+      ),
     );
   }
 }

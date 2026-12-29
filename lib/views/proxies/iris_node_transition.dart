@@ -1,3 +1,4 @@
+import 'package:fl_clash/ui/iris_motion.dart';
 import 'package:flutter/widgets.dart';
 
 import 'iris_node_frame.dart';
@@ -10,6 +11,6 @@ class NodeTransition extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: NodeInk(context).paper,
-    child: RepaintBoundary(child: child),
+    child: IrisPageArrival(destination: child.key, child: child),
   );
 }

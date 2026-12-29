@@ -336,13 +336,16 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     final offersCapture = ref.watch(
       patchClashConfigProvider.select(_offersCapture),
     );
-    final body = Stack(
-      fit: StackFit.passthrough,
-      children: [
-        for (final segment in RequestsSegment.values)
-          if (segment == _segment || _bodies.containsKey(segment))
-            _keptSegment(segment),
-      ],
+    final body = IrisPageArrival(
+      destination: _segment,
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          for (final segment in RequestsSegment.values)
+            if (segment == _segment || _bodies.containsKey(segment))
+              _keptSegment(segment),
+        ],
+      ),
     );
     final mobile = ViewScope.isMobileOf(context);
     return TrackerMenuScope(

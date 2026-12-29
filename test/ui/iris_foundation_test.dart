@@ -18,6 +18,48 @@ double _contrastRatio(Color a, Color b) {
 }
 
 void main() {
+  testWidgets('page arrivals keep only the live destination interactive', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
+    final taps = <String>[];
+    Future<void> show(String name, {bool reduced = false}) => tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData(disableAnimations: reduced),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: IrisPageArrival(
+            destination: name,
+            child: Center(
+              child: GestureDetector(
+                onTap: () => taps.add(name),
+                child: Text(name),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await show('one');
+    final start = tester.getCenter(find.text('one'));
+    for (final name in ['two', 'three', 'one']) {
+      await show(name);
+      await tester.pump(const Duration(milliseconds: 25));
+      expect(find.byType(Text), findsOneWidget);
+      expect(tester.getCenter(find.text(name)).isFinite, isTrue);
+      expect(find.bySemanticsLabel(name), findsOneWidget);
+      await tester.tap(find.text(name));
+    }
+    await tester.pumpAndSettle();
+    expect(taps, ['two', 'three', 'one']);
+    expect(tester.getCenter(find.text('one')), start);
+    await show('two');
+    await show('one', reduced: true);
+    expect(tester.getCenter(find.text('one')), start);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'disclosure reverses at its visible height and releases closed content',
     (tester) async {

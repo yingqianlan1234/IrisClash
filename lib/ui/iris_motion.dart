@@ -223,3 +223,63 @@ class _IrisDisclosureState extends State<IrisDisclosure>
     },
   );
 }
+
+class IrisPageArrival extends StatefulWidget {
+  const IrisPageArrival({
+    super.key,
+    required this.destination,
+    this.distance = IrisMotion.lift,
+    required this.child,
+  });
+
+  final Object? destination;
+  final double distance;
+  final Widget child;
+
+  @override
+  State<IrisPageArrival> createState() => _IrisPageArrivalState();
+}
+
+class _IrisPageArrivalState extends State<IrisPageArrival>
+    with SingleTickerProviderStateMixin {
+  late final _progress = AnimationController(vsync: this, value: 1);
+
+  @override
+  void didUpdateWidget(IrisPageArrival oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.destination == oldWidget.destination) return;
+    if (context.disableAnimations) {
+      _progress.value = 1;
+      return;
+    }
+    _progress.duration = context.motionDuration(IrisMotion.peer);
+    _progress.forward(from: 0);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (context.disableAnimations) _progress.value = 1;
+  }
+
+  @override
+  void dispose() {
+    _progress.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: AnimatedBuilder(
+      animation: _progress,
+      builder: (context, child) => Transform.translate(
+        offset: Offset(
+          0,
+          widget.distance * (1 - IrisMotion.enter.transform(_progress.value)),
+        ),
+        child: child,
+      ),
+      child: RepaintBoundary(child: widget.child),
+    ),
+  );
+}

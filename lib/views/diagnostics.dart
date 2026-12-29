@@ -66,48 +66,51 @@ class _DiagnosticsViewState extends State<DiagnosticsView>
     final header = _Header(tab: _tab, select: _select);
     final live = _tab == DiagnosticTab.logs;
     if (live) _logs ??= LogsView(header: header);
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        if (_logs case final logs?)
-          Offstage(
-            offstage: !live,
-            child: ExcludeFocus(
-              excluding: !live,
-              child: TickerMode(enabled: live, child: logs),
+    return IrisPageArrival(
+      destination: _tab,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (_logs case final logs?)
+            Offstage(
+              offstage: !live,
+              child: ExcludeFocus(
+                excluding: !live,
+                child: TickerMode(enabled: live, child: logs),
+              ),
             ),
-          ),
-        if (_tab == DiagnosticTab.dns) DiagnosticDnsView(header: header),
-        if (_tab == DiagnosticTab.status)
-          Scaffold(
-            title: l.diagnosticsTitle,
-            header: header,
-            body: IrisConfigCanvas(
-              children: [
-                generateGroup([
-                  locateSetting(
-                    context,
-                    'service',
-                    ListItem(
-                      leading: const NeonIcon(AppGlyphs.signal),
-                      title: Text(l.serviceStatus),
-                      onTap: () => DiagnosticPanel.service.open(context),
+          if (_tab == DiagnosticTab.dns) DiagnosticDnsView(header: header),
+          if (_tab == DiagnosticTab.status)
+            Scaffold(
+              title: l.diagnosticsTitle,
+              header: header,
+              body: IrisConfigCanvas(
+                children: [
+                  generateGroup([
+                    locateSetting(
+                      context,
+                      'service',
+                      ListItem(
+                        leading: const NeonIcon(AppGlyphs.signal),
+                        title: Text(l.serviceStatus),
+                        onTap: () => DiagnosticPanel.service.open(context),
+                      ),
                     ),
-                  ),
-                  locateSetting(
-                    context,
-                    'memory',
-                    ListItem(
-                      leading: const GlyphIcon(AppGlyphs.memory),
-                      title: Text(l.memoryInfo),
-                      onTap: () => DiagnosticPanel.memory.open(context),
+                    locateSetting(
+                      context,
+                      'memory',
+                      ListItem(
+                        leading: const GlyphIcon(AppGlyphs.memory),
+                        title: Text(l.memoryInfo),
+                        onTap: () => DiagnosticPanel.memory.open(context),
+                      ),
                     ),
-                  ),
-                ]),
-              ],
+                  ]),
+                ],
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

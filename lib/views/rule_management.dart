@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/ui/iris_motion.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -70,10 +71,17 @@ class _RuleManagementViewState extends ConsumerState<RuleManagementView> {
         }
       },
     );
-    if (_expanded) return ResourcesView(header: header);
-    return switch (_tab) {
-      RuleTab.rules => AddedRulesView(header: header, selection: _selection),
-      RuleTab.scripts => ScriptsView(header: header),
-    };
+    return IrisPageArrival(
+      destination: (_tab, _expanded),
+      child: _expanded
+          ? ResourcesView(header: header)
+          : switch (_tab) {
+              RuleTab.rules => AddedRulesView(
+                header: header,
+                selection: _selection,
+              ),
+              RuleTab.scripts => ScriptsView(header: header),
+            },
+    );
   }
 }
