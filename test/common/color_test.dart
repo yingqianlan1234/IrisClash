@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:fl_clash/ui/delay_color.dart';
+import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/hct/dynamic_color.dart';
@@ -253,7 +254,7 @@ void main() {
     }
     final gap = (_hct(rose.warning).hue - _hct(rose.error).hue).abs();
     expect(gap, greaterThan(25));
-    expect(rose.delayColor(120), rose.primary);
+    expect(rose.delayColor(120), rose.irisStatusOk);
     expect(rose.delayColor(320), rose.onSurfaceVariant);
     expect(rose.delayColor(800), rose.warningFill);
     expect(rose.delayColor(-1), rose.error);

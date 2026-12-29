@@ -60,7 +60,7 @@ abstract final class IrisSpace {
   static const double iconSlot = 28.0;
   static const double iconGap = 12.0;
   static const double dividerInset = 56.0;
-  static const double sectionTop = 22.0;
+  static const double sectionTop = 20.0;
   static const double sectionTopFirst = 8.0;
   static const double sectionBottom = 8.0;
   static const double stackedGap = 10.0;
@@ -142,9 +142,9 @@ abstract final class IrisShadows {
       brightness == Brightness.dark ? _modalDark : _modalLight;
 
   static const _surfaceLight = [
-    BoxShadow(color: Color(0x09181818), offset: Offset(0, 1), blurRadius: 2),
+    BoxShadow(color: Color(0x0A000000), offset: Offset(0, 1), blurRadius: 2),
     BoxShadow(
-      color: Color(0x14181818),
+      color: Color(0x12000000),
       offset: Offset(0, 8),
       blurRadius: 18,
       spreadRadius: -12,
@@ -153,7 +153,7 @@ abstract final class IrisShadows {
 
   static const _surfaceDark = [
     BoxShadow(
-      color: Color(0x73000000),
+      color: Color(0x7A000000),
       offset: Offset(0, 8),
       blurRadius: 20,
       spreadRadius: -14,
@@ -161,27 +161,27 @@ abstract final class IrisShadows {
   ];
 
   static const _thumbLight = [
-    BoxShadow(color: Color(0x14181818), offset: Offset(0, 1), blurRadius: 2),
-    BoxShadow(color: Color(0x0D181818), offset: Offset(0, 2), blurRadius: 5),
+    BoxShadow(color: Color(0x12000000), offset: Offset(0, 1), blurRadius: 2),
+    BoxShadow(color: Color(0x0A000000), offset: Offset(0, 2), blurRadius: 5),
   ];
 
   static const _thumbDark = [
-    BoxShadow(color: Color(0x5C000000), offset: Offset(0, 1), blurRadius: 3),
+    BoxShadow(color: Color(0x66000000), offset: Offset(0, 1), blurRadius: 3),
   ];
 
   static const _dockLight = [
     BoxShadow(
-      color: Color(0x24161616),
+      color: Color(0x1F000000),
       offset: Offset(0, 8),
       blurRadius: 24,
       spreadRadius: -8,
     ),
-    BoxShadow(color: Color(0x0F161616), offset: Offset(0, 1), blurRadius: 2),
+    BoxShadow(color: Color(0x0D000000), offset: Offset(0, 1), blurRadius: 2),
   ];
 
   static const _dockDark = [
     BoxShadow(
-      color: Color(0x8F000000),
+      color: Color(0x99000000),
       offset: Offset(0, 12),
       blurRadius: 28,
       spreadRadius: -8,
@@ -189,10 +189,10 @@ abstract final class IrisShadows {
   ];
 
   static const _modalLight = [
-    BoxShadow(color: Color(0x2E101010), offset: Offset(0, -10), blurRadius: 32),
+    BoxShadow(color: Color(0x29000000), offset: Offset(0, -10), blurRadius: 32),
   ];
 
   static const _modalDark = [
-    BoxShadow(color: Color(0x8F000000), offset: Offset(0, -12), blurRadius: 36),
+    BoxShadow(color: Color(0x99000000), offset: Offset(0, -12), blurRadius: 36),
   ];
 }

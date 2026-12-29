@@ -283,7 +283,7 @@ void main() {
           _contrastRatio(bg, scheme.irisSelectedErrorFg),
           greaterThanOrEqualTo(4.5),
         );
-        expect(scheme.delayColor(66), scheme.primary);
+        expect(scheme.delayColor(66), scheme.irisStatusOk);
         expect(scheme.delayColor(320), scheme.onSurfaceVariant);
         expect(scheme.delayColor(650), scheme.warningFill);
         expect(scheme.delayColor(-1), scheme.error);

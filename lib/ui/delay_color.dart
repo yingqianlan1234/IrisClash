@@ -5,9 +5,9 @@ import 'iris_theme.dart';
 
 extension DelayColorScheme on ColorScheme {
   Color? delayColor(int? delay, {bool inverted = false}) {
-    if (delay == null) return null;
+    if (delay == null || delay == 0) return irisInk3;
     if (delay < 0) return inverted ? irisSelectedErrorFg : error;
-    if (delay < 200) return inverted ? irisSelectedFg : primary;
+    if (delay < 200) return inverted ? irisSelectedFg : irisStatusOk;
     if (delay < 600) {
       return inverted ? irisSelectedSecondaryFg : onSurfaceVariant;
     }
@@ -15,5 +15,5 @@ extension DelayColorScheme on ColorScheme {
   }
 
   bool isFastOrErrorDelay(int? delay) =>
-      delay != null && (delay < 0 || delay < 200);
+      delay != null && delay != 0 && delay < 200;
 }
