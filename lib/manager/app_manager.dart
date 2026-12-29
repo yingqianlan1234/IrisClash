@@ -257,11 +257,11 @@ class AppSidebarContainer extends ConsumerWidget {
     _clearSideBarWidth(context, ref);
     return Container(
       color: backdropOpacity != null ? Colors.transparent : page,
-      child: !showsInlineTopNav
-          ? child
-          : IrisHeaderOverlay(
-              opacity: backdropOpacity,
-              header: IrisTopNavBar(
+      child: IrisHeaderOverlay(
+        enabled: showsInlineTopNav,
+        opacity: backdropOpacity,
+        header: showsInlineTopNav
+            ? IrisTopNavBar(
                 brandTitle: appTitle(
                   developerBuild: ref.watch(isDeveloperBuildProvider),
                 ),
@@ -280,9 +280,10 @@ class AppSidebarContainer extends ConsumerWidget {
                 onSelected: (index) {
                   _handleToPage(ref, navigationItems[index].label);
                 },
-              ),
-              child: child,
-            ),
+              )
+            : null,
+        child: child,
+      ),
     );
   }
 }

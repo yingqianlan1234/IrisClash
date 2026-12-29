@@ -270,7 +270,7 @@ void main() {
       final shellBackground = find.descendant(
         of: find.byType(AppSidebarContainer),
         matching: find.byWidgetPredicate(
-          (widget) => widget is Container && widget.child is Column,
+          (widget) => widget is Container && widget.child is IrisHeaderOverlay,
         ),
       );
       final shellContainer = tester.widget<Container>(shellBackground.first);
@@ -286,8 +286,8 @@ void main() {
             )
             .first,
       );
-      expect(navSurface.color, colorScheme.chromeSurface);
-      expect(navSurface.color, isNot(shellContainer.color));
+      expect(navSurface.color, Colors.transparent);
+      expect(find.byType(IrisHeaderVeil), findsOneWidget);
 
       await tester.tap(find.text('count: 0'));
       await tester.pump();
@@ -2207,7 +2207,7 @@ void main() {
           expect(BottomInsetScope.of(kept), 0);
           expect(
             MediaQuery.paddingOf(kept),
-            const EdgeInsets.only(left: 10, bottom: 24),
+            EdgeInsets.only(left: 10, top: width > 600 ? 48 : 0, bottom: 24),
           );
           expect(find.byType(IrisBottomBar), findsNothing);
           expect(find.byType(NavigationBar), findsNothing);

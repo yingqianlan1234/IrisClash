@@ -403,11 +403,13 @@ class IrisHeaderOverlay extends StatefulWidget {
     super.key,
     required this.child,
     this.header,
+    this.enabled = true,
     this.height = irisTopNavHeight,
     this.opacity,
   });
   final Widget child;
   final Widget? header;
+  final bool enabled;
   final double height;
   final double? opacity;
   @override
@@ -424,38 +426,35 @@ class _IrisHeaderOverlayState extends State<IrisHeaderOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
     final mobile = widget.header == null;
-    final top = mobile ? media.padding.top : widget.height;
-    if (mobile && media.size.width > 600) return widget.child;
-    final bar = mobile ? top + 48 : top;
+    final active =
+        widget.enabled && (!mobile || MediaQuery.sizeOf(context).width <= 600);
+    final top = active && !mobile ? widget.height : null;
+    final bar = active && mobile
+        ? MediaQuery.paddingOf(context).top + 48
+        : widget.height;
     return Stack(
       children: [
         Positioned.fill(
           child: NotificationListener<ScrollNotification>(
-            onNotification: progress.update,
-            child: MediaQuery(
-              data: media.copyWith(
-                padding: media.padding.copyWith(top: top),
-                viewPadding: media.viewPadding.copyWith(top: top),
-              ),
-              child: widget.child,
+            onNotification: active ? progress.update : null,
+            child: _HeaderTopPadding(top: top, child: widget.child),
+          ),
+        ),
+        if (active)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: bar + (mobile ? 16 : 18),
+            child: IrisHeaderVeil(
+              bar: bar,
+              mobile: mobile,
+              opacity: widget.opacity,
+              progress: progress,
             ),
           ),
-        ),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: bar + (mobile ? 16 : 18),
-          child: IrisHeaderVeil(
-            bar: bar,
-            mobile: mobile,
-            opacity: widget.opacity,
-            progress: progress,
-          ),
-        ),
-        if (widget.header != null)
+        if (active && widget.header != null)
           Positioned(
             top: 0,
             left: 0,
@@ -464,6 +463,28 @@ class _IrisHeaderOverlayState extends State<IrisHeaderOverlay> {
             child: widget.header!,
           ),
       ],
+    );
+  }
+}
+
+class _HeaderTopPadding extends StatelessWidget {
+  const _HeaderTopPadding({required this.top, required this.child});
+
+  final double? top;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final top = this.top;
+    return MediaQuery(
+      data: top == null
+          ? media
+          : media.copyWith(
+              padding: media.padding.copyWith(top: top),
+              viewPadding: media.viewPadding.copyWith(top: top),
+            ),
+      child: child,
     );
   }
 }
