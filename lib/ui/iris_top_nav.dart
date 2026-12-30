@@ -515,6 +515,7 @@ class IrisHeaderVeil extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final blur =
+        mobile &&
         LiquidGlassScope.of(context) &&
         !MediaQuery.disableAnimationsOf(context);
     final scheme = context.colorScheme;
@@ -540,16 +541,10 @@ class IrisHeaderVeil extends StatelessWidget {
           );
           final alpha = !blur
               ? [.98, .88, .45]
-              : mobile
-              ? [
+              : [
                   mix(.86, .96),
                   mix(.64, dark ? .82 : .84),
                   mix(.24, dark ? .36 : .40),
-                ]
-              : [
-                  mix(.88, .94),
-                  mix(.70, dark ? .80 : .82),
-                  mix(.30, dark ? .38 : .42),
                 ];
           return Stack(
             fit: StackFit.expand,
@@ -557,9 +552,9 @@ class IrisHeaderVeil extends StatelessWidget {
               if (blur)
                 Column(
                   children: [
-                    band(bar, mix(10, mobile ? 16 : 14)),
-                    band(mobile ? 9 : 10, mix(4, mobile ? 7 : 6)),
-                    band(mobile ? 7 : 8, mix(1.5, mobile ? 2.5 : 2)),
+                    band(bar, mix(10, 16)),
+                    band(9, mix(4, 7)),
+                    band(7, mix(1.5, 2.5)),
                   ],
                 ),
               DecoratedBox(
@@ -572,7 +567,7 @@ class IrisHeaderVeil extends StatelessWidget {
                         : const [0, .58, .78, 1],
                     colors: [
                       for (final a in [
-                        alpha.first * (opacity ?? 1),
+                        mobile ? alpha.first * (opacity ?? 1) : alpha.first,
                         alpha[1],
                         alpha[2],
                         0.0,
