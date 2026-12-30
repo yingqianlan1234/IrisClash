@@ -276,7 +276,6 @@ void main() {
         final paper = Color(dark ? 0xFF111111 : 0xFFF5F5F5);
         final block = Color(dark ? 0xFF1C1C1C : 0xFFFFFFFF);
         final ink = Color(dark ? 0xFFF2F2F2 : 0xFF171717);
-        final signal = Color(dark ? 0xFF609BFF : 0xFF2563EB);
         Color surface(Finder owner) {
           final frame = find.descendant(
             of: owner,
@@ -362,9 +361,9 @@ void main() {
                 ),
               )
               .color,
-          signal,
+          ink,
         );
-        expect(_contrastRatio(cellBg, signal), greaterThanOrEqualTo(3));
+        expect(_contrastRatio(cellBg, ink), greaterThanOrEqualTo(3));
         expect(_contrastRatio(paper, ink), greaterThanOrEqualTo(4.5));
         expect(unselectedBg.a, 0);
         expect(

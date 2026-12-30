@@ -193,9 +193,7 @@ class _Particles extends CustomPainter {
         paint
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1
-          ..color = Color(
-            ink.computeLuminance() > .5 ? 0xFF609BFF : 0xFF2563EB,
-          ).withValues(alpha: .5 * math.sin(math.pi * lock).abs());
+          ..color = ink.withValues(alpha: .5 * math.sin(math.pi * lock).abs());
         canvas.drawCircle(center, 32 - 12 * lock, paint);
       }
     }

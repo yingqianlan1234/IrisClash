@@ -13,6 +13,8 @@ void main() {
       );
       final scheme = irisScheme(base);
       expect(scheme.brightness, brightness);
+      expect(scheme.irisSignal, tone(0xFF171717, 0xFFF2F2F2));
+      expect(scheme.irisSignalTint, tone(0x1A171717, 0x24F2F2F2));
       expect(scheme.shadow, base.shadow);
       expect(scheme.irisCanvas, scheme.surface);
       expect(scheme.surface, tone(0xFFF5F5F5, 0xFF111111));

@@ -57,10 +57,8 @@ extension IrisIconColor on ColorScheme {
   Color get irisAccent2Tint =>
       _isDark ? const Color(0xFF252525) : const Color(0xFFEFEFEF);
 
-  Color get irisSignal =>
-      _isDark ? const Color(0xFF609BFF) : const Color(0xFF2563EB);
-  Color get irisSignalTint =>
-      _isDark ? const Color(0x24609BFF) : const Color(0x1A2563EB);
+  Color get irisSignal => irisAccent;
+  Color get irisSignalTint => irisSignal.withAlpha(_isDark ? 0x24 : 0x1A);
   Color get irisStatusOk =>
       _isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
   Color get irisWarn =>

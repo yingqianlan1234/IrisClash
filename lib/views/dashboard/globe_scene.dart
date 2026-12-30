@@ -318,7 +318,7 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
     if (_direct || !widget.data.active) return ink;
     return _slow
         ? Color(dark ? 0xFFF59E0B : 0xFFB45309)
-        : Color(dark ? 0xFF609BFF : 0xFF2563EB);
+        : context.colorScheme.irisSignal;
   }
 
   Widget _buildHud(
@@ -347,15 +347,16 @@ class _SceneState extends State<_Scene> with TickerProviderStateMixin {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   label,
-                  style: AppTextStyle.custom(
-                    context,
-                    size: 11,
-                    leading: 13,
-                    weight: FontWeight.w500,
-                  ).toTabular.copyWith(
-                    color: scheme.irisInk2,
-                    letterSpacing: .6,
-                  ),
+                  style:
+                      AppTextStyle.custom(
+                        context,
+                        size: 11,
+                        leading: 13,
+                        weight: FontWeight.w500,
+                      ).toTabular.copyWith(
+                        color: scheme.irisInk2,
+                        letterSpacing: .6,
+                      ),
                 ),
               ),
             ),
