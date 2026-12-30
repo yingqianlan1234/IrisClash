@@ -1,0 +1,136 @@
+name: Iris Windows Release
+
+# Windows-only packaging for the iris-ui branch, mirroring the local PC
+# recipe: resolve the version from the tag, then
+# `dart tool/package.dart windows --tag <tag>` and collect ./dist.
+# Environment pins follow .github/workflows/build.yaml on this branch.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.9.7-pre.20)'
+        required: true
+        default: 'v0.9.7-pre.20'
+
+env:
+  FLUTTER_VERSION: '3.50.3'
+  GO_VERSION: '1.27.3'
+  CA_BUNDLE: cacert-2026-09-25.pem
+  CA_BUNDLE_SHA256: a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505
+
+jobs:
+  build-windows:
+    name: Build Windows amd64
+    runs-on: windows-2022
+    permissions:
+      contents: read
+    steps:
+      - name: Enable git long paths
+        run: git config --global core.longpaths true
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: false
+
+      - name: Init submodules via HTTPS
+        shell: bash
+        run: |
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git submodule sync --recursive
+          git submodule update --init --recursive
+
+      - name: Resolve tag & version
+        id: meta
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          TAG="$INPUT_TAG"
+          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-pre\.[0-9]+(\+[0-9]+)?)?$ ]]; then
+            echo "::error::Invalid tag '$TAG' (expected vX.Y.Z[-pre.N])"
+            exit 1
+          fi
+          name="${BASH_REMATCH[1]}"
+          committed="$(sed -n 's/^version: .*+\([0-9]*\)$/\1/p' pubspec.yaml)"
+          build="$(date -u +%Y%m%d%H)"
+          if ((build <= ${committed:-0})); then
+            build=$((committed + 1))
+          fi
+          version="$name+$build"
+          sed "s/^version: .*/version: $version/" pubspec.yaml > pubspec.yaml.tmp
+          mv pubspec.yaml.tmp pubspec.yaml
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "is_stable=$([[ "$TAG" != *-* ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "Building $TAG ($version)"
+
+      - name: Install NASM
+        shell: bash
+        run: |
+          choco install nasm --no-progress -y > /dev/null
+          echo 'C:\Program Files\NASM' >> "$GITHUB_PATH"
+          echo 'LIBCLANG_PATH=C:\Program Files\LLVM\bin' >> "$GITHUB_ENV"
+
+      - name: Ensure Inno Setup
+        shell: bash
+        run: |
+          if [[ ! -f "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" ]]; then
+            choco install innosetup --no-progress -y
+          fi
+          ls "/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+          cache-dependency-path: concord/crates/tsnet/go/go.sum
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: iris-windows-amd64
+          workspaces: |
+            services/helper
+            plugins/native/rust
+          cache-directories: .dart_tool/hooks_runner
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: master
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Get Flutter dependencies
+        run: flutter pub get
+
+      - name: Fetch CA certificates
+        shell: bash
+        run: |
+          bundle=concord/assets/ca-certificates.crt
+          curl -fsSL --retry 3 -o "$bundle" "https://curl.se/ca/$CA_BUNDLE"
+          echo "$CA_BUNDLE_SHA256  $bundle" | sha256sum -c -
+
+      - name: Package Windows setup & portable zip
+        shell: bash
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          IS_STABLE: ${{ steps.meta.outputs.is_stable }}
+        run: |
+          if [[ "$IS_STABLE" == "true" ]]; then
+            dart tool/package.dart windows --env stable --tag "$TAG" -v
+          else
+            dart tool/package.dart windows --tag "$TAG" -v
+          fi
+          ls -la ./dist
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlClash-windows-amd64-${{ steps.meta.outputs.tag }}
+          path: ./dist
+          overwrite: true
