@@ -97,6 +97,8 @@ Future<(ProviderContainer, _StubProxiesAction, _StubOutboundIpProbe)> pumpNodes(
   bool reduced = false,
   Locale? locale,
   Size size = const Size(1280, 860),
+  ThemeData? theme,
+  Widget Function(Widget)? wrapPage,
   Brightness brightness = Brightness.light,
   Map<String, String> selectedMap = const {'🖥️ 日常使用': '🇸🇬 新加坡 aws 1Gbps'},
   Set<String> unfoldSet = const {'🖥️ 日常使用'},
@@ -168,16 +170,19 @@ Future<(ProviderContainer, _StubProxiesAction, _StubOutboundIpProbe)> pumpNodes(
                   child: child,
                 ),
               ),
-        theme: ThemeData(
-          colorScheme: irisScheme(
-            seededColorScheme(
-              seedColor: const Color(0xFF03A9F4),
-              brightness: brightness,
+        theme:
+            theme ??
+            ThemeData(
+              colorScheme: irisScheme(
+                seededColorScheme(
+                  seedColor: const Color(0xFF03A9F4),
+                  brightness: brightness,
+                ),
+              ),
             ),
-          ),
-        ),
         child: close == null
-            ? const ProxiesView(nodes: true)
+            ? wrapPage?.call(const ProxiesView(nodes: true)) ??
+                  const ProxiesView(nodes: true)
             : HomeBackScopeContainer(
                 child: KeyedSubtree(
                   key: const GlobalObjectKey(PageLabel.proxies),
