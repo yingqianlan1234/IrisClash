@@ -514,8 +514,15 @@ class IrisHeaderVeil extends StatelessWidget {
   final IrisHeaderProgress progress;
   @override
   Widget build(BuildContext context) {
+    if (!mobile) {
+      if (opacity != null) return const SizedBox.expand();
+      return IgnorePointer(
+        child: ColoredBox(
+          color: SurfaceLevel.page.colorOf(context.colorScheme),
+        ),
+      );
+    }
     final blur =
-        mobile &&
         LiquidGlassScope.of(context) &&
         !MediaQuery.disableAnimationsOf(context);
     final scheme = context.colorScheme;
@@ -562,12 +569,10 @@ class IrisHeaderVeil extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    stops: mobile
-                        ? const [0, .62, .82, 1]
-                        : const [0, .58, .78, 1],
+                    stops: const [0, .62, .82, 1],
                     colors: [
                       for (final a in [
-                        mobile ? alpha.first * (opacity ?? 1) : alpha.first,
+                        alpha.first * (opacity ?? 1),
                         alpha[1],
                         alpha[2],
                         0.0,

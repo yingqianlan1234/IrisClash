@@ -9,41 +9,46 @@ import '../helpers/test_app.dart';
 
 void main() {
   for (final brightness in Brightness.values) {
-    testWidgets('desktop veil ignores glass and window tint in $brightness', (
+    testWidgets('desktop header follows native material in $brightness', (
       tester,
     ) async {
       final progress = IrisHeaderProgress();
       addTearDown(progress.dispose);
-      await tester.pumpWidget(
-        TestApp(
-          theme: ThemeData(brightness: brightness),
-          child: LiquidGlassScope(
-            enabled: true,
-            child: IrisHeaderVeil(
-              bar: 48,
-              mobile: false,
-              opacity: .1,
-              progress: progress,
+      final veil = find.byType(IrisHeaderVeil);
+      final fill = find.descendant(of: veil, matching: find.byType(ColoredBox));
+      for (final opacity in <double?>[.1, null]) {
+        await tester.pumpWidget(
+          TestApp(
+            theme: ThemeData(brightness: brightness),
+            child: LiquidGlassScope(
+              enabled: true,
+              child: IrisHeaderVeil(
+                bar: 48,
+                mobile: false,
+                opacity: opacity,
+                progress: progress,
+              ),
             ),
           ),
-        ),
-      );
-      final veil = find.byType(IrisHeaderVeil);
-      final scheme = tester.element(veil).colorScheme;
-      expect(scheme.brightness, brightness);
-      expect(
-        find.descendant(of: veil, matching: find.byType(BackdropFilter)),
-        findsNothing,
-      );
-      final box = tester.widget<DecoratedBox>(
-        find.descendant(of: veil, matching: find.byType(DecoratedBox)),
-      );
-      final gradient =
-          (box.decoration as BoxDecoration).gradient! as LinearGradient;
-      expect(gradient.colors, [
-        for (final a in [.98, .88, .45, 0.0])
-          scheme.irisCanvas.withValues(alpha: a),
-      ]);
+        );
+        final scheme = tester.element(veil).colorScheme;
+        expect(scheme.brightness, brightness);
+        expect(
+          find.descendant(of: veil, matching: find.byType(BackdropFilter)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: veil, matching: find.byType(DecoratedBox)),
+          findsNothing,
+        );
+        if (opacity != null) {
+          expect(fill, findsNothing);
+        } else {
+          final color = tester.widget<ColoredBox>(fill).color;
+          expect(color, SurfaceLevel.page.colorOf(scheme));
+          expect(color.a, 1);
+        }
+      }
     });
   }
 
