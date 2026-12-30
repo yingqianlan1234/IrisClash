@@ -4,16 +4,214 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
 class NodeInk {
-  NodeInk(BuildContext context) : scheme = context.colorScheme;
+  NodeInk(BuildContext context, {this.inverse = false})
+    : scheme = context.colorScheme;
+  final bool inverse;
   final ColorScheme scheme;
-  Color get paper => scheme.irisCanvas;
-  Color get surface => scheme.irisSurface;
-  Color get well => scheme.irisWell;
-  Color get block => scheme.irisInk1;
-  Color get ink => scheme.irisInk1;
-  Color get muted => scheme.irisInk3;
-  Color get line => scheme.irisLineHairline;
-  Color latency(int? delay) => scheme.delayColor(delay) ?? muted;
+  bool get dark => scheme.brightness == Brightness.dark;
+  static const black = Color(0xff111110);
+  static const white = Color(0xffffffff);
+  Color get paper => dark ? scheme.irisCanvas : white;
+  Color get corridor => dark ? scheme.irisWell : const Color(0xffecece6);
+  Color get surface => inverse
+      ? black
+      : dark
+      ? scheme.irisSurface
+      : white;
+  Color get well => dark ? scheme.irisWell : const Color(0xfff5f5f1);
+  Color get ink => inverse
+      ? white
+      : dark
+      ? scheme.irisInk1
+      : black;
+  Color get muted => inverse
+      ? const Color(0xffb8b8b0)
+      : dark
+      ? scheme.irisInk2
+      : const Color(0xff55554f);
+  Color get line => dark ? const Color(0xff55554f) : const Color(0xffd4d4cc);
+  Color latency(int? delay) {
+    if (delay == null || delay <= 0) return muted;
+    if (delay > 160) {
+      return inverse
+          ? white
+          : dark
+          ? ink
+          : const Color(0xff4a4a44);
+    }
+    return inverse || dark ? const Color(0xff4ade80) : const Color(0xff15803d);
+  }
+}
+
+TextStyle nodeStyle(
+  BuildContext context,
+  double size,
+  Color color, [
+  FontWeight weight = FontWeight.w800,
+]) => AppTextStyle.custom(
+  context,
+  size: size,
+  leading: size * 1.3,
+  weight: weight,
+).copyWith(color: color);
+
+ShapeDecoration nodeBox(
+  Color fill,
+  Color edge, {
+  double radius = 5,
+  double width = 1.5,
+}) => ShapeDecoration(
+  color: fill,
+  shape: AppShape.all(radius).copyWith(
+    side: BorderSide(color: edge, width: width),
+  ),
+);
+
+class NodePattern extends CustomPainter {
+  const NodePattern(this.color, {this.step = 8, this.dash = false});
+  final Color color;
+  final double step;
+  final bool dash;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.5;
+    if (dash) {
+      for (double x = 0; x < size.width; x += 8) {
+        canvas.drawLine(
+          Offset(x, 0),
+          Offset((x + 5).clamp(0, size.width), 0),
+          paint,
+        );
+      }
+      return;
+    }
+    for (double y = step / 2; y < size.height; y += step) {
+      for (double x = step / 2; x < size.width; x += step) {
+        canvas.drawCircle(Offset(x, y), 1, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(NodePattern old) =>
+      color != old.color || step != old.step || dash != old.dash;
+}
+
+class _Snap extends Curve {
+  const _Snap();
+  @override
+  double transformInternal(double t) => t < .18
+      ? t * .52 / .18
+      : t < .52
+      ? .52 + (t - .18) * .51 / .34
+      : 1.03 - (t - .52) * .03 / .48;
+}
+
+class NodeSurface extends StatefulWidget {
+  const NodeSurface({
+    super.key,
+    required this.active,
+    required this.child,
+    this.group = false,
+    this.hero = false,
+    this.relay = false,
+  });
+  final bool active, group, hero, relay;
+  final Widget child;
+  @override
+  State<NodeSurface> createState() => _NodeSurfaceState();
+}
+
+class _NodeSurfaceState extends State<NodeSurface> {
+  bool hover = false, pressed = false;
+  void press(bool value) {
+    if (pressed != value) setState(() => pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = widget.active;
+    final c = NodeInk(context, inverse: active);
+    final lift = hover && !active;
+    final relay = widget.relay;
+    final radius = widget.group ? 6.0 : 8.0;
+    final edge = lift
+        ? c.ink
+        : active
+        ? (c.dark ? c.line : NodeInk.black)
+        : relay
+        ? (c.dark ? c.muted : const Color(0xff3a3a36))
+        : c.line;
+    final duration = context.motionDuration(const Duration(milliseconds: 140));
+    Widget content = widget.child;
+    if (relay || widget.hero) {
+      content = ClipRSuperellipse(
+        borderRadius: AppRadius.all(radius),
+        child: CustomPaint(
+          painter: NodePattern(
+            widget.hero
+                ? const Color(0x16ffffff)
+                : active
+                ? const Color(0x1affffff)
+                : c.ink.withValues(alpha: .11),
+            step: relay ? 7 : 8,
+          ),
+          child: relay
+              ? DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(left: BorderSide(width: 5, color: c.ink)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 5),
+                    child: content,
+                  ),
+                )
+              : content,
+        ),
+      );
+    }
+    return MouseRegion(
+      onEnter: (_) => setState(() => hover = true),
+      onExit: (_) {
+        press(false);
+        setState(() => hover = false);
+      },
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => press(true),
+        onPointerUp: (_) => press(false),
+        onPointerCancel: (_) => press(false),
+        child: AnimatedScale(
+          duration: duration,
+          curve: const _Snap(),
+          scale: pressed ? (widget.group ? .985 : .99) : 1,
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              shape: AppShape.all(radius).copyWith(
+                side: BorderSide(width: widget.hero ? 1 : 1.5, color: edge),
+              ),
+              color: !active && (lift || relay) ? c.well : c.surface,
+              shadows: active || lift
+                  ? [
+                      BoxShadow(
+                        color: NodeInk.black.withValues(
+                          alpha: active ? .45 : .14,
+                        ),
+                        offset: Offset(0, active ? 6 : 3),
+                        blurRadius: active ? 16 : 8,
+                        spreadRadius: active ? -6 : -3,
+                      ),
+                    ]
+                  : null,
+            ),
+            child: content,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class NodeFrame extends StatefulWidget {
@@ -22,8 +220,9 @@ class NodeFrame extends StatefulWidget {
     required this.active,
     required this.builder,
     this.pulse = 0,
+    this.relay = false,
   });
-  final bool active;
+  final bool active, relay;
   final int pulse;
   final Widget Function(NodeInk) builder;
   @override
@@ -56,9 +255,10 @@ class _NodeFrameState extends State<NodeFrame>
 
   @override
   Widget build(BuildContext context) {
-    final end = widget.active ? 1.0 : 0.0;
+    final colors = NodeInk(context, inverse: widget.active);
+    final mobile = MediaQuery.sizeOf(context).width <= 600;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: EdgeInsets.symmetric(vertical: widget.relay ? 5 : 4),
       child: ScaleTransition(
         scale: TweenSequence<double>([
           TweenSequenceItem(
@@ -76,62 +276,39 @@ class _NodeFrameState extends State<NodeFrame>
             weight: 65,
           ),
         ]).animate(_pulse),
-        child: TweenAnimationBuilder<double>(
-          duration: context.motionDuration(const Duration(milliseconds: 200)),
-          curve: IrisMotion.springCurve,
-          tween: Tween(begin: end, end: end),
-          builder: (context, t, _) {
-            final colors = NodeInk(context);
-            final scheme = colors.scheme;
-            final signal = scheme.irisSignal.withValues(alpha: t);
-            return DecoratedBox(
-              decoration: ShapeDecoration(
-                color: colors.surface.withValues(alpha: t),
-                shape: IrisRadius.trackShape(
-                  side: BorderSide(
-                    color: colors.ink.withValues(alpha: .22 * t),
+        child: NodeSurface(
+          active: widget.active,
+          relay: widget.relay,
+          child: widget.relay
+              ? widget.builder(colors)
+              : Padding(
+                  padding: EdgeInsets.symmetric(horizontal: mobile ? 13 : 16),
+                  child: Row(
+                    spacing: mobile ? 10 : 14,
+                    children: [
+                      Container(
+                        width: 24,
+                        height: 24,
+                        decoration: nodeBox(
+                          widget.active ? NodeInk.white : colors.well,
+                          widget.active
+                              ? NodeInk.white
+                              : const Color(0xffb8b8b0),
+                        ),
+                        child: widget.active
+                            ? const Center(
+                                child: GlyphIcon(
+                                  AppGlyphs.check,
+                                  color: NodeInk.black,
+                                  size: 16,
+                                ),
+                              )
+                            : null,
+                      ),
+                      Expanded(child: widget.builder(colors)),
+                    ],
                   ),
                 ),
-                shadows: t == 0
-                    ? null
-                    : BoxShadow.lerpList(
-                        null,
-                        IrisShadows.thumb(scheme.brightness),
-                        t,
-                      ),
-              ),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: MediaQuery.sizeOf(context).width > 600 ? 56 : 60,
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 3,
-                      height: 20,
-                      decoration: ShapeDecoration(
-                        shape: AppShape.full,
-                        color: signal,
-                      ),
-                    ),
-                    SizedBox(
-                      width: 29,
-                      child: t == 0
-                          ? null
-                          : Center(
-                              child: GlyphIcon(
-                                AppGlyphs.check,
-                                color: signal,
-                                size: 16,
-                              ),
-                            ),
-                    ),
-                    Expanded(child: widget.builder(colors)),
-                  ],
-                ),
-              ),
-            );
-          },
         ),
       ),
     );
@@ -145,11 +322,12 @@ class NodeDelay extends StatelessWidget {
     required this.delay,
     required this.busy,
     this.large = false,
+    this.compact = false,
     this.upstream = false,
   });
   final NodeInk colors;
   final int? delay;
-  final bool busy, large, upstream;
+  final bool busy, large, upstream, compact;
   @override
   Widget build(BuildContext context) {
     final s = context.appLocalizations;
@@ -162,14 +340,24 @@ class NodeDelay extends StatelessWidget {
         ? (upstream ? s.nodePreTimeout : delayFailureText(value, s))
         : value == 0
         ? '—'
-        : large
-        ? '$value'
-        : '$value ms';
+        : '$value';
     final style = AppTextStyle.custom(
       context,
-      size: large ? (down ? 17 : 30) : (down ? 13 : 14),
+      size: large
+          ? (down
+                ? 17
+                : MediaQuery.sizeOf(context).width <= 600
+                ? 26
+                : 30)
+          : (down
+                ? 13
+                : compact
+                ? 14
+                : MediaQuery.sizeOf(context).width <= 600
+                ? 15.5
+                : 17),
       leading: large ? 36 : 19,
-      weight: large ? FontWeight.w400 : FontWeight.w500,
+      weight: FontWeight.w800,
     );
     return busy && !context.disableAnimations
         ? _Breath(style: style.copyWith(color: color))
@@ -179,10 +367,27 @@ class NodeDelay extends StatelessWidget {
             children: [
               if (down && !large) StatusDot(color: color, hollow: true),
               Flexible(
-                child: Text(
-                  label,
+                child: Text.rich(
+                  TextSpan(
+                    text: label,
+                    children: [
+                      if (!large && value > 0 && !busy)
+                        TextSpan(
+                          text: ' ms',
+                          style: nodeStyle(
+                            context,
+                            12.5,
+                            color,
+                            FontWeight.w700,
+                          ),
+                        ),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: (down ? style : style.toTabular).copyWith(
                     color: color,
+                    letterSpacing: large ? -1.2 : -.25,
                   ),
                 ),
               ),

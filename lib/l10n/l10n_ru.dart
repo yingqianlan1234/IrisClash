@@ -1096,6 +1096,39 @@ class AppLocalizationsRu extends AppLocalizations {
   String get columns => 'Столбцы';
 
   @override
+  String get nodeDirectMembers => 'Прямые узлы';
+
+  @override
+  String get nodePinned => 'Закреплено';
+
+  @override
+  String get nodeRelayVia => 'Через';
+
+  @override
+  String get nodeRelayTrace => 'Путь передачи';
+
+  @override
+  String get nodeChain => 'Маршрут';
+
+  @override
+  String get nodeFinalExit => 'Выход';
+
+  @override
+  String nodeInspect(Object name) {
+    return 'Узлы группы «$name»';
+  }
+
+  @override
+  String get nodeDirectExit => 'Прямой выход';
+
+  @override
+  String get nodeRelayHint =>
+      'Карточка открывает группу · Кнопка выбирает выход';
+
+  @override
+  String get nodeRelayPinned => 'Группа закреплена';
+
+  @override
   String get relayGroups => 'Группы переадресации';
 
   @override

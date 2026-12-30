@@ -19,6 +19,7 @@ import 'iris_node_members.dart';
 import 'iris_nodes_matrix.dart';
 
 part 'iris_nodes_actions.dart';
+part 'iris_nodes_relay.dart';
 
 bool matchesGroupQuery(Proxy proxy, IrisLabelData? label, String rawQuery) {
   final needle = rawQuery.trim().toLowerCase();
@@ -194,7 +195,7 @@ class _IrisNodesExpandedPanelState
     );
     final member = widget.memberName;
     final sections = [
-      (strings.nodes, parts.nodes, 0),
+      (strings.nodeDirectMembers, parts.nodes, 0),
       (strings.relayGroups, parts.relays, 1),
       (strings.strategy, parts.policies, 2),
     ];
@@ -245,6 +246,10 @@ class _IrisNodesExpandedPanelState
                   children: [
                     if (!widget.searching) ...[
                       _meta(group),
+                      ColoredBox(
+                        color: NodeInk(context).line,
+                        child: const SizedBox(height: 1.5),
+                      ),
                       if (pre != null)
                         GroupSign(
                           group: pre,
@@ -317,97 +322,103 @@ class _IrisNodesExpandedPanelState
       selected: selected,
       child: PressRegion(
         onTap: tap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Align(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: AnimatedDefaultTextStyle(
-              duration: context.motionDuration(IrisMotion.feedback),
-              style: AppTextStyle.footnote
-                  .of(context, emphasized: selected)
-                  .copyWith(color: selected ? c.block : c.muted),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 4,
-                children: [
-                  AnimatedOpacity(
-                    duration: context.motionDuration(IrisMotion.feedback),
-                    opacity: selected ? 1 : 0,
-                    child: SizedBox.square(
-                      dimension: 6,
-                      child: DecoratedBox(
-                        decoration: ShapeDecoration(
-                          shape: AppShape.circle,
-                          color: c.scheme.irisSignal,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Flexible(child: Text(label)),
-                ],
-              ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+          decoration: nodeBox(
+            selected ? NodeInk.black : const Color(0x00000000),
+            selected ? NodeInk.black : const Color(0x00000000),
+            width: 1,
+            radius: 4,
+          ),
+          child: Text(
+            label,
+            style: nodeStyle(
+              context,
+              13,
+              selected ? NodeInk.white : c.muted,
+              FontWeight.w700,
             ),
           ),
         ),
       ),
     );
-    return Wrap(
-      spacing: 12,
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        PressRegion(
-          key: const ValueKey('exit-summary'),
-          onTap: () => setState(() => _expanded = !_expanded),
-          child: Wrap(
-            spacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                mode,
-                style: AppTextStyle.footnote
-                    .of(context)
-                    .copyWith(color: c.muted),
-              ),
-              _Progress(group),
-              GlyphIcon(
-                _expanded ? AppGlyphs.chevronDown : AppGlyphs.chevronForward,
-                size: 12,
-                color: c.muted,
-              ),
-            ],
-          ),
-        ),
-        Wrap(
-          spacing: 14,
-          children: [
-            toggle(
-              s.nodeByDelay,
-              byDelay,
-              () => notifier.update(
-                (v) => v.copyWith(
-                  sortType: byDelay
-                      ? ProxiesSortType.none
-                      : ProxiesSortType.delay,
+    return Container(
+      margin: const EdgeInsets.only(top: 10, bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: nodeBox(c.well, c.line, width: 1, radius: 6),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 6,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          PressRegion(
+            key: const ValueKey('exit-summary'),
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Wrap(
+              spacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  mode,
+                  style: nodeStyle(context, 13, c.ink, FontWeight.w700),
                 ),
+                Text('·', style: nodeStyle(context, 13, c.muted)),
+                _Progress(group),
+                GlyphIcon(
+                  _expanded ? AppGlyphs.chevronDown : AppGlyphs.chevronForward,
+                  size: 12,
+                  color: c.muted,
+                ),
+              ],
+            ),
+          ),
+          Container(
+            decoration: nodeBox(
+              c.dark ? c.paper : const Color(0xffe3e3dc),
+              c.line,
+              width: 1,
+            ),
+            padding: const EdgeInsets.all(2),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 2,
+                children: [
+                  toggle(
+                    s.nodeByDelay,
+                    byDelay,
+                    () => notifier.update(
+                      (v) => v.copyWith(
+                        sortType: byDelay
+                            ? ProxiesSortType.none
+                            : ProxiesSortType.delay,
+                      ),
+                    ),
+                  ),
+                  toggle(
+                    s.nodeAvailable,
+                    hide,
+                    () => notifier.update(
+                      (v) => v.copyWith(hideTimeoutProxies: !hide),
+                    ),
+                  ),
+                ],
               ),
             ),
-            toggle(
-              s.nodeAvailable,
-              hide,
-              () =>
-                  notifier.update((v) => v.copyWith(hideTimeoutProxies: !hide)),
-            ),
-          ],
-        ),
-        if (auto && widget.isPinned)
-          _PanelButton(
-            label: s.restoreAuto,
-            glyph: AppGlyphs.refresh,
-            onPressed: _restoreAuto,
           ),
-      ],
+          if (auto && widget.isPinned)
+            DecoratedBox(
+              decoration: nodeBox(c.surface, c.ink, width: 1),
+              child: _PanelButton(
+                label: s.restoreAuto,
+                glyph: AppGlyphs.refresh,
+                onPressed: _restoreAuto,
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -453,16 +464,9 @@ class _IrisNodesExpandedPanelState
     return [
       for (final section in sections)
         if (section.$2.isNotEmpty) ...[
-          if (section.$3 != 0)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  '${section.$1}  ${section.$2.length}',
-                  style: AppTextStyle.caption1.of(context, emphasized: true),
-                ),
-              ),
-            ),
+          SliverToBoxAdapter(
+            child: _sectionHead(section.$1, section.$2.length, section.$3 == 1),
+          ),
           if (section.$3 == 0)
             IrisNodesHairlineMatrix(
               group: group,
@@ -485,6 +489,38 @@ class _IrisNodesExpandedPanelState
             ),
         ],
     ];
+  }
+
+  Widget _sectionHead(String title, int count, bool relay) {
+    final c = NodeInk(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 7,
+        children: [
+          Wrap(
+            spacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              Text('$title  $count', style: nodeStyle(context, 14, c.ink)),
+              if (relay)
+                Text(
+                  context.appLocalizations.nodeRelayHint,
+                  style: nodeStyle(context, 13, c.muted, FontWeight.w600),
+                ),
+            ],
+          ),
+          if (relay)
+            CustomPaint(
+              size: const Size.fromHeight(1.5),
+              painter: NodePattern(c.ink, dash: true),
+            )
+          else
+            ColoredBox(color: c.ink, child: const SizedBox(height: 1.5)),
+        ],
+      ),
+    );
   }
 
   Widget _targetRow(
@@ -521,84 +557,75 @@ class _IrisNodesExpandedPanelState
           ),
         ) !=
         null;
+    final target = available
+        ? ref.watch(groupsProvider.select((groups) => groups.getGroup(name)))
+        : null;
     return NodeFrame(
       key: ValueKey('target-$name'),
       active: selected,
+      relay: relay,
       pulse: selected && name == _located ? _pulse : 0,
-      builder: (c) => LayoutBuilder(
-        builder: (context, box) => Row(
-          spacing: 8,
-          children: [
-            Expanded(
-              child: Semantics(
-                button: true,
-                enabled: !relay || available,
-                label: '${relay ? s.enterGroup : s.useAsExit} $title',
-                child: PressRegion(
-                  onTap: !relay
-                      ? choose
-                      : available
-                      ? () => widget.onEnter(name)
-                      : null,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: AppTextStyle.callout
-                              .of(context, emphasized: selected)
-                              .copyWith(color: c.ink),
-                        ),
-                        if (relay)
-                          Text(
-                            !available
-                                ? s.serviceUnavailable
-                                : '${s.proxyGroup} · ${exit == null || exit.isEmpty ? '—' : widget.labelCatalog.nodeOf(exit).text} ›',
-                            style: AppTextStyle.footnote
-                                .of(context)
-                                .copyWith(color: c.muted),
-                          ),
-                      ],
-                    ),
+      builder: (c) {
+        if (!relay) {
+          return PressRegion(
+            onTap: choose,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(title, style: nodeStyle(context, 15.5, c.ink)),
                   ),
-                ),
+                  Text(s.select, style: nodeStyle(context, 13, c.muted)),
+                ],
               ),
             ),
-            if (available)
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: box.maxWidth * .24),
-                child: PressRegion(
-                  onTap: busy
-                      ? null
-                      : () => ref
-                            .read(proxiesActionProvider.notifier)
-                            .proxyDelayTest(proxy, widget.group.testUrl),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: NodeDelay(colors: c, delay: delay, busy: busy),
-                  ),
-                ),
-              ),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: box.maxWidth * .34),
-              child: Semantics(
-                label: '${s.useAsExit} $title',
-                selected: selected,
-                child: _PanelButton(
-                  label: relay
-                      ? (computed ? s.pinGroup : s.useGroup)
-                      : s.select,
-                  color: c.ink,
-                  glyph: pinned ? AppGlyphs.pin : null,
-                  onPressed: choose,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+          );
+        }
+        final open = available ? () => widget.onEnter(name) : null;
+
+        final primary = _relayPrimary(
+          context,
+          c,
+          title,
+          target,
+          open,
+          selected: selected,
+        );
+        final button = _relayButton(
+          context,
+          title,
+          choose,
+          selected: selected,
+          pinned: pinned,
+          computed: computed,
+        );
+        final latency = PressRegion(
+          onTap: busy
+              ? null
+              : () => ref
+                    .read(proxiesActionProvider.notifier)
+                    .proxyDelayTest(proxy, widget.group.testUrl),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44, maxWidth: 105),
+            child: NodeDelay(colors: c, delay: delay, busy: busy),
+          ),
+        );
+
+        return _relayLayout(
+          c,
+          primary: primary,
+          button: button,
+          latency: latency,
+          open: open,
+          selected: selected,
+          title: title,
+          source: widget.labelCatalog.groupOf(widget.group.name).text,
+          finalName: exit == null || exit.isEmpty
+              ? '—'
+              : widget.labelCatalog.nodeOf(exit, groupName: name).text,
+        );
+      },
     );
   }
 }

@@ -47,23 +47,12 @@ class IrisNodesHairlineMatrix extends StatelessWidget {
     itemCount: proxies.length,
     itemBuilder: (context, index) {
       final p = proxies[index];
-      final rule =
-          index > 0 &&
-          selected != p.name &&
-          selected != proxies[index - 1].name;
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          border: rule
-              ? Border(top: BorderSide(width: 0, color: NodeInk(context).line))
-              : null,
-        ),
-        child: NodeCell(
-          key: ValueKey('${group.name}.${p.name}'),
-          group: group,
-          proxy: p,
-          labelCatalog: labelCatalog,
-          pulse: selected == p.name ? pulse : 0,
-        ),
+      return NodeCell(
+        key: ValueKey('${group.name}.${p.name}'),
+        group: group,
+        proxy: p,
+        labelCatalog: labelCatalog,
+        pulse: selected == p.name ? pulse : 0,
       );
     },
   );
@@ -153,6 +142,59 @@ class _NodeCellState extends ConsumerState<NodeCell> {
     ];
   }
 
+  Widget _nodeLabel(
+    NodeInk c,
+    String title,
+    String subtitle, {
+    required bool pinned,
+  }) => Expanded(
+    child: Padding(
+      padding: EdgeInsets.symmetric(
+        vertical: MediaQuery.sizeOf(context).width > 600 ? 13 : 12,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 3,
+        children: [
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: nodeStyle(
+              context,
+              MediaQuery.sizeOf(context).width <= 600 ? 14.5 : 15.5,
+              c.ink,
+            ),
+          ),
+          Row(
+            spacing: 5,
+            children: [
+              Flexible(
+                child: Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: nodeStyle(context, 13, c.muted, FontWeight.w600),
+                ),
+              ),
+              if (pinned) ...[
+                GlyphIcon(AppGlyphs.pin, size: 14, color: c.ink),
+                Flexible(
+                  child: Text(
+                    context.appLocalizations.nodePinned,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: nodeStyle(context, 13, c.ink, FontWeight.w700),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
   @override
   Widget build(BuildContext context) {
     final group = widget.group;
@@ -204,35 +246,7 @@ class _NodeCellState extends ConsumerState<NodeCell> {
             builder: (c) => Row(
               spacing: 6,
               children: [
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      vertical: MediaQuery.sizeOf(context).width > 600 ? 9 : 11,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 2,
-                      children: [
-                        Text(
-                          labelData.text,
-                          style: AppTextStyle.callout
-                              .of(context, emphasized: inUse)
-                              .copyWith(color: c.ink),
-                        ),
-                        Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyle.footnote
-                              .of(context)
-                              .copyWith(color: c.muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (pinned) GlyphIcon(AppGlyphs.pin, size: 14, color: c.ink),
+                _nodeLabel(c, labelData.text, subtitle, pinned: pinned),
                 ConstrainedBox(
                   constraints: BoxConstraints(
                     minWidth: 76,
@@ -245,17 +259,14 @@ class _NodeCellState extends ConsumerState<NodeCell> {
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: phase == null ? _testSingle : () {},
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: NodeDelay(
-                              colors: c,
-                              delay: delay,
-                              busy: phase != null,
-                            ),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: NodeDelay(
+                            colors: c,
+                            delay: delay,
+                            busy: phase != null,
                           ),
                         ),
                       ),

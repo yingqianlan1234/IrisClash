@@ -1108,6 +1108,38 @@ class AppLocalizationsFr extends AppLocalizations {
   String get columns => 'Colonnes';
 
   @override
+  String get nodeDirectMembers => 'Nœuds directs';
+
+  @override
+  String get nodePinned => 'Épinglé';
+
+  @override
+  String get nodeRelayVia => 'Relais';
+
+  @override
+  String get nodeRelayTrace => 'Origine du relais';
+
+  @override
+  String get nodeChain => 'Trajet';
+
+  @override
+  String get nodeFinalExit => 'Sortie';
+
+  @override
+  String nodeInspect(Object name) {
+    return 'Voir les nœuds de $name';
+  }
+
+  @override
+  String get nodeDirectExit => 'Sortie directe';
+
+  @override
+  String get nodeRelayHint => 'Carte pour ouvrir · Bouton pour sélectionner';
+
+  @override
+  String get nodeRelayPinned => 'Groupe épinglé';
+
+  @override
   String get relayGroups => 'Groupes relais';
 
   @override

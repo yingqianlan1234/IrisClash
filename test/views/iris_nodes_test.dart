@@ -44,9 +44,25 @@ void main() {
 
     expect(
       find.text(currentAppLocalizations.nodePolicyFailover),
-      findsNWidgets(2),
+      findsOneWidget,
     );
-    expect(find.text('日常使用'), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('node-group-🖥️ 日常使用')),
+        matching: find.text(
+          currentAppLocalizations.nodePolicyFailover.split(' · ').first,
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('日常使用'), findsNWidgets(3));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('target-备用连接')),
+        matching: find.text('日常使用'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('静态住宅IP'), findsOneWidget);
     expect(find.text('Telegram'), findsOneWidget);
     expect(find.text('SG'), findsNothing);
@@ -150,7 +166,7 @@ void main() {
       );
       expect(
         find.descendant(
-          of: groupSection,
+          of: find.byKey(const ValueKey('exit-summary')),
           matching: find.text(strings.pinnedGroup),
         ),
         findsOneWidget,
@@ -273,13 +289,13 @@ void main() {
           },
         );
         final dark = brightness == Brightness.dark;
-        final paper = Color(dark ? 0xFF111111 : 0xFFF5F5F5);
-        final block = Color(dark ? 0xFF1C1C1C : 0xFFFFFFFF);
-        final ink = Color(dark ? 0xFFF2F2F2 : 0xFF171717);
+        final paper = Color(dark ? 0xFF141414 : 0xFFECECE6);
+        const block = Color(0xff111110);
+        const ink = Color(0xffffffff);
         Color surface(Finder owner) {
           final frame = find.descendant(
             of: owner,
-            matching: find.byType(NodeFrame),
+            matching: find.byType(NodeSurface),
           );
           final box = tester.widget<DecoratedBox>(
             find
@@ -302,6 +318,7 @@ void main() {
           findsNothing,
         );
         expect(headerBg, paper);
+        expect(surface(groupSection), block);
         final headerTitleColor = tester
             .widget<Text>(
               find.descendant(of: groupSection, matching: find.text('日常使用')),
@@ -310,7 +327,7 @@ void main() {
             .color!;
         expect(headerTitleColor, ink);
         expect(
-          _contrastRatio(headerBg, headerTitleColor),
+          _contrastRatio(surface(groupSection), headerTitleColor),
           greaterThanOrEqualTo(4.5),
         );
 
@@ -342,8 +359,8 @@ void main() {
             .style!
             .color!;
         expect(nameColor, ink);
-        expect(protoColor, Color(dark ? 0xFF8A8A8A : 0xFF737373));
-        expect(delayColor, Color(dark ? 0xFF4ADE80 : 0xFF15803D));
+        expect(protoColor, const Color(0xffb8b8b0));
+        expect(delayColor, const Color(0xff4ade80));
         expect(_contrastRatio(cellBg, nameColor), greaterThanOrEqualTo(4.5));
         expect(_contrastRatio(cellBg, protoColor), greaterThanOrEqualTo(4.5));
         expect(_contrastRatio(cellBg, delayColor), greaterThanOrEqualTo(4.5));
@@ -361,11 +378,14 @@ void main() {
                 ),
               )
               .color,
-          ink,
+          block,
         );
         expect(_contrastRatio(cellBg, ink), greaterThanOrEqualTo(3));
-        expect(_contrastRatio(paper, ink), greaterThanOrEqualTo(4.5));
-        expect(unselectedBg.a, 0);
+        expect(
+          _contrastRatio(paper, dark ? ink : block),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(unselectedBg, Color(dark ? 0xff1c1c1c : 0xffffffff));
         expect(
           find.descendant(
             of: selectedCell,

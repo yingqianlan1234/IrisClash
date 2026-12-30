@@ -1064,6 +1064,38 @@ class AppLocalizationsZh extends AppLocalizations {
   String get columns => '列数';
 
   @override
+  String get nodeDirectMembers => '直连节点';
+
+  @override
+  String get nodePinned => '已固定';
+
+  @override
+  String get nodeRelayVia => '转交';
+
+  @override
+  String get nodeRelayTrace => '转交溯源';
+
+  @override
+  String get nodeChain => '实际链路';
+
+  @override
+  String get nodeFinalExit => '出口';
+
+  @override
+  String nodeInspect(Object name) {
+    return '进入「$name」查看节点';
+  }
+
+  @override
+  String get nodeDirectExit => '直连出口';
+
+  @override
+  String get nodeRelayHint => '点卡片进入目标组 · 点右侧按钮设为出口';
+
+  @override
+  String get nodeRelayPinned => '已固定此组';
+
+  @override
   String get relayGroups => '转交策略组';
 
   @override

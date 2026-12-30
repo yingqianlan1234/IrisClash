@@ -1097,6 +1097,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get columns => 'Columns';
 
   @override
+  String get nodeDirectMembers => 'Direct nodes';
+
+  @override
+  String get nodePinned => 'Pinned';
+
+  @override
+  String get nodeRelayVia => 'Relay';
+
+  @override
+  String get nodeRelayTrace => 'Relay path';
+
+  @override
+  String get nodeChain => 'Route';
+
+  @override
+  String get nodeFinalExit => 'Exit';
+
+  @override
+  String nodeInspect(Object name) {
+    return 'View nodes in $name';
+  }
+
+  @override
+  String get nodeDirectExit => 'Direct exit';
+
+  @override
+  String get nodeRelayHint =>
+      'Open the card to inspect · Use the button to select';
+
+  @override
+  String get nodeRelayPinned => 'Group pinned';
+
+  @override
   String get relayGroups => 'Relay groups';
 
   @override

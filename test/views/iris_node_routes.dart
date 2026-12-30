@@ -104,8 +104,10 @@ void registerNodeRoutes() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> enter(WidgetTester tester, String name) =>
-      tap(tester, find.descendant(of: target(name), matching: find.text(name)));
+  Future<void> enter(WidgetTester tester, String name) => tap(
+    tester,
+    find.descendant(of: target(name), matching: find.text(name)).first,
+  );
   final back = find.byKey(const ValueKey('group-back'));
   for (final width in [320.0, 360.0]) {
     testWidgets('detail filter and compact controls at $width', (tester) async {
@@ -257,7 +259,21 @@ void registerNodeRoutes() {
         matching: find.text(strings.pinGroup),
       );
       final bounds = tester.getRect(relay);
-      expect(tester.getRect(delay).left, greaterThan(bounds.center.dx));
+      expect(tester.getRect(delay).left, lessThan(bounds.center.dx));
+      expect(
+        tester.getRect(delay).top,
+        greaterThan(
+          tester
+              .getRect(
+                find.descendant(of: relay, matching: find.text('备用连接')).first,
+              )
+              .bottom,
+        ),
+      );
+      expect(
+        find.descendant(of: relay, matching: find.text('菲律宾 机房')),
+        findsOneWidget,
+      );
       expect(
         tester.getRect(pin).left,
         greaterThan(tester.getRect(delay).right),
@@ -267,6 +283,10 @@ void registerNodeRoutes() {
       expect(tester.widget<IrisNodesExpandedPanel>(panel).group.name, '备用连接');
       expect(
         find.descendant(of: matrix, matching: find.text('菲律宾 机房')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: back, matching: find.textContaining('日常使用 → 备用连接')),
         findsOneWidget,
       );
       await tap(tester, back);
@@ -339,7 +359,7 @@ void registerNodeRoutes() {
     await enter(tester, '备用连接');
     await tap(
       tester,
-      find.descendant(of: target(parent), matching: find.text('日常使用')),
+      find.descendant(of: target(parent), matching: find.text('日常使用')).first,
     );
     expect(tester.widget<IrisNodesExpandedPanel>(panel).group.name, parent);
     await tap(tester, back);
@@ -388,6 +408,7 @@ void registerNodeRoutes() {
     final close = _CloseCounter();
     await pumpNodes(tester, size: phone, close: close);
     await tap(tester, find.text('日常使用'));
+    await tap(tester, find.byKey(const ValueKey('group-title')));
     await tester.ensureVisible(find.text('Telegram').last);
     await tester.pumpAndSettle();
     await tap(tester, find.text('Telegram').last);

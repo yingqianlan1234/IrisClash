@@ -58,28 +58,24 @@ class _GroupTabsState extends State<_GroupTabs> {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     border: g.name == widget.selected
-                        ? Border(
-                            bottom: BorderSide(
-                              color: c.scheme.irisSignal,
-                              width: 2,
-                            ),
-                          )
+                        ? Border(bottom: BorderSide(color: c.ink, width: 2))
                         : null,
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(
                       widget.catalog.groupOf(g.name).text,
-                      style: AppTextStyle.custom(
-                        context,
-                        size: 14,
-                        leading: 20,
-                        weight: g.name == widget.selected
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                      ).copyWith(
-                        color: g.name == widget.selected ? c.block : c.muted,
-                      ),
+                      style:
+                          AppTextStyle.custom(
+                            context,
+                            size: 14,
+                            leading: 20,
+                            weight: g.name == widget.selected
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                          ).copyWith(
+                            color: g.name == widget.selected ? c.ink : c.muted,
+                          ),
                     ),
                   ),
                 ),
@@ -131,7 +127,7 @@ class _Filters extends ConsumerWidget {
                           ? GlyphIcon(
                               AppGlyphs.check,
                               size: 16,
-                              color: scheme.irisSignal,
+                              color: scheme.irisInk1,
                             )
                           : null,
                       onTap: tap,
@@ -203,7 +199,7 @@ class _Filters extends ConsumerWidget {
                     height: 6,
                     decoration: ShapeDecoration(
                       shape: AppShape.circle,
-                      color: context.colorScheme.irisSignal,
+                      color: context.colorScheme.irisInk1,
                     ),
                   ),
                 ),

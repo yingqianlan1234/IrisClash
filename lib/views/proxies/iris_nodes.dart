@@ -36,6 +36,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
   final _path = <String>[];
   final _queries = <String, String>{};
   PageStorageBucket _bucket = PageStorageBucket();
+  bool _showGroups = false;
   bool _global = false;
   bool _testingAll = false;
   double _drag = 0;
@@ -44,6 +45,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
   bool _active = true;
   bool _wide = false;
   String? _current;
+  String? _lastGroup;
   String? _search;
 
   @override
@@ -95,8 +97,10 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
   }
 
   void _reset() {
+    _showGroups = false;
     _global = false;
     _current = _search = null;
+    _lastGroup = null;
     _trim(0);
     _path.clear();
     _queries.clear();
@@ -105,6 +109,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
 
   void _browse(String name, {bool replace = false}) {
     setState(() {
+      _showGroups = false;
       _global = false;
       if (replace) _path.clear();
       final index = _path.indexOf(name);
@@ -136,7 +141,8 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
     if (_search != null) return _toggleSearch();
     if (_path.length <= (_wide ? 1 : 0)) return;
     setState(() {
-      _path.removeLast();
+      _showGroups = false;
+      _lastGroup = _path.removeLast();
       _current = _path.lastOrNull;
       _search = (_queries[_current] ?? '').isEmpty ? null : _current;
     });
@@ -167,6 +173,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
     });
     if (widget.isLoading || widget.isUnlisted || groups.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _syncHistory());
+      _showGroups = false;
       _global = false;
       _current = _search = null;
     }
@@ -261,39 +268,27 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
             key: const ValueKey('wide'),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(width: box.maxWidth >= 1200 ? 336 : 312, child: deck),
-              SizedBox(
-                width: 20,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Container(
-                      width: 1,
-                      color: context.colorScheme.irisLineHairline,
-                    ),
-                  ),
-                ),
+              SizedBox(width: 332, child: deck),
+              ColoredBox(
+                color: NodeInk(context).line,
+                child: const SizedBox(width: 1.5),
               ),
               Expanded(child: NodeTransition(child: detail!)),
             ],
           )
         : detail ?? deck;
     final mobile = box.maxWidth <= 600;
-    final x = mobile
-        ? 16.0
-        : _wide
-        ? 24.0
-        : 20.0;
+    final x = _global ? 16.0 : 0.0;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         x,
-        MediaQuery.paddingOf(context).top + (mobile ? 56 : 12),
+        MediaQuery.paddingOf(context).top + (mobile ? 56 : 0),
         x,
         0,
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: _wide ? 1280 : 760),
+          constraints: BoxConstraints(maxWidth: _wide ? double.infinity : 760),
           child: CallbackShortcuts(
             bindings: {
               if (back) const SingleActivator(LogicalKeyboardKey.escape): _back,
@@ -343,95 +338,95 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
   ) {
     final c = NodeInk(context);
     final s = context.appLocalizations;
-    return Column(
+    final selected =
+        _current ??
+        (groups.any((g) => g.name == _lastGroup) ? _lastGroup : primary.name);
+    return ColoredBox(
       key: const ValueKey('deck'),
-      children: [
-        Row(
+      color: c.corridor,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          _wide ? 12 : 16,
+          _wide ? 8 : 0,
+          _wide ? 12 : 16,
+          0,
+        ),
+        child: Column(
           children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(left: 6),
-                child: Text(s.nodes, style: IrisTypography.h1(context)),
+            Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Text(s.nodes, style: nodeStyle(context, 21, c.ink)),
+                  ),
+                ),
+                _icon(
+                  _wide ? 'global-search-button' : 'node-search',
+                  s.search,
+                  Glyphs.search,
+                  () {
+                    if (_global) return;
+                    setState(() => _global = true);
+                    _syncHistory();
+                  },
+                ),
+                _testButton(_testingAll, () => _testAll(groups)),
+              ],
+            ),
+            GroupSign(
+              key: const ValueKey('primary-exit'),
+              group: primary,
+              upstream: upstreamGroup(primary, groups, catalog),
+              hero: true,
+              catalog: catalog,
+              onTap: () => open(primary.name),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: c.line)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      s.proxyGroup,
+                      style: nodeStyle(context, 13, c.ink),
+                    ),
+                  ),
+                  Text(
+                    '${groups.length}',
+                    style: nodeStyle(context, 13, c.muted),
+                  ),
+                ],
               ),
             ),
-            _icon(
-              _wide ? 'global-search-button' : 'node-search',
-              s.search,
-              Glyphs.search,
-              () {
-                if (_global) return;
-                setState(() => _global = true);
-                _syncHistory();
-              },
+            Expanded(
+              child: CustomScrollView(
+                key: const PageStorageKey(('deck',)),
+                slivers: [
+                  SliverPrismList(
+                    itemCount: groups.length,
+                    itemBuilder: (_, i) => GroupSign(
+                      key: ValueKey('node-group-${groups[i].name}'),
+                      group: groups[i],
+                      isUpstream: isUpstreamGroup(groups[i], groups, catalog),
+                      catalog: catalog,
+                      upstream: upstreamGroup(groups[i], groups, catalog),
+                      active: groups[i].name == selected,
+                      onTap: () => open(groups[i].name),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: SizedBox(height: irisScrollBottomClearance(context)),
+                  ),
+                ],
+              ),
             ),
-            _testButton(_testingAll, () => _testAll(groups)),
           ],
         ),
-        Expanded(
-          child: CustomScrollView(
-            key: const PageStorageKey(('deck',)),
-            slivers: [
-              SliverToBoxAdapter(
-                child: GroupSign(
-                  key: const ValueKey('primary-exit'),
-                  group: primary,
-                  upstream: upstreamGroup(primary, groups, catalog),
-                  hero: true,
-                  catalog: catalog,
-                  onTap: () => open(primary.name),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      CustomPaint(
-                        size: const Size.fromHeight(3),
-                        painter: DotRule(c.muted),
-                      ),
-                      const SizedBox(height: 24),
-                      Text(
-                        s.proxyGroup,
-                        style: AppTextStyle.caption1
-                            .of(context)
-                            .copyWith(color: c.muted),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SliverPrismList(
-                itemCount: groups.length,
-                // Measured sign height at the reference text size.
-                estimatedItemExtent: MediaQuery.textScalerOf(
-                  context,
-                ).scale(94.7),
-                itemBuilder: (_, i) => DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: i == 0
-                        ? null
-                        : Border(top: BorderSide(width: 0, color: c.line)),
-                  ),
-                  child: GroupSign(
-                    key: ValueKey('node-group-${groups[i].name}'),
-                    group: groups[i],
-                    isUpstream: isUpstreamGroup(groups[i], groups, catalog),
-                    catalog: catalog,
-                    upstream: upstreamGroup(groups[i], groups, catalog),
-                    active: groups[i].name == _current,
-                    onTap: () => open(groups[i].name),
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: SizedBox(height: irisScrollBottomClearance(context)),
-              ),
-            ],
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -444,7 +439,17 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
           child: SizedBox.square(
             dimension: 44,
             child: Center(
-              child: GlyphIcon(glyph, size: 19, color: NodeInk(context).ink),
+              child: Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: nodeBox(
+                  NodeInk(context).surface,
+                  NodeInk(context).line,
+                  width: 1,
+                ),
+                child: GlyphIcon(glyph, size: 16, color: NodeInk(context).ink),
+              ),
             ),
           ),
         ),
@@ -460,14 +465,38 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
           constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
           child: Center(
             widthFactor: 1,
-            child: Text(
-              busy ? s.nodeTesting : s.nodePing,
-              style: AppTextStyle.custom(
-                context,
-                size: 14,
-                leading: 18,
-                weight: FontWeight.w500,
-              ).copyWith(color: NodeInk(context).ink),
+            child: Container(
+              decoration: nodeBox(
+                NodeInk(context).surface,
+                NodeInk(context).line,
+                width: 1,
+              ),
+              constraints: const BoxConstraints(minHeight: 32),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 5,
+                children: [
+                  GlyphIcon(
+                    AppGlyphs.speed,
+                    size: 15,
+                    color: NodeInk(context).ink,
+                  ),
+                  Flexible(
+                    child: Text(
+                      busy ? s.nodeTesting : s.nodePing,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: nodeStyle(
+                        context,
+                        13,
+                        NodeInk(context).ink,
+                        FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -475,7 +504,7 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
     );
   }
 
-  Widget _backButton(String name, bool searching, bool wide) {
+  Widget _backButton(String name, bool searching) {
     final s = context.appLocalizations;
     return Tooltip(
       message: s.back,
@@ -488,23 +517,65 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
         },
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const GlyphIcon(AppGlyphs.chevronBack, size: 18),
-              if (!wide &&
-                  MediaQuery.sizeOf(context).width >= 380 &&
-                  MediaQuery.textScalerOf(context).scale(16) < 20)
-                Padding(
-                  padding: const EdgeInsets.only(right: 10),
-                  child: Text(
-                    s.nodes,
-                    style: AppTextStyle.subheadline
-                        .of(context)
-                        .copyWith(color: NodeInk(context).muted),
+          child: const Center(
+            widthFactor: 1,
+            child: GlyphIcon(AppGlyphs.chevronBack, size: 18),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _relayBack(BuildContext context, String origin, String trail) {
+    final s = context.appLocalizations;
+    return PressRegion(
+      key: const ValueKey('group-back'),
+      onTap: _back,
+      child: ColoredBox(
+        color: const Color(0xff181816),
+        child: CustomPaint(
+          painter: const NodePattern(Color(0x14ffffff)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: 12,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: 6,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: nodeBox(
+                      const Color(0x14ffffff),
+                      const Color(0x59ffffff),
+                      width: 1,
+                      radius: 4,
+                    ),
+                    child: Text(
+                      '← ${s.back} $origin',
+                      style: nodeStyle(context, 13, NodeInk.white),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-            ],
+                  Text(
+                    '${s.nodeRelayTrace}  $trail',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: nodeStyle(
+                      context,
+                      13,
+                      const Color(0xffd4d4cc),
+                      FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -524,85 +595,105 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
     final s = context.appLocalizations;
     final wide = _wide;
     final testingAll = _testingAll;
+    final trail = _path.map((name) => catalog.groupOf(name).text).join(' → ');
+    final origin = _path.length > 1 ? _path[_path.length - 2] : null;
+
     return Consumer(
       key: ValueKey(('detail', g.name, searching)),
-      builder: (context, ref, _) => IrisNodesExpandedPanel(
-        group: g,
-        upstream: upstreamGroup(g, groups, catalog),
-        header: (locate, test, busy) => Column(
-          children: [
-            Row(
-              children: [
-                if (back) _backButton(g.name, searching, wide),
-                Expanded(
-                  child: Text(
-                    catalog.groupOf(g.name).text,
-                    style: AppTextStyle.custom(
-                      context,
-                      size: 18,
-                      leading: 23,
-                      weight: FontWeight.w600,
-                    ).copyWith(color: NodeInk(context).ink),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                _icon('node-search', s.search, Glyphs.search, () {
-                  if (searching == (_search != null)) _toggleSearch();
-                }),
-                if (!searching) ...[
-                  _icon(
-                    'node-locate',
-                    s.locateMember,
-                    AppGlyphs.locate,
-                    locate,
-                  ),
-                  if (wide) const _Filters(),
-                  _testButton(busy || testingAll, test),
-                ],
-              ],
-            ),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: NodePolicy(
-                group: g,
-                upstream: isUpstreamGroup(g, groups, catalog),
-              ),
-            ),
-            if (!wide && !searching)
+      builder: (context, ref, _) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          wide ? 24 : 16,
+          wide ? 10 : 0,
+          wide ? 24 : 16,
+          0,
+        ),
+        child: IrisNodesExpandedPanel(
+          group: g,
+          upstream: upstreamGroup(g, groups, catalog),
+          header: (locate, test, busy) => Column(
+            children: [
+              if (origin != null && !searching)
+                _relayBack(context, catalog.groupOf(origin).text, trail),
               Row(
                 children: [
+                  if (back && (origin == null || searching))
+                    _backButton(g.name, searching),
                   Expanded(
-                    child: _GroupTabs(
-                      groups: groups,
-                      catalog: catalog,
-                      selected: g.name,
-                      onSelect: switchTo,
+                    child: PressRegion(
+                      key: const ValueKey('group-title'),
+                      onTap: wide || searching
+                          ? null
+                          : () => setState(() => _showGroups = !_showGroups),
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              catalog.groupOf(g.name).text,
+                              style: nodeStyle(
+                                context,
+                                wide ? 24 : 18,
+                                NodeInk(context).ink,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (!wide && !searching)
+                            const GlyphIcon(AppGlyphs.chevronDown, size: 12),
+                        ],
+                      ),
                     ),
                   ),
-                  const _Filters(),
+                  _icon('node-search', s.search, Glyphs.search, () {
+                    if (searching == (_search != null)) _toggleSearch();
+                  }),
+                  if (!searching) ...[
+                    _icon(
+                      'node-locate',
+                      s.locateMember,
+                      AppGlyphs.locate,
+                      locate,
+                    ),
+                    const _Filters(),
+                    _testButton(busy || testingAll, test),
+                  ],
                 ],
               ),
-          ],
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: NodePolicy(
+                  group: g,
+                  upstream: isUpstreamGroup(g, groups, catalog),
+                ),
+              ),
+              if (!wide && !searching && _showGroups)
+                _GroupTabs(
+                  groups: groups,
+                  catalog: catalog,
+                  selected: g.name,
+                  onSelect: switchTo,
+                ),
+            ],
+          ),
+          visibleGroup: visible.where((v) => v.name == g.name).firstOrNull ?? g,
+          labelCatalog: catalog,
+          searching: searching,
+          toggleSearch: _toggleSearch,
+          query: query,
+          isPinned:
+              g.type.isComputedSelected &&
+              (ref.watch(proxyNameProvider(g.name))?.isNotEmpty ?? false),
+          memberName: ref.watch(selectedProxyNameProvider(g.name)),
+          effectiveNode: ref
+              .watch(realSelectedProxyStateProvider(g.name))
+              .proxyName,
+          onQueryChanged: (q) => setState(() => _queries[g.name] = q),
+          targets: groups.map((g) => g.name).toSet(),
+          onEnter: (name) {
+            if (_path.isEmpty) _path.add(g.name);
+            _browse(name);
+          },
         ),
-        visibleGroup: visible.where((v) => v.name == g.name).firstOrNull ?? g,
-        labelCatalog: catalog,
-        searching: searching,
-        toggleSearch: _toggleSearch,
-        query: query,
-        isPinned:
-            g.type.isComputedSelected &&
-            (ref.watch(proxyNameProvider(g.name))?.isNotEmpty ?? false),
-        memberName: ref.watch(selectedProxyNameProvider(g.name)),
-        effectiveNode: ref
-            .watch(realSelectedProxyStateProvider(g.name))
-            .proxyName,
-        onQueryChanged: (q) => setState(() => _queries[g.name] = q),
-        targets: groups.map((g) => g.name).toSet(),
-        onEnter: (name) {
-          if (_path.isEmpty) _path.add(g.name);
-          _browse(name);
-        },
       ),
     );
   }

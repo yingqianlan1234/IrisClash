@@ -37,6 +37,18 @@ bool isUpstreamGroup(
   );
 }
 
+String policyText(BuildContext context, GroupType type) {
+  final s = context.appLocalizations;
+  return switch (type) {
+    GroupType.Selector => s.nodePolicyManual,
+    GroupType.Fallback => s.nodePolicyFailover,
+    GroupType.Smart => s.nodePolicySmart,
+    GroupType.URLTest => s.nodePolicyTest,
+    GroupType.LoadBalance => s.nodePolicyBalance,
+    GroupType.Relay => s.nodePolicyRelay,
+  };
+}
+
 class NodePolicy extends StatelessWidget {
   const NodePolicy({
     super.key,
@@ -51,17 +63,13 @@ class NodePolicy extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.appLocalizations;
-    final policy = switch (group.type) {
-      GroupType.Selector => s.nodePolicyManual,
-      GroupType.Fallback => s.nodePolicyFailover,
-      GroupType.Smart => s.nodePolicySmart,
-      GroupType.URLTest => s.nodePolicyTest,
-      GroupType.LoadBalance => s.nodePolicyBalance,
-      GroupType.Relay => s.nodePolicyRelay,
-    };
-    final style = AppTextStyle.caption1
-        .of(context)
-        .copyWith(color: NodeInk(context).muted);
+    final policy = policyText(context, group.type);
+    final style = nodeStyle(
+      context,
+      13.5,
+      NodeInk(context).muted,
+      FontWeight.w500,
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,7 +114,7 @@ class GroupSign extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.appLocalizations;
-    final c = NodeInk(context);
+    final c = NodeInk(context, inverse: hero || active);
     final member = ref.watch(selectedProxyNameProvider(group.name));
     final exit = ref
         .watch(realSelectedProxyStateProvider(group.name))
@@ -145,29 +153,19 @@ class GroupSign extends ConsumerWidget {
                   ),
                 ) !=
                 null;
-    final small = AppTextStyle.footnote.of(context).copyWith(color: c.muted);
-    final reading = NodeDelay(
-      colors: c,
-      delay: delay,
-      busy: busy,
-      large: hero,
-      upstream: !hero && failed,
-    );
-    final label = Text(
-      !hero && nested != null ? '$nested · $node' : node,
-      style: hero
-          ? AppTextStyle.pageTitle.of(context).copyWith(color: c.ink)
-          : small,
-    );
-    final inner = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 70),
-      child: Padding(
-        padding: hero
-            ? const EdgeInsets.fromLTRB(16, 16, 16, 18)
-            : const EdgeInsets.symmetric(horizontal: 6, vertical: 13),
-        child: hero
-            ? _hero(context, title, nested, delay, busy, label, reading)
-            : _row(context, c, title, label, reading),
+    final mode = policyText(context, group.type).split(' · ').first;
+    final pinned =
+        group.type.isComputedSelected &&
+        (ref.watch(proxyNameProvider(group.name))?.isNotEmpty ?? false);
+    final reading = ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: hero ? 124 : 90),
+      child: NodeDelay(
+        colors: c,
+        delay: delay,
+        busy: busy,
+        large: hero,
+        compact: !hero,
+        upstream: !hero && failed,
       ),
     );
     return Semantics(
@@ -176,106 +174,65 @@ class GroupSign extends ConsumerWidget {
       label: '${s.enterGroup} $title',
       child: PressRegion(
         onTap: onTap,
-        child: hero
-            ? _heroFrame(context, c, inner)
-            : !active
-            ? inner
-            : DecoratedBox(
-                decoration: ShapeDecoration(
-                  shape: IrisRadius.trackShape(),
-                  color: c.surface,
-                ),
-                child: Stack(
-                  alignment: AlignmentDirectional.centerStart,
-                  children: [
-                    inner,
-                    Container(
-                      width: 2,
-                      height: 20,
-                      decoration: ShapeDecoration(
-                        shape: AppShape.full,
-                        color: c.scheme.irisSignal,
-                      ),
+        child: Padding(
+          padding: hero
+              ? const EdgeInsets.only(top: 6, bottom: 14)
+              : const EdgeInsets.symmetric(vertical: 3),
+          child: NodeSurface(
+            active: hero || active,
+            hero: hero,
+            group: !hero,
+            child: Padding(
+              padding: hero
+                  ? const EdgeInsets.fromLTRB(15, 14, 15, 13)
+                  : const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+              child: hero
+                  ? _heroContent(
+                      context,
+                      c,
+                      title,
+                      node,
+                      nested,
+                      reading,
+                      mode,
+                      pinned: pinned,
+                      busy: busy,
+                      delay: delay,
+                    )
+                  : _groupContent(
+                      context,
+                      c,
+                      title,
+                      node,
+                      nested,
+                      reading,
+                      mode,
                     ),
-                  ],
-                ),
-              ),
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  Widget _heroFrame(BuildContext context, NodeInk c, Widget child) => Padding(
-    padding: const EdgeInsets.only(top: 6, bottom: 16),
-    child: DecoratedBox(
-      decoration: ShapeDecoration(
-        color: c.surface,
-        shape: IrisRadius.sheetShape(
-          side: BorderSide(
-            color: context.colorScheme.irisLineSurface,
-            width: 1,
-          ),
-        ),
-        shadows: IrisShadows.surface(context.colorScheme.brightness),
-      ),
-      child: ClipRSuperellipse(
-        borderRadius: IrisRadius.sheetRadius,
-        child: child,
-      ),
-    ),
-  );
+  Widget _line(String value, TextStyle style) =>
+      Text(value, style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
 
-  Widget _row(
+  Widget _heroContent(
     BuildContext context,
     NodeInk c,
     String title,
-    Widget label,
-    Widget reading,
-  ) => Row(
-    spacing: 8,
-    children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 3,
-          children: [
-            Text(
-              prefix == null ? title : '$prefix · $title',
-              style: AppTextStyle.callout
-                  .of(context, emphasized: active)
-                  .copyWith(color: c.ink),
-            ),
-            NodePolicy(group: group, upstream: isUpstream, singleLine: true),
-            label,
-          ],
-        ),
-      ),
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 104),
-        child: reading,
-      ),
-      AnimatedSlide(
-        duration: context.motionDuration(IrisMotion.feedback),
-        offset: active ? const Offset(.2, 0) : Offset.zero,
-        child: GlyphIcon(
-          AppGlyphs.chevronForward,
-          size: 14,
-          color: active ? c.scheme.irisSignal : c.muted,
-        ),
-      ),
-    ],
-  );
-
-  Widget _hero(
-    BuildContext context,
-    String title,
+    String node,
     String? nested,
-    int? delay,
-    bool busy,
-    Widget label,
     Widget reading,
-  ) {
-    final c = NodeInk(context);
+    String mode, {
+    required bool pinned,
+    required bool busy,
+    required int? delay,
+  }) {
     final s = context.appLocalizations;
+    final small = nodeStyle(context, 13, c.muted, FontWeight.w600);
+    final mobile = MediaQuery.sizeOf(context).width <= 600;
     final status = busy
         ? s.nodeTesting
         : switch (delay) {
@@ -285,7 +242,6 @@ class GroupSign extends ConsumerWidget {
             _ => s.nodeClear,
           };
     final tone = c.latency(busy ? null : delay);
-    final small = AppTextStyle.footnote.of(context).copyWith(color: c.muted);
     return Column(
       spacing: 10,
       children: [
@@ -293,45 +249,116 @@ class GroupSign extends ConsumerWidget {
           spacing: 6,
           children: [
             Expanded(
-              child: Text(
-                [s.tailnetCurrentExit, title, ?nested].join(' · '),
+              child: Text.rich(
+                TextSpan(
+                  text: '${s.tailnetCurrentExit} · ',
+                  children: [
+                    TextSpan(
+                      text: title,
+                      style: nodeStyle(context, 13, c.ink, FontWeight.w700),
+                    ),
+                  ],
+                ),
                 style: small,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
             StatusDot(color: tone, hollow: !busy && (delay ?? 0) < 0),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 100),
-              child: Text(status, style: small.copyWith(color: tone)),
+              child: _line(status, small.copyWith(color: tone)),
             ),
           ],
         ),
         Row(
           spacing: 12,
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Expanded(child: label),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 132),
-              child: reading,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 5,
+                children: [
+                  _line(node, nodeStyle(context, mobile ? 16.5 : 18, c.ink)),
+                  _line(
+                    nested == null
+                        ? '${s.nodeDirectExit} · ${pinned ? s.nodePinned : mode}'
+                        : '$title → $nested → ${s.nodeFinalExit}',
+                    nodeStyle(context, 12.5, c.muted, FontWeight.w600),
+                  ),
+                ],
+              ),
             ),
+            reading,
           ],
         ),
       ],
     );
   }
-}
 
-class DotRule extends CustomPainter {
-  DotRule(this.color);
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color.withValues(alpha: 0.14)
-      ..strokeWidth = 1;
-    final y = size.height / 2;
-    canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+  Widget _groupContent(
+    BuildContext context,
+    NodeInk c,
+    String title,
+    String node,
+    String? nested,
+    Widget reading,
+    String mode,
+  ) {
+    final s = context.appLocalizations;
+    final small = nodeStyle(context, 13, c.muted, FontWeight.w600);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 6,
+      children: [
+        Row(
+          spacing: 7,
+          children: [
+            Container(
+              width: active ? 7 : 6,
+              height: active ? 7 : 6,
+              decoration: ShapeDecoration(
+                shape: AppShape.all(1.5),
+                color: active ? c.ink : const Color(0xffb8b8b0),
+              ),
+            ),
+            Expanded(
+              child: _line(
+                prefix == null ? title : '$prefix · $title',
+                nodeStyle(context, 15, c.ink),
+              ),
+            ),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.textScalerOf(context).scale(13) > 17
+                    ? 55
+                    : 86,
+              ),
+              child: _line(
+                mode,
+                nodeStyle(context, 12.5, c.muted, FontWeight.w600),
+              ),
+            ),
+            reading,
+            GlyphIcon(AppGlyphs.chevronForward, size: 14, color: c.ink),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: 13),
+          child: Row(
+            spacing: 5,
+            children: [
+              if (nested != null)
+                GlyphIcon(AppGlyphs.connections, size: 14, color: c.ink),
+              Expanded(
+                child: _line(nested == null ? node : '$nested → $node', small),
+              ),
+            ],
+          ),
+        ),
+        if (isUpstream) _line(s.nodePolicyUpstream, small),
+      ],
+    );
   }
-
-  @override
-  bool shouldRepaint(DotRule oldDelegate) => color != oldDelegate.color;
 }

@@ -1067,6 +1067,38 @@ class AppLocalizationsJa extends AppLocalizations {
   String get columns => '列数';
 
   @override
+  String get nodeDirectMembers => '直接ノード';
+
+  @override
+  String get nodePinned => '固定済み';
+
+  @override
+  String get nodeRelayVia => '中継';
+
+  @override
+  String get nodeRelayTrace => '中継元';
+
+  @override
+  String get nodeChain => '経路';
+
+  @override
+  String get nodeFinalExit => '出口';
+
+  @override
+  String nodeInspect(Object name) {
+    return '「$name」のノードを表示';
+  }
+
+  @override
+  String get nodeDirectExit => '直接出口';
+
+  @override
+  String get nodeRelayHint => 'カードで詳細を表示 · ボタンで出口を選択';
+
+  @override
+  String get nodeRelayPinned => 'グループ固定済み';
+
+  @override
   String get relayGroups => '転送先グループ';
 
   @override

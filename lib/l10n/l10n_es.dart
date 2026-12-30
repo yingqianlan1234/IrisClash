@@ -1107,6 +1107,38 @@ class AppLocalizationsEs extends AppLocalizations {
   String get columns => 'Columnas';
 
   @override
+  String get nodeDirectMembers => 'Nodos directos';
+
+  @override
+  String get nodePinned => 'Fijado';
+
+  @override
+  String get nodeRelayVia => 'Relevo';
+
+  @override
+  String get nodeRelayTrace => 'Origen del relevo';
+
+  @override
+  String get nodeChain => 'Ruta';
+
+  @override
+  String get nodeFinalExit => 'Salida';
+
+  @override
+  String nodeInspect(Object name) {
+    return 'Ver nodos de $name';
+  }
+
+  @override
+  String get nodeDirectExit => 'Salida directa';
+
+  @override
+  String get nodeRelayHint => 'Tarjeta para abrir · Botón para elegir';
+
+  @override
+  String get nodeRelayPinned => 'Grupo fijado';
+
+  @override
   String get relayGroups => 'Grupos de reenvío';
 
   @override

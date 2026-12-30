@@ -27,39 +27,39 @@ void registerNodeMotion() {
     );
   }
 
-  testWidgets('rapid group changes paint only the latest text at full opacity', (
-    tester,
-  ) async {
-    final label = ValueNotifier('first');
-    addTearDown(label.dispose);
-    await tester.pumpWidget(
-      TestApp(
-        includeNavigatorKey: false,
-        child: ValueListenableBuilder<String>(
-          valueListenable: label,
-          builder: (_, value, _) => NodeTransition(
-            child: Text(value, key: ValueKey(value)),
+  testWidgets(
+    'rapid group changes paint only the latest text at full opacity',
+    (tester) async {
+      final label = ValueNotifier('first');
+      addTearDown(label.dispose);
+      await tester.pumpWidget(
+        TestApp(
+          includeNavigatorKey: false,
+          child: ValueListenableBuilder<String>(
+            valueListenable: label,
+            builder: (_, value, _) =>
+                NodeTransition(child: Text(value, key: ValueKey(value))),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final first = find.text('first');
-    final second = find.text('second');
-    checkFrame(first, second);
-    for (final value in ['second', 'first', 'second']) {
-      label.value = value;
-      for (final ms in [0, 8, 16, 26]) {
-        await tester.pump(Duration(milliseconds: ms));
-        checkFrame(
-          value == 'first' ? first : second,
-          value == 'first' ? second : first,
-        );
+      );
+      await tester.pumpAndSettle();
+      final first = find.text('first');
+      final second = find.text('second');
+      checkFrame(first, second);
+      for (final value in ['second', 'first', 'second']) {
+        label.value = value;
+        for (final ms in [0, 8, 16, 26]) {
+          await tester.pump(Duration(milliseconds: ms));
+          checkFrame(
+            value == 'first' ? first : second,
+            value == 'first' ? second : first,
+          );
+        }
       }
-    }
-    await tester.pumpAndSettle();
-    checkFrame(second, first);
-  });
+      await tester.pumpAndSettle();
+      checkFrame(second, first);
+    },
+  );
 
   testWidgets('only one page paints between deck, groups, search and swipe', (
     tester,
@@ -80,6 +80,8 @@ void registerNodeMotion() {
     final results = find.byKey(ValueKey(('detail', other, true)));
     await tester.tap(hero);
     await sample(hero, first);
+    await tester.tap(find.byKey(const ValueKey('group-title')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey(other)));
     await sample(first, second);
     await tester.tap(search);
@@ -269,7 +271,11 @@ void registerNodeMotion() {
       await tester.pumpAndSettle();
       final row = find.byKey(ValueKey('$parent.$name'));
       expect(tester.getSize(row).height, greaterThan(64));
-      expect(tester.widget<Text>(find.text(name)).maxLines, isNull);
+      expect(tester.widget<Text>(find.text(name)).maxLines, 1);
+      expect(
+        tester.widget<Text>(find.text(name)).overflow,
+        TextOverflow.ellipsis,
+      );
       expect(find.text('Vless · work'), findsOneWidget);
       await tester.tap(row);
       await tester.pump();

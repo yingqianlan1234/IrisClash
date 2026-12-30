@@ -1067,6 +1067,38 @@ class AppLocalizationsKo extends AppLocalizations {
   String get columns => '열';
 
   @override
+  String get nodeDirectMembers => '직접 노드';
+
+  @override
+  String get nodePinned => '고정됨';
+
+  @override
+  String get nodeRelayVia => '중계';
+
+  @override
+  String get nodeRelayTrace => '중계 경로';
+
+  @override
+  String get nodeChain => '실제 경로';
+
+  @override
+  String get nodeFinalExit => '출구';
+
+  @override
+  String nodeInspect(Object name) {
+    return '$name 노드 보기';
+  }
+
+  @override
+  String get nodeDirectExit => '직접 출구';
+
+  @override
+  String get nodeRelayHint => '카드로 그룹 열기 · 버튼으로 출구 선택';
+
+  @override
+  String get nodeRelayPinned => '그룹 고정됨';
+
+  @override
   String get relayGroups => '전달 그룹';
 
   @override

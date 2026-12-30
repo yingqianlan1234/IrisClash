@@ -51,18 +51,16 @@ class _PanelButton extends StatelessWidget {
     required this.onPressed,
     this.glyph,
     this.loading = false,
-    this.color,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final Glyph? glyph;
   final bool loading;
-  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final fg = color ?? NodeInk(context).ink;
+    final fg = NodeInk(context).ink;
     return Semantics(
       button: true,
       enabled: onPressed != null,
@@ -70,7 +68,7 @@ class _PanelButton extends StatelessWidget {
       child: PressRegion(
         onTap: onPressed,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: 4,

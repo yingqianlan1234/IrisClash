@@ -83,8 +83,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -92,9 +91,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -2141,6 +2138,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Columns'**
   String get columns;
+
+  /// No description provided for @nodeDirectMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct nodes'**
+  String get nodeDirectMembers;
+
+  /// No description provided for @nodePinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get nodePinned;
+
+  /// No description provided for @nodeRelayVia.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay'**
+  String get nodeRelayVia;
+
+  /// No description provided for @nodeRelayTrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay path'**
+  String get nodeRelayTrace;
+
+  /// No description provided for @nodeChain.
+  ///
+  /// In en, this message translates to:
+  /// **'Route'**
+  String get nodeChain;
+
+  /// No description provided for @nodeFinalExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get nodeFinalExit;
+
+  /// No description provided for @nodeInspect.
+  ///
+  /// In en, this message translates to:
+  /// **'View nodes in {name}'**
+  String nodeInspect(Object name);
+
+  /// No description provided for @nodeDirectExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct exit'**
+  String get nodeDirectExit;
+
+  /// No description provided for @nodeRelayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the card to inspect · Use the button to select'**
+  String get nodeRelayHint;
+
+  /// No description provided for @nodeRelayPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Group pinned'**
+  String get nodeRelayPinned;
 
   /// No description provided for @relayGroups.
   ///
