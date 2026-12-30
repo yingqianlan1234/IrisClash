@@ -64,11 +64,16 @@ void main() {
     await tester.pumpWidget(
       TestApp(
         child: Center(
-          child: IrisListRow(title: const Text('Profile'), onTap: () => taps++),
+          child: IrisGlazedSheet(
+            children: [
+              IrisListRow(title: const Text('Profile'), onTap: () => taps++),
+              IrisListRow(title: const Text('Rules'), onTap: () => taps++),
+            ],
+          ),
         ),
       ),
     );
-    final row = find.byType(IrisListRow);
+    final row = find.byType(IrisListRow).first;
     final scheme = tester.element(row).colorScheme;
     final point = tester.getCenter(row);
     Color? background() {
@@ -94,6 +99,10 @@ void main() {
     expect(background(), scheme.irisSurfaceHover);
     await mouse.moveTo(Offset.zero);
     await tester.pumpAndSettle();
-    expect(background(), Colors.transparent);
+    expect(background(), scheme.irisSurface.withAlpha(0));
+    expect(background()!.a, 0);
+    expect(scheme.irisSurface, const Color(0xFFFFFFFF));
+    expect(scheme.irisSurfaceHover, const Color(0xFFF0F0F0));
+    expect(scheme.irisSurfaceActive, const Color(0xFFE6E6E6));
   });
 }

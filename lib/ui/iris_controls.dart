@@ -547,7 +547,7 @@ class _IrisListRowState extends State<IrisListRow> {
         ? scheme.irisSurfaceActive
         : _hovered
         ? scheme.irisSurfaceHover
-        : Colors.transparent;
+        : scheme.irisSurface.withAlpha(0);
     final end = Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 6,

@@ -532,6 +532,8 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       final items = [
         for (final (id, row) in entries) locateSetting(context, id, row),
       ];
+      final anchor = ids[index];
+      final highlightHeader = anchor == 'profiles';
       final Widget section;
       if (title == l.morePreferences) {
         section = Padding(
@@ -559,12 +561,17 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            IrisSectionHeader(title),
+            if (highlightHeader)
+              locateSetting(context, anchor, IrisSectionHeader(title))
+            else
+              IrisSectionHeader(title),
             IrisGlazedSheet(children: items),
           ],
         );
       }
-      content.add(locateSetting(context, ids[index], section));
+      content.add(
+        highlightHeader ? section : locateSetting(context, anchor, section),
+      );
     }
     final version = globalState.installedVersion;
     return IrisConfigCanvas(

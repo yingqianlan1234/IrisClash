@@ -35,6 +35,7 @@ Future<ProviderContainer> _open(
   WidgetTester tester, {
   Size size = const Size(390, 730),
   double keyboardHeight = 0,
+  SettingsRequest? request,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -65,10 +66,15 @@ Future<ProviderContainer> _open(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: const TestApp(child: ToolsView()),
+      child: TestApp(
+        child:
+            request?.wrap(const ToolsView(locateOnly: true)) ??
+            const ToolsView(),
+      ),
     ),
   );
   await tester.pumpAndSettle();
+  if (request != null) return container;
   await tester.tap(find.byGlyph(AppGlyphs.search).first);
   await tester.pumpAndSettle();
   return container;
@@ -82,6 +88,33 @@ Future<void> _query(WidgetTester tester, String text) async {
 Finder _result(String id) => find.byKey(ValueKey(id));
 
 void main() {
+  testWidgets('locating profiles highlights only the section heading', (
+    tester,
+  ) async {
+    final request = SettingsRequest('profiles', 'Profile settings', () => true);
+    await _open(tester, size: const Size(1024, 1200), request: request);
+    final highlight = find.byWidgetPredicate(
+      (w) =>
+          w is Semantics &&
+          w.properties.liveRegion == true &&
+          w.properties.label == request.label,
+    );
+    final l = currentAppLocalizations;
+    expect(
+      find.descendant(of: highlight, matching: find.text(l.taskProfiles)),
+      findsOneWidget,
+    );
+    for (final title in [l.profileManagement, l.ruleManagement]) {
+      expect(find.text(title), findsOneWidget);
+      expect(
+        find.descendant(of: highlight, matching: find.text(title)),
+        findsNothing,
+      );
+    }
+    await tester.pump(const Duration(seconds: 2));
+    expect(highlight, findsNothing);
+  });
+
   testWidgets(
     'advanced DNS locates unselected row without writing config and returns to search',
     (tester) async {
