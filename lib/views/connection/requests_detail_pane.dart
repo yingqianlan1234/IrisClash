@@ -212,13 +212,15 @@ class _DetailCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: scheme.irisSurface,
-        shape: IrisRadius.sheetShape(
-          side: BorderSide(color: scheme.irisLineSurface, width: 1),
-        ),
-        shadows: IrisShadows.surface(scheme.brightness),
-      ),
+      decoration: IrisPageGlass.of(context)
+          ? IrisPageGlass.panel(context, IrisRadius.sheetShape())
+          : ShapeDecoration(
+              color: scheme.irisSurface,
+              shape: IrisRadius.sheetShape(
+                side: BorderSide(color: scheme.irisLineSurface, width: 1),
+              ),
+              shadows: IrisShadows.surface(scheme.brightness),
+            ),
       child: ClipRSuperellipse(
         borderRadius: IrisRadius.sheetRadius,
         child: SurfaceScope(

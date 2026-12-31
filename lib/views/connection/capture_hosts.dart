@@ -260,11 +260,13 @@ class _CaptureHostsState extends State<CaptureHosts> {
             slivers: [
               SliverToBoxAdapter(child: widget.top),
               DecoratedSliver(
-                decoration: ShapeDecoration(
-                  shape: shape,
-                  color: colors.card,
-                  shadows: DashboardShadows.e1(context),
-                ),
+                decoration: IrisPageGlass.of(context)
+                    ? IrisPageGlass.panel(context, shape)
+                    : ShapeDecoration(
+                        shape: shape,
+                        color: colors.card,
+                        shadows: DashboardShadows.e1(context),
+                      ),
                 sliver: SliverMainAxisGroup(
                   slivers: [
                     PinnedHeaderSliver(

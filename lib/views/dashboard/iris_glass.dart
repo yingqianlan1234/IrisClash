@@ -7,6 +7,8 @@ import 'package:flutter/widgets.dart';
 
 import 'globe_calibration.dart';
 
+export 'package:fl_clash/ui/iris_tokens.dart' show GlassDepth;
+
 Color glassMuted(BuildContext context) =>
     context.colorScheme.brightness == Brightness.dark
     ? const Color(0xffbdbdbd)
@@ -63,17 +65,6 @@ ShapeDecoration glassControl(BuildContext context) {
   );
 }
 
-enum GlassDepth {
-  status(26, .66, .51, 20, 46),
-  exit(36, .76, .72, 26, 54),
-  mode(16, .42, .42, 12, 28),
-  telemetry(20, .70, .56, 16, 36),
-  commands(40, .86, .78, 32, 80);
-
-  const GlassDepth(this.sigma, this.dark, this.light, this.dy, this.blur);
-  final double sigma, dark, light, dy, blur;
-}
-
 class IrisGlass extends StatelessWidget {
   const IrisGlass(this.depth, {super.key, required this.child});
   final GlassDepth depth;
@@ -124,11 +115,7 @@ class IrisGlass extends StatelessWidget {
             spreadRadius: -12,
             color: Colors.black.withValues(alpha: dark ? .54 : .14),
           ),
-          BoxShadow(
-            offset: const Offset(0, 3),
-            blurRadius: 7,
-            color: Colors.black.withValues(alpha: .05),
-          ),
+          glassContactShadow,
         ],
       ),
       child: ClipRSuperellipse(
@@ -156,7 +143,7 @@ class _Rim extends CustomPainter {
       glassCorner,
     ).getOuterPath((Offset.zero & size).deflate(.5));
     final top = Colors.white.withValues(alpha: dark ? .35 : .96);
-    final side = Colors.white.withValues(alpha: dark ? .14 : .69);
+    final side = glassRim(dark);
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1

@@ -6,6 +6,8 @@ import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/views/dashboard/globe_calibration.dart';
+import 'package:fl_clash/views/dashboard/iris_board.dart';
+import 'package:fl_clash/views/dashboard/iris_glass.dart';
 import 'package:fl_clash/widgets/iris_bottom_bar.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
@@ -127,7 +129,7 @@ class _HomeShellState extends ConsumerState<_HomeShell> {
                         hasBottomBar: showBar,
                         child: CalibrationHost(
                           onEditing: _edit,
-                          child: widget.child,
+                          child: IrisEnvironment(child: widget.child),
                         ),
                       ),
                     ),
@@ -261,7 +263,20 @@ class _NavigationPageState extends ConsumerState<_NavigationPage> {
     // The global key lives here, not on the view: the same view also opens as
     // a pushed page, which may overlap a pop of itself.
     final scopedView = PageFocusScope(
-      child: KeyedSubtree(key: GlobalObjectKey(item.label), child: widget.view),
+      child: KeyedSubtree(
+        key: GlobalObjectKey(item.label),
+        child: switch (item.label) {
+          PageLabel.proxies ||
+          PageLabel.requests ||
+          PageLabel.tools => IrisPageGlass(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [const IrisBackdrop(), widget.view],
+            ),
+          ),
+          _ => widget.view,
+        },
+      ),
     );
     final keptView = KeepScope(
       key: ValueKey(item.label),

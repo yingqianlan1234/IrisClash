@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import 'iris_motion.dart';
+import 'iris_tokens.dart';
 
 class IrisDotCanvas extends StatelessWidget {
   const IrisDotCanvas({super.key, required this.child, this.spacing = 18.0});
@@ -11,6 +12,7 @@ class IrisDotCanvas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (IrisPageGlass.of(context)) return child;
     final scheme = context.colorScheme;
     return ColoredBox(color: SurfaceLevel.page.colorOf(scheme), child: child);
   }

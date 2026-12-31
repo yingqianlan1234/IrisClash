@@ -217,7 +217,11 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
         groups.first;
     return IrisHeaderOverlay(
       child: ColoredBox(
-        color: NodeInk(context).paper,
+        color: IrisPageGlass.tint(
+          context,
+          NodeInk(context).paper,
+          GlassDepth.mode,
+        ),
         child: PageStorage(
           bucket: _bucket,
           child: LayoutBuilder(

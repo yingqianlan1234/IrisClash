@@ -20,6 +20,30 @@ import 'iris_telemetry.dart';
 bool globeLightMode(int cores, bool? powerSaver, {bool mobile = true}) =>
     cores <= (mobile ? 4 : 2) || powerSaver == true;
 
+class IrisEnvironment extends ConsumerWidget {
+  const IrisEnvironment({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final layout = ref.watch(
+      appSettingProvider.select((s) => s.irisGlobeLayout),
+    );
+    return StreamBuilder<bool>(
+      stream: batteryOptimization?.powerSaver,
+      builder: (context, snapshot) => GlobeScope(
+        light: globeLightMode(
+          Platform.numberOfProcessors,
+          snapshot.data,
+          mobile: Platform.isAndroid || Platform.isIOS,
+        ),
+        layout: layout,
+        change: null,
+        child: child,
+      ),
+    );
+  }
+}
+
 class IrisGrid {
   IrisGrid(
     List<IrisSlot> slots,
@@ -154,7 +178,7 @@ class IrisBoard extends ConsumerStatefulWidget {
 
 class _IrisBoardState extends ConsumerState<IrisBoard> {
   final boundary = GlobalKey();
-  final saver = batteryOptimization?.powerSaver;
+
   bool editing = false;
   Future<void> edit(bool light) async {
     if (editing) return;
@@ -283,9 +307,17 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
     final saved = ref.watch(
       appSettingProvider.select((s) => s.irisOverviewModules),
     );
-    final layout = ref.watch(
-      appSettingProvider.select((s) => s.irisGlobeLayout),
-    );
+    if (GlobeScope.of(context) == null) {
+      return IrisEnvironment(
+        child: Builder(builder: (context) => _board(context, saved)),
+      );
+    }
+    return _board(context, saved);
+  }
+
+  Widget _board(BuildContext context, List<String>? saved) {
+    final scope = GlobeScope.of(context)!;
+    final layout = scope.layout;
     final windowWidth = MediaQuery.sizeOf(context).width;
     final slots = overviewSlots(saved)
         .map(
@@ -305,86 +337,72 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
       1.0,
       MediaQuery.textScalerOf(context).scale(16) / 16,
     );
-    return StreamBuilder<bool>(
-      stream: saver,
-      builder: (context, snapshot) {
-        final light = globeLightMode(
-          Platform.numberOfProcessors,
-          snapshot.data,
-          mobile: Platform.isAndroid || Platform.isIOS,
-        );
-        return GlobeScope(
-          light: light,
-          layout: layout,
-          change: null,
-          child: RepaintBoundary(
-            key: boundary,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                const IrisBackdrop(),
-                LayoutBuilder(
-                  builder: (context, box) {
-                    final wide = box.maxWidth >= 840;
-                    final tight = box.maxHeight - top - bottom < 740;
-                    final width = math.min(
-                      wide ? 980.0 : 690.0,
-                      math.max(0.0, box.maxWidth - 32),
-                    );
-                    final grid = IrisGrid(
-                      slots,
-                      width,
-                      wide: wide,
-                      scale: scale,
-                      groupCount: widget.groupCount,
-                      tight: tight,
-                    );
-                    return GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onLongPress: () => edit(light),
-                      child: SingleChildScrollView(
-                        controller: widget.controller,
-                        padding: EdgeInsets.only(
-                          top:
-                              top +
-                              (tight
-                                  ? 8
+    final light = scope.light;
+    return RepaintBoundary(
+      key: boundary,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const IrisBackdrop(),
+          LayoutBuilder(
+            builder: (context, box) {
+              final wide = box.maxWidth >= 840;
+              final tight = box.maxHeight - top - bottom < 740;
+              final width = math.min(
+                wide ? 980.0 : 690.0,
+                math.max(0.0, box.maxWidth - 32),
+              );
+              final grid = IrisGrid(
+                slots,
+                width,
+                wide: wide,
+                scale: scale,
+                groupCount: widget.groupCount,
+                tight: tight,
+              );
+              return GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onLongPress: () => edit(light),
+                child: SingleChildScrollView(
+                  controller: widget.controller,
+                  padding: EdgeInsets.only(
+                    top:
+                        top +
+                        (tight
+                            ? 8
+                            : wide
+                            ? 44
+                            : 20),
+                    bottom: bottom + 32,
+                  ),
+                  child: Center(
+                    child: SizedBox(
+                      width: width,
+                      child: BackdropGroup(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            header(light),
+                            SizedBox(
+                              height: tight
+                                  ? 16
                                   : wide
-                                  ? 44
-                                  : 20),
-                          bottom: bottom + 32,
-                        ),
-                        child: Center(
-                          child: SizedBox(
-                            width: width,
-                            child: BackdropGroup(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  header(light),
-                                  SizedBox(
-                                    height: tight
-                                        ? 16
-                                        : wide
-                                        ? 60
-                                        : 41,
-                                  ),
-                                  ?widget.alert,
-                                  panels(slots, grid),
-                                ],
-                              ),
+                                  ? 60
+                                  : 41,
                             ),
-                          ),
+                            ?widget.alert,
+                            panels(slots, grid),
+                          ],
                         ),
                       ),
-                    );
-                  },
+                    ),
+                  ),
                 ),
-              ],
-            ),
+              );
+            },
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }

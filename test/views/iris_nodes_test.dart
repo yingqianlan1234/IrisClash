@@ -385,7 +385,14 @@ void main() {
           _contrastRatio(paper, dark ? ink : block),
           greaterThanOrEqualTo(4.5),
         );
-        expect(unselectedBg, Color(dark ? 0xff1c1c1c : 0xffffffff));
+        expect(
+          unselectedBg,
+          Color(dark ? 0xff1c1c1c : 0xffffffff).withValues(
+            alpha: dark
+                ? GlassDepth.telemetry.dark
+                : GlassDepth.telemetry.light,
+          ),
+        );
         expect(
           find.descendant(
             of: selectedCell,

@@ -35,7 +35,9 @@ class IrisScrollShell extends StatelessWidget {
       bottom: irisScrollBottomClearance(context),
     );
     return ColoredBox(
-      color: SurfaceLevel.page.colorOf(context.colorScheme),
+      color: IrisPageGlass.of(context)
+          ? Colors.transparent
+          : SurfaceLevel.page.colorOf(context.colorScheme),
       child: PrismListView(
         controller: controller,
         padding: resolvedPadding,

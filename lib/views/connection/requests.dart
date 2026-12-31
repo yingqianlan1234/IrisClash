@@ -475,6 +475,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
       dnsFilters: _dns.filters,
     );
     return Scaffold(
+      backgroundColor: IrisPageGlass.of(context) ? Colors.transparent : null,
       title: PageLabel.requests.label,
       iconActions: [
         if (activeCount != null && _segment == RequestsSegment.connections)

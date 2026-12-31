@@ -611,6 +611,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       _security(flags.active, loading),
     );
     return Scaffold(
+      backgroundColor: IrisPageGlass.of(context) ? Colors.transparent : null,
       title: l.settings,
       isLoading: loading,
       searchInBar: !widget.locateOnly,

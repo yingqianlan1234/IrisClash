@@ -188,24 +188,33 @@ class _NodeSurfaceState extends State<NodeSurface> {
           curve: const _Snap(),
           scale: pressed ? (widget.group ? .985 : .99) : 1,
           child: DecoratedBox(
-            decoration: ShapeDecoration(
-              shape: AppShape.all(radius).copyWith(
-                side: BorderSide(width: widget.hero ? 1 : 1.5, color: edge),
-              ),
-              color: !active && (lift || relay) ? c.well : c.surface,
-              shadows: active || lift
-                  ? [
-                      BoxShadow(
-                        color: NodeInk.black.withValues(
-                          alpha: active ? .45 : .14,
-                        ),
-                        offset: Offset(0, active ? 6 : 3),
-                        blurRadius: active ? 16 : 8,
-                        spreadRadius: active ? -6 : -3,
+            decoration: !active && !lift && !relay
+                ? IrisPageGlass.panel(
+                    context,
+                    AppShape.all(radius),
+                    color: c.surface,
+                  )
+                : ShapeDecoration(
+                    shape: AppShape.all(radius).copyWith(
+                      side: BorderSide(
+                        width: widget.hero ? 1 : 1.5,
+                        color: edge,
                       ),
-                    ]
-                  : null,
-            ),
+                    ),
+                    color: !active && (lift || relay) ? c.well : c.surface,
+                    shadows: active || lift
+                        ? [
+                            BoxShadow(
+                              color: NodeInk.black.withValues(
+                                alpha: active ? .45 : .14,
+                              ),
+                              offset: Offset(0, active ? 6 : 3),
+                              blurRadius: active ? 16 : 8,
+                              spreadRadius: active ? -6 : -3,
+                            ),
+                          ]
+                        : null,
+                  ),
             child: content,
           ),
         ),

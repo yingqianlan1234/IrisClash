@@ -196,3 +196,60 @@ abstract final class IrisShadows {
     BoxShadow(color: Color(0x99000000), offset: Offset(0, -12), blurRadius: 36),
   ];
 }
+
+enum GlassDepth {
+  status(26, .66, .51, 20, 46),
+  exit(36, .76, .72, 26, 54),
+  mode(16, .42, .42, 12, 28),
+  telemetry(20, .70, .56, 16, 36),
+  commands(40, .86, .78, 32, 80);
+
+  const GlassDepth(this.sigma, this.dark, this.light, this.dy, this.blur);
+  final double sigma, dark, light, dy, blur;
+}
+
+Color glassRim(bool dark) => Colors.white.withValues(alpha: dark ? .14 : .69);
+
+final glassContactShadow = BoxShadow(
+  offset: const Offset(0, 3),
+  blurRadius: 7,
+  color: Colors.black.withValues(alpha: .05),
+);
+
+class IrisPageGlass extends InheritedWidget {
+  const IrisPageGlass({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<IrisPageGlass>() != null;
+
+  @override
+  bool updateShouldNotify(IrisPageGlass oldWidget) => false;
+
+  static Color tint(
+    BuildContext context,
+    Color color, [
+    GlassDepth depth = GlassDepth.telemetry,
+  ]) => color.withValues(
+    alpha: context.colorScheme.brightness == Brightness.dark
+        ? depth.dark
+        : depth.light,
+  );
+
+  static ShapeDecoration panel(
+    BuildContext context,
+    RoundedSuperellipseBorder shape, {
+    Color? color,
+  }) {
+    final scheme = context.colorScheme;
+    return ShapeDecoration(
+      color: tint(context, color ?? scheme.irisSurface),
+      shape: shape.copyWith(
+        side: BorderSide(
+          color: glassRim(scheme.brightness == Brightness.dark),
+          strokeAlign: BorderSide.strokeAlignOutside,
+        ),
+      ),
+      shadows: [glassContactShadow],
+    );
+  }
+}

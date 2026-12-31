@@ -10,7 +10,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/shapes/shapes.dart';
-import 'package:prism_ui/prism_ui.dart';
 
 EdgeInsets dashboardCardPadding(DashboardDensity density) => switch (density) {
   DashboardDensity.standard => LargeCardInsets.wide,
@@ -60,9 +59,12 @@ class DashboardCard extends StatelessWidget {
     );
     final onTap = this.onTap;
     final color = DashboardColors.of(context).card;
+    final glass = IrisPageGlass.of(context);
     final card = Container(
       clipBehavior: clipBehavior,
-      decoration: ShapeDecoration(color: color, shape: shape),
+      decoration: glass
+          ? IrisPageGlass.panel(context, shape)
+          : ShapeDecoration(color: color, shape: shape),
       foregroundDecoration: side == BorderSide.none
           ? null
           : ShapeDecoration(shape: shape.copyWith(side: side)),
@@ -76,15 +78,17 @@ class DashboardCard extends StatelessWidget {
               child: Semantics(label: semanticLabel, child: content),
             ),
     );
-    final shadowed = CustomPaint(
-      painter: _CardShadowPainter(
-        shape: shape,
-        shadows: DashboardShadows.e1(context),
-        opaque: color.a == 1,
-        textDirection: Directionality.of(context),
-      ),
-      child: card,
-    );
+    final shadowed = glass
+        ? card
+        : CustomPaint(
+            painter: _CardShadowPainter(
+              shape: shape,
+              shadows: DashboardShadows.e1(context),
+              opaque: color.a == 1,
+              textDirection: Directionality.of(context),
+            ),
+            child: card,
+          );
     if (onTap != null) {
       return shadowed;
     }
