@@ -140,7 +140,7 @@ class _NodeSurfaceState extends State<NodeSurface> {
     final edge = lift
         ? c.ink
         : active
-        ? (c.dark ? c.line : NodeInk.black)
+        ? (c.dark ? c.ink : NodeInk.black)
         : relay
         ? (c.dark ? c.muted : const Color(0xff3a3a36))
         : c.line;
