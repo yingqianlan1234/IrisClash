@@ -315,7 +315,7 @@ class _NodeFrameState extends State<NodeFrame>
   }
 }
 
-class NodeDelay extends StatelessWidget {
+class NodeDelay extends StatefulWidget {
   const NodeDelay({
     super.key,
     required this.colors,
@@ -328,19 +328,37 @@ class NodeDelay extends StatelessWidget {
   final NodeInk colors;
   final int? delay;
   final bool busy, large, upstream, compact;
+
+  @override
+  State<NodeDelay> createState() => _NodeDelayState();
+}
+
+class _NodeDelayState extends State<NodeDelay> {
+  late int _value = widget.delay ?? 0;
+
+  @override
+  void didUpdateWidget(NodeDelay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.busy || _value <= 0) {
+      _value = widget.delay ?? 0;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.appLocalizations;
-    final value = delay ?? 0;
-    final down = !busy && value < 0;
-    final color = busy ? colors.muted : colors.latency(value);
-    final label = busy
+    final value = _value;
+    final pending = widget.busy && value <= 0;
+    final down = !pending && value < 0;
+    final large = widget.large;
+    final compact = widget.compact;
+    final label = pending
         ? '···'
         : down
-        ? (upstream ? s.nodePreTimeout : delayFailureText(value, s))
+        ? (widget.upstream ? s.nodePreTimeout : delayFailureText(value, s))
         : value == 0
         ? '—'
-        : '$value';
+        : '$value ms';
     final style = AppTextStyle.custom(
       context,
       size: large
@@ -359,47 +377,89 @@ class NodeDelay extends StatelessWidget {
       leading: large ? 36 : 19,
       weight: FontWeight.w800,
     );
-    return busy && !context.disableAnimations
-        ? _Breath(style: style.copyWith(color: color))
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 4,
-            children: [
-              if (down && !large) StatusDot(color: color, hollow: true),
-              Flexible(
-                child: Text.rich(
+
+    final disabled = context.disableAnimations;
+    final Widget content;
+    if (disabled) {
+      content = _reading(
+        context,
+        style,
+        value,
+        value > 0 ? '$value' : label,
+        down,
+      );
+    } else if (pending) {
+      content = _Breath(style: style.copyWith(color: widget.colors.muted));
+    } else if (value > 0) {
+      content = TweenAnimationBuilder<int>(
+        tween: IntTween(begin: value, end: value),
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        builder: (context, current, _) =>
+            _reading(context, style, current, '$current', false),
+      );
+    } else {
+      content = KeyedSubtree(
+        key: ValueKey(label),
+        child: _reading(context, style, value, label, down),
+      );
+    }
+    return Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: disabled
+          ? content
+          : AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              child: content,
+            ),
+    );
+  }
+
+  Widget _reading(
+    BuildContext context,
+    TextStyle style,
+    int value,
+    String label,
+    bool down,
+  ) {
+    final colors = widget.colors;
+    final large = widget.large;
+    final color = widget.busy ? colors.muted : colors.latency(value);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        if (down && !large) StatusDot(color: color, hollow: true),
+        Flexible(
+          child: Text.rich(
+            TextSpan(
+              text: label,
+              children: [
+                if (!large && value > 0)
                   TextSpan(
-                    text: label,
-                    children: [
-                      if (!large && value > 0 && !busy)
-                        TextSpan(
-                          text: ' ms',
-                          style: nodeStyle(
-                            context,
-                            12.5,
-                            color,
-                            FontWeight.w700,
-                          ),
-                        ),
-                    ],
+                    text: ' ms',
+                    style: nodeStyle(context, 12.5, color, FontWeight.w700),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: (down ? style : style.toTabular).copyWith(
-                    color: color,
-                    letterSpacing: large ? -1.2 : -.25,
-                  ),
-                ),
-              ),
-              if (large && value > 0 && !busy)
-                Text(
-                  'ms',
-                  style: AppTextStyle.footnote
-                      .of(context)
-                      .copyWith(color: colors.muted),
-                ),
-            ],
-          );
+              ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: (down ? style : style.toTabular).copyWith(
+              color: color,
+              letterSpacing: large ? -1.2 : -.25,
+            ),
+          ),
+        ),
+        if (large && value > 0)
+          Text(
+            'ms',
+            style: AppTextStyle.footnote
+                .of(context)
+                .copyWith(color: colors.muted),
+          ),
+      ],
+    );
   }
 }
 
