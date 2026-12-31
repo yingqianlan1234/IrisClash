@@ -6131,6 +6131,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get irisMedium => 'Mediano';
 
   @override
+  String get irisGlassQuality => 'Calidad del cristal';
+
+  @override
+  String get irisGlassSmooth => 'Fluida';
+
+  @override
+  String get irisGlassStandard => 'Estándar';
+
+  @override
+  String get irisGlassFine => 'Fina';
+
+  @override
   String get irisBackgroundMotion => 'Movimiento del fondo';
 
   @override

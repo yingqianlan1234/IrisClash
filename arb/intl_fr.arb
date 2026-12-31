@@ -1779,6 +1779,10 @@
   "irisHide": "Masquer",
   "irisSmall": "Petit",
   "irisMedium": "Moyen",
+  "irisGlassQuality": "Qualité du verre",
+  "irisGlassSmooth": "Fluide",
+  "irisGlassStandard": "Standard",
+  "irisGlassFine": "Fine",
   "irisBackgroundMotion": "Animation du fond",
   "irisRestore": "Rétablir le module de connexion pour garder la commande accessible ?"
 }

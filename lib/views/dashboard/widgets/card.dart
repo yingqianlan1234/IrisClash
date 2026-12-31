@@ -3,6 +3,7 @@ import 'dart:ui' show ClipOp;
 
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/iris_optics.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -60,23 +61,27 @@ class DashboardCard extends StatelessWidget {
     final onTap = this.onTap;
     final color = DashboardColors.of(context).card;
     final glass = IrisPageGlass.of(context);
-    final card = Container(
-      clipBehavior: clipBehavior,
-      decoration: glass
-          ? IrisPageGlass.panel(context, shape)
-          : ShapeDecoration(color: color, shape: shape),
-      foregroundDecoration: side == BorderSide.none
-          ? null
-          : ShapeDecoration(shape: shape.copyWith(side: side)),
-      child: onTap == null
-          ? content
-          : PressSurface(
-              fill: Colors.transparent,
-              shape: shape,
-              onPressed: onTap,
-              childFills: true,
-              child: Semantics(label: semanticLabel, child: content),
-            ),
+    final card = IrisLens(
+      enabled: glass,
+      shape: shape,
+      child: Container(
+        clipBehavior: clipBehavior,
+        decoration: glass
+            ? IrisPageGlass.panel(context, shape)
+            : ShapeDecoration(color: color, shape: shape),
+        foregroundDecoration: side == BorderSide.none
+            ? null
+            : ShapeDecoration(shape: shape.copyWith(side: side)),
+        child: onTap == null
+            ? content
+            : PressSurface(
+                fill: Colors.transparent,
+                shape: shape,
+                onPressed: onTap,
+                childFills: true,
+                child: Semantics(label: semanticLabel, child: content),
+              ),
+      ),
     );
     final shadowed = glass
         ? card

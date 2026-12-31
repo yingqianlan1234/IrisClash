@@ -1779,6 +1779,10 @@
   "irisHide": "隠す",
   "irisSmall": "小",
   "irisMedium": "中",
+  "irisGlassQuality": "ガラスの質感",
+  "irisGlassSmooth": "軽量",
+  "irisGlassStandard": "標準",
+  "irisGlassFine": "高精細",
   "irisBackgroundMotion": "背景の動き",
   "irisRestore": "接続操作のため接続状態を復元しますか？"
 }

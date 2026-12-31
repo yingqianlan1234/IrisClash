@@ -2,6 +2,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/iris_optics.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
@@ -259,7 +260,7 @@ class _CaptureHostsState extends State<CaptureHosts> {
             clipBehavior: Clip.hardEdge,
             slivers: [
               SliverToBoxAdapter(child: widget.top),
-              DecoratedSliver(
+              IrisPanelSliver(
                 decoration: IrisPageGlass.of(context)
                     ? IrisPageGlass.panel(context, shape)
                     : ShapeDecoration(

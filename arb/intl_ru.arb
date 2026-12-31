@@ -1779,6 +1779,10 @@
   "irisHide": "Скрыть",
   "irisSmall": "Малый",
   "irisMedium": "Средний",
+  "irisGlassQuality": "Качество стекла",
+  "irisGlassSmooth": "Плавно",
+  "irisGlassStandard": "Стандарт",
+  "irisGlassFine": "Детально",
   "irisBackgroundMotion": "Движение фона",
   "irisRestore": "Вернуть модуль подключения для управления сетью?"
 }

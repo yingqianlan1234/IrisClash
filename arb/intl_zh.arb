@@ -1779,6 +1779,10 @@
   "irisHide": "隐藏",
   "irisSmall": "小",
   "irisMedium": "中",
+  "irisGlassQuality": "玻璃质感",
+  "irisGlassSmooth": "流畅",
+  "irisGlassStandard": "标准",
+  "irisGlassFine": "精致",
   "irisBackgroundMotion": "背景流动",
   "irisRestore": "恢复连接状态模块以保留启停入口？"
 }

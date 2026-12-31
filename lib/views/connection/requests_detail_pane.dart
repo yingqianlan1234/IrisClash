@@ -1,6 +1,7 @@
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/ui/iris_optics.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
@@ -211,34 +212,38 @@ class _DetailCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    return DecoratedBox(
-      decoration: IrisPageGlass.of(context)
-          ? IrisPageGlass.panel(context, IrisRadius.sheetShape())
-          : ShapeDecoration(
-              color: scheme.irisSurface,
-              shape: IrisRadius.sheetShape(
-                side: BorderSide(color: scheme.irisLineSurface, width: 1),
+    return IrisLens(
+      enabled: IrisPageGlass.of(context),
+      shape: IrisRadius.sheetShape(),
+      child: DecoratedBox(
+        decoration: IrisPageGlass.of(context)
+            ? IrisPageGlass.panel(context, IrisRadius.sheetShape())
+            : ShapeDecoration(
+                color: scheme.irisSurface,
+                shape: IrisRadius.sheetShape(
+                  side: BorderSide(color: scheme.irisLineSurface, width: 1),
+                ),
+                shadows: IrisShadows.surface(scheme.brightness),
               ),
-              shadows: IrisShadows.surface(scheme.brightness),
-            ),
-      child: ClipRSuperellipse(
-        borderRadius: IrisRadius.sheetRadius,
-        child: SurfaceScope(
-          level: SurfaceLevel.card,
-          child: MediaQuery.removePadding(
-            context: context,
-            removeTop: true,
-            removeBottom: true,
-            child: BottomInsetScope(
-              inset: 0,
-              child: TopInsetScope(
-                inset: LargeCardInsets.wide.top,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal:
-                        LargeCardInsets.wide.left - context.listInsets.margin,
+        child: ClipRSuperellipse(
+          borderRadius: IrisRadius.sheetRadius,
+          child: SurfaceScope(
+            level: SurfaceLevel.card,
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              removeBottom: true,
+              child: BottomInsetScope(
+                inset: 0,
+                child: TopInsetScope(
+                  inset: LargeCardInsets.wide.top,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal:
+                          LargeCardInsets.wide.left - context.listInsets.margin,
+                    ),
+                    child: detail,
                   ),
-                  child: detail,
                 ),
               ),
             ),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:fl_clash/ui/iris_optics.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
@@ -73,7 +74,7 @@ class IrisGlass extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final dark = scheme.brightness == Brightness.dark;
-    final low = GlobeScope.of(context)?.light ?? false;
+    final low = GlobeScope.of(context)?.reduceGlass ?? false;
     final shape = AppShape.all(glassCorner);
     final alpha = dark ? depth.dark : depth.light;
     final face = CustomPaint(
@@ -120,15 +121,7 @@ class IrisGlass extends StatelessWidget {
       ),
       child: ClipRSuperellipse(
         borderRadius: AppRadius.all(glassCorner),
-        child: low
-            ? face
-            : BackdropFilter.grouped(
-                filter: ui.ImageFilter.blur(
-                  sigmaX: depth.sigma,
-                  sigmaY: depth.sigma,
-                ),
-                child: face,
-              ),
+        child: IrisLens(shape: shape, depth: depth, child: face),
       ),
     );
   }
@@ -169,7 +162,8 @@ class _Rim extends CustomPainter {
 }
 
 class IrisBackdrop extends StatefulWidget {
-  const IrisBackdrop({super.key});
+  const IrisBackdrop({super.key, required this.child});
+  final Widget child;
   @override
   State<IrisBackdrop> createState() => _IrisBackdropState();
 }
@@ -179,6 +173,9 @@ class _IrisBackdropState extends State<IrisBackdrop>
   final phase = ValueNotifier<double>(0);
   Timer? timer;
   bool animated = false;
+  bool foreground = false;
+  bool focused = true;
+  double amplitude = 1;
   bool active = false;
   ui.Image? dotsTexture;
   ui.Image? texture;
@@ -194,19 +191,30 @@ class _IrisBackdropState extends State<IrisBackdrop>
   void didChangeDependencies() {
     super.didChangeDependencies();
     final scope = GlobeScope.of(context);
+    amplitude = scope?.layout.glassQuality.motion ?? 1;
     animated =
         !context.disableAnimations &&
-        !(scope?.light ?? false) &&
+        !(scope?.reduceGlass ?? false) &&
         (scope?.layout.backgroundMotion ?? true);
     active = isPageActiveOf(context);
     syncMotion(WidgetsBinding.instance.lifecycleState);
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) => syncMotion(state);
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    setState(() => syncMotion(state));
+  }
+
+  @override
+  void didChangeViewFocus(ui.ViewFocusEvent event) {
+    if (event.viewId != View.of(context).viewId) return;
+    focused = event.state == ui.ViewFocusState.focused;
+    setState(() => syncMotion(WidgetsBinding.instance.lifecycleState));
+  }
 
   void syncMotion(AppLifecycleState? state) {
-    if (!animated || !active || state != AppLifecycleState.resumed) {
+    foreground = active && focused && state == AppLifecycleState.resumed;
+    if (!animated || !foreground) {
       timer?.cancel();
       timer = null;
       return;
@@ -259,7 +267,7 @@ class _IrisBackdropState extends State<IrisBackdrop>
           Offset(w * .6, h * .16),
           dark
               ? [shade(.37), shade(.2), ground]
-              : [Colors.white, shade(.035), shade(.06)],
+              : [Colors.white, shade(.06), shade(.105)],
           [0, .5, 1],
         ),
     );
@@ -275,7 +283,7 @@ class _IrisBackdropState extends State<IrisBackdrop>
         ..shader = ui.Gradient.linear(
           Offset(w * .73, h * .67),
           Offset(w * .85, h * 1.02),
-          [ground, shade(dark ? .39 : .07), shade(dark ? .12 : .03), ground],
+          [ground, shade(dark ? .39 : .12), shade(dark ? .12 : .045), ground],
           [0, .38, .80, 1],
         ),
     );
@@ -294,6 +302,24 @@ class _IrisBackdropState extends State<IrisBackdrop>
   @override
   Widget build(BuildContext context) {
     final dark = context.colorScheme.brightness == Brightness.dark;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: foreground ? 1 : 0),
+      duration: foreground && !context.disableAnimations
+          ? const Duration(milliseconds: 160)
+          : Duration.zero,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          _background(dark),
+          BackdropGroup(child: widget.child),
+        ],
+      ),
+      builder: (_, value, child) =>
+          IrisExposure(value: foreground ? value : 0, child: child!),
+    );
+  }
+
+  Widget _background(bool dark) {
     return LayoutBuilder(
       builder: (context, box) {
         final size = box.biggest;
@@ -350,7 +376,7 @@ class _IrisBackdropState extends State<IrisBackdrop>
         if (!animated) return RawImage(image: texture, fit: BoxFit.fill);
         return RepaintBoundary(
           child: CustomPaint(
-            painter: _MovingFolds(texture!, base, dark, phase),
+            painter: _MovingFolds(texture!, base, dark, phase, amplitude),
             child: RawImage(image: dotsTexture, fit: BoxFit.fill),
           ),
         );
@@ -360,9 +386,10 @@ class _IrisBackdropState extends State<IrisBackdrop>
 }
 
 class _MovingFolds extends CustomPainter {
-  _MovingFolds(this.image, this.base, this.dark, this.phase)
+  _MovingFolds(this.image, this.base, this.dark, this.phase, this.amplitude)
     : super(repaint: phase);
 
+  final double amplitude;
   final ui.Image image;
   final Color base;
   final bool dark;
@@ -371,8 +398,11 @@ class _MovingFolds extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final angle = phase.value * 2 * math.pi;
-    final drift = dark ? BackdropMotion.darkDrift : BackdropMotion.lightDrift;
-    final fade = dark ? BackdropMotion.darkFade : BackdropMotion.lightFade;
+    final drift =
+        amplitude *
+        (dark ? BackdropMotion.darkDrift : BackdropMotion.lightDrift);
+    final fade =
+        amplitude * (dark ? BackdropMotion.darkFade : BackdropMotion.lightFade);
     final w = image.width.toDouble(), h = image.height.toDouble();
     final source = Rect.fromLTWH(
       w * drift * (1 + math.sin(angle)),
@@ -395,5 +425,6 @@ class _MovingFolds extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MovingFolds old) => image != old.image;
+  bool shouldRepaint(_MovingFolds old) =>
+      image != old.image || amplitude != old.amplitude;
 }

@@ -5777,6 +5777,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get irisMedium => '中';
 
   @override
+  String get irisGlassQuality => '玻璃质感';
+
+  @override
+  String get irisGlassSmooth => '流畅';
+
+  @override
+  String get irisGlassStandard => '标准';
+
+  @override
+  String get irisGlassFine => '精致';
+
+  @override
   String get irisBackgroundMotion => '背景流动';
 
   @override

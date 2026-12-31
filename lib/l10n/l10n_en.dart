@@ -6078,6 +6078,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get irisMedium => 'Medium';
 
   @override
+  String get irisGlassQuality => 'Glass quality';
+
+  @override
+  String get irisGlassSmooth => 'Smooth';
+
+  @override
+  String get irisGlassStandard => 'Standard';
+
+  @override
+  String get irisGlassFine => 'Fine';
+
+  @override
   String get irisBackgroundMotion => 'Background motion';
 
   @override

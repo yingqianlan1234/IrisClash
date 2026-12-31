@@ -28,14 +28,16 @@ class IrisEnvironment extends ConsumerWidget {
     final layout = ref.watch(
       appSettingProvider.select((s) => s.irisGlobeLayout),
     );
+    final mobile = Platform.isAndroid || Platform.isIOS;
     return StreamBuilder<bool>(
       stream: batteryOptimization?.powerSaver,
       builder: (context, snapshot) => GlobeScope(
         light: globeLightMode(
           Platform.numberOfProcessors,
           snapshot.data,
-          mobile: Platform.isAndroid || Platform.isIOS,
+          mobile: mobile,
         ),
+        reduceGlass: mobile ? snapshot.data == true : null,
         layout: layout,
         change: null,
         child: child,
@@ -337,71 +339,67 @@ class _IrisBoardState extends ConsumerState<IrisBoard> {
       1.0,
       MediaQuery.textScalerOf(context).scale(16) / 16,
     );
-    final light = scope.light;
+    final light = scope.reduceGlass;
     return RepaintBoundary(
       key: boundary,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          const IrisBackdrop(),
-          LayoutBuilder(
-            builder: (context, box) {
-              final wide = box.maxWidth >= 840;
-              final tight = box.maxHeight - top - bottom < 740;
-              final width = math.min(
-                wide ? 980.0 : 690.0,
-                math.max(0.0, box.maxWidth - 32),
-              );
-              final grid = IrisGrid(
-                slots,
-                width,
-                wide: wide,
-                scale: scale,
-                groupCount: widget.groupCount,
-                tight: tight,
-              );
-              return GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onLongPress: () => edit(light),
-                child: SingleChildScrollView(
-                  controller: widget.controller,
-                  padding: EdgeInsets.only(
-                    top:
-                        top +
-                        (tight
-                            ? 8
-                            : wide
-                            ? 44
-                            : 20),
-                    bottom: bottom + 32,
-                  ),
-                  child: Center(
-                    child: SizedBox(
-                      width: width,
-                      child: BackdropGroup(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            header(light),
-                            SizedBox(
-                              height: tight
-                                  ? 16
-                                  : wide
-                                  ? 60
-                                  : 41,
-                            ),
-                            ?widget.alert,
-                            panels(slots, grid),
-                          ],
-                        ),
+      child: IrisBackdrop(
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final wide = box.maxWidth >= 840;
+            final tight = box.maxHeight - top - bottom < 740;
+            final width = math.min(
+              wide ? 980.0 : 690.0,
+              math.max(0.0, box.maxWidth - 32),
+            );
+            final grid = IrisGrid(
+              slots,
+              width,
+              wide: wide,
+              scale: scale,
+              groupCount: widget.groupCount,
+              tight: tight,
+            );
+            return GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onLongPress: () => edit(light),
+              child: SingleChildScrollView(
+                controller: widget.controller,
+                padding: EdgeInsets.only(
+                  top:
+                      top +
+                      (tight
+                          ? 8
+                          : wide
+                          ? 44
+                          : 20),
+                  bottom: bottom + 32,
+                ),
+                child: Center(
+                  child: SizedBox(
+                    width: width,
+                    child: BackdropGroup(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          header(light),
+                          SizedBox(
+                            height: tight
+                                ? 16
+                                : wide
+                                ? 60
+                                : 41,
+                          ),
+                          ?widget.alert,
+                          panels(slots, grid),
+                        ],
                       ),
                     ),
                   ),
                 ),
-              );
-            },
-          ),
-        ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

@@ -10785,6 +10785,30 @@ abstract class AppLocalizations {
   /// **'Medium'**
   String get irisMedium;
 
+  /// No description provided for @irisGlassQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Glass quality'**
+  String get irisGlassQuality;
+
+  /// No description provided for @irisGlassSmooth.
+  ///
+  /// In en, this message translates to:
+  /// **'Smooth'**
+  String get irisGlassSmooth;
+
+  /// No description provided for @irisGlassStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get irisGlassStandard;
+
+  /// No description provided for @irisGlassFine.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine'**
+  String get irisGlassFine;
+
   /// No description provided for @irisBackgroundMotion.
   ///
   /// In en, this message translates to:

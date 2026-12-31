@@ -5913,6 +5913,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get irisMedium => '중간';
 
   @override
+  String get irisGlassQuality => '유리 효과 품질';
+
+  @override
+  String get irisGlassSmooth => '가볍게';
+
+  @override
+  String get irisGlassStandard => '표준';
+
+  @override
+  String get irisGlassFine => '고급';
+
+  @override
   String get irisBackgroundMotion => '배경 움직임';
 
   @override

@@ -6082,6 +6082,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get irisMedium => 'Средний';
 
   @override
+  String get irisGlassQuality => 'Качество стекла';
+
+  @override
+  String get irisGlassSmooth => 'Плавно';
+
+  @override
+  String get irisGlassStandard => 'Стандарт';
+
+  @override
+  String get irisGlassFine => 'Детально';
+
+  @override
   String get irisBackgroundMotion => 'Движение фона';
 
   @override

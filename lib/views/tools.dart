@@ -6,6 +6,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/iris_optics.dart';
 import 'package:fl_clash/views/about.dart';
 import 'package:fl_clash/views/access.dart';
 import 'package:fl_clash/views/backup_and_restore.dart';
@@ -31,6 +32,7 @@ import 'config/tun.dart';
 import 'config/user_agents.dart';
 import 'connection/assistant.dart';
 import 'connection/http_capture.dart';
+import 'dashboard/globe_calibration.dart';
 import 'dashboard/widgets/outbound_mode.dart';
 import 'developer.dart';
 import 'diagnostics.dart';
@@ -148,6 +150,14 @@ class _ToolViewState extends ConsumerState<ToolsView> {
   ) {
     final l = context.appLocalizations;
     final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
+    final quality = ref.watch(
+      appSettingProvider.select((s) => s.irisGlobeLayout.glassQuality),
+    );
+    final levels = [
+      (GlassQuality.smooth, l.irisGlassSmooth),
+      (GlassQuality.standard, l.irisGlassStandard),
+      (GlassQuality.fine, l.irisGlassFine),
+    ];
     final themeLabel = themes.firstWhere((t) => t.$1 == theme).$2;
     return (
       l.taskFrequent,
@@ -180,6 +190,23 @@ class _ToolViewState extends ConsumerState<ToolsView> {
             value: theme,
             segments: themes,
             onChanged: (v) => changeThemeMode(ref, v),
+          ),
+        ),
+        (
+          'glassQuality',
+          IrisStackedSegmentedRow<GlassQuality>(
+            leading: const IrisIconWell(glyph: AppGlyphs.layers),
+            title: l.irisGlassQuality,
+            summary: levels[quality.index].$2,
+            value: quality,
+            segments: levels,
+            onChanged: (v) => ref
+                .read(appSettingProvider.notifier)
+                .update(
+                  (state) => state.copyWith(
+                    irisGlobeLayout: state.irisGlobeLayout.withQuality(v),
+                  ),
+                ),
           ),
         ),
         (

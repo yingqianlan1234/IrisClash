@@ -266,14 +266,8 @@ class _NavigationPageState extends ConsumerState<_NavigationPage> {
       child: KeyedSubtree(
         key: GlobalObjectKey(item.label),
         child: switch (item.label) {
-          PageLabel.proxies ||
-          PageLabel.requests ||
-          PageLabel.tools => IrisPageGlass(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [const IrisBackdrop(), widget.view],
-            ),
-          ),
+          PageLabel.proxies || PageLabel.requests || PageLabel.tools =>
+            IrisPageGlass(child: IrisBackdrop(child: widget.view)),
           _ => widget.view,
         },
       ),

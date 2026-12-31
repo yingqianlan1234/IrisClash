@@ -1990,6 +1990,10 @@
   "irisHide": "Hide",
   "irisSmall": "Small",
   "irisMedium": "Medium",
+  "irisGlassQuality": "Glass quality",
+  "irisGlassSmooth": "Smooth",
+  "irisGlassStandard": "Standard",
+  "irisGlassFine": "Fine",
   "irisBackgroundMotion": "Background motion",
   "irisRestore": "Restore connection status to keep the switch accessible?"
 }

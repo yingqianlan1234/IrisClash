@@ -1779,6 +1779,10 @@
   "irisHide": "Ocultar",
   "irisSmall": "Pequeño",
   "irisMedium": "Mediano",
+  "irisGlassQuality": "Calidad del cristal",
+  "irisGlassSmooth": "Fluida",
+  "irisGlassStandard": "Estándar",
+  "irisGlassFine": "Fina",
   "irisBackgroundMotion": "Movimiento del fondo",
   "irisRestore": "¿Restaurar el estado de conexión para mantener el control accesible?"
 }

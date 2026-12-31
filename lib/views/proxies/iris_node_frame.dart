@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/iris_optics.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
@@ -187,35 +188,39 @@ class _NodeSurfaceState extends State<NodeSurface> {
           duration: duration,
           curve: const _Snap(),
           scale: pressed ? (widget.group ? .985 : .99) : 1,
-          child: DecoratedBox(
-            decoration: !active && !lift && !relay
-                ? IrisPageGlass.panel(
-                    context,
-                    AppShape.all(radius),
-                    color: c.surface,
-                  )
-                : ShapeDecoration(
-                    shape: AppShape.all(radius).copyWith(
-                      side: BorderSide(
-                        width: widget.hero ? 1 : 1.5,
-                        color: edge,
+          child: IrisLens(
+            enabled: !active && !lift && !relay,
+            shape: AppShape.all(radius),
+            child: DecoratedBox(
+              decoration: !active && !lift && !relay
+                  ? IrisPageGlass.panel(
+                      context,
+                      AppShape.all(radius),
+                      color: c.surface,
+                    )
+                  : ShapeDecoration(
+                      shape: AppShape.all(radius).copyWith(
+                        side: BorderSide(
+                          width: widget.hero ? 1 : 1.5,
+                          color: edge,
+                        ),
                       ),
-                    ),
-                    color: !active && (lift || relay) ? c.well : c.surface,
-                    shadows: active || lift
-                        ? [
-                            BoxShadow(
-                              color: NodeInk.black.withValues(
-                                alpha: active ? .45 : .14,
+                      color: !active && (lift || relay) ? c.well : c.surface,
+                      shadows: active || lift
+                          ? [
+                              BoxShadow(
+                                color: NodeInk.black.withValues(
+                                  alpha: active ? .45 : .14,
+                                ),
+                                offset: Offset(0, active ? 6 : 3),
+                                blurRadius: active ? 16 : 8,
+                                spreadRadius: active ? -6 : -3,
                               ),
-                              offset: Offset(0, active ? 6 : 3),
-                              blurRadius: active ? 16 : 8,
-                              spreadRadius: active ? -6 : -3,
-                            ),
-                          ]
-                        : null,
-                  ),
-            child: content,
+                            ]
+                          : null,
+                    ),
+              child: content,
+            ),
           ),
         ),
       ),

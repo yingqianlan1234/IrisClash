@@ -5826,6 +5826,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get irisMedium => '中';
 
   @override
+  String get irisGlassQuality => 'ガラスの質感';
+
+  @override
+  String get irisGlassSmooth => '軽量';
+
+  @override
+  String get irisGlassStandard => '標準';
+
+  @override
+  String get irisGlassFine => '高精細';
+
+  @override
   String get irisBackgroundMotion => '背景の動き';
 
   @override

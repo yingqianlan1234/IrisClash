@@ -1,3 +1,4 @@
+import 'package:fl_clash/ui/iris_optics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 
@@ -119,45 +120,50 @@ class IrisGlazedSheet extends StatelessWidget {
         ],
       ],
     );
-    final framed = DecoratedBox(
-      decoration: IrisPageGlass.of(context)
-          ? IrisPageGlass.panel(context, IrisRadius.sheetShape())
-          : ShapeDecoration(
-              color: scheme.irisSurface,
-              shape: IrisRadius.sheetShape(
-                side: BorderSide(color: scheme.irisLineSurface, width: 1),
+    final framed = IrisLens(
+      enabled: IrisPageGlass.of(context),
+      shape: IrisRadius.sheetShape(),
+      child: DecoratedBox(
+        decoration: IrisPageGlass.of(context)
+            ? IrisPageGlass.panel(context, IrisRadius.sheetShape())
+            : ShapeDecoration(
+                color: scheme.irisSurface,
+                shape: IrisRadius.sheetShape(
+                  side: BorderSide(color: scheme.irisLineSurface, width: 1),
+                ),
+                shadows: IrisShadows.surface(scheme.brightness),
               ),
-              shadows: IrisShadows.surface(scheme.brightness),
-            ),
-      child: ClipRSuperellipse(
-        borderRadius: IrisRadius.sheetRadius,
-        child: SurfaceScope(
-          level: SurfaceLevel.card,
-          child: accentRailColor == null
-              ? body
-              : Stack(
-                  children: [
-                    body,
-                    PositionedDirectional(
-                      start: 0,
-                      top: 16,
-                      bottom: 16,
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: ShapeDecoration(
-                            color: accentRailColor,
-                            shape: const RoundedSuperellipseBorder(
-                              borderRadius: BorderRadiusDirectional.horizontal(
-                                end: Radius.circular(3),
+        child: ClipRSuperellipse(
+          borderRadius: IrisRadius.sheetRadius,
+          child: SurfaceScope(
+            level: SurfaceLevel.card,
+            child: accentRailColor == null
+                ? body
+                : Stack(
+                    children: [
+                      body,
+                      PositionedDirectional(
+                        start: 0,
+                        top: 16,
+                        bottom: 16,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: ShapeDecoration(
+                              color: accentRailColor,
+                              shape: const RoundedSuperellipseBorder(
+                                borderRadius:
+                                    BorderRadiusDirectional.horizontal(
+                                      end: Radius.circular(3),
+                                    ),
                               ),
                             ),
+                            child: const SizedBox(width: 3),
                           ),
-                          child: const SizedBox(width: 3),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+          ),
         ),
       ),
     );

@@ -319,6 +319,11 @@ class _Index {
       'light',
       'dark',
     ]);
+    add('glassQuality', l.irisGlassQuality, [
+      l.irisGlassSmooth,
+      l.irisGlassStandard,
+      l.irisGlassFine,
+    ]);
     group(SettingsPage.assistant, [l.taskFrequent]);
     add('assistant', l.aiHelper, [
       l.aiAsk,
