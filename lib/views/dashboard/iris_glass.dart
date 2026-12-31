@@ -205,7 +205,7 @@ class _IrisBackdropState extends State<IrisBackdrop> {
         ..shader = ui.Gradient.linear(
           Offset(w * .35, 0),
           Offset(w * .64, h * .66),
-          [base, shade(dark ? .19 : .14), ground, ground],
+          [base, shade(dark ? .19 : .05), ground, ground],
           [0, .22, .63, 1],
         ),
     );
@@ -223,7 +223,7 @@ class _IrisBackdropState extends State<IrisBackdrop> {
           Offset(w * .6, h * .16),
           dark
               ? [shade(.37), shade(.2), ground]
-              : [Colors.white, shade(.035), shade(.19)],
+              : [Colors.white, shade(.035), shade(.06)],
           [0, .5, 1],
         ),
     );
@@ -239,7 +239,7 @@ class _IrisBackdropState extends State<IrisBackdrop> {
         ..shader = ui.Gradient.linear(
           Offset(w * .73, h * .67),
           Offset(w * .85, h * 1.02),
-          [ground, shade(dark ? .39 : .21), shade(dark ? .12 : .06), ground],
+          [ground, shade(dark ? .39 : .07), shade(dark ? .12 : .03), ground],
           [0, .38, .80, 1],
         ),
     );
