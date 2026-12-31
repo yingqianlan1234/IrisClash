@@ -371,26 +371,13 @@ class WindowHeaderBar extends StatelessWidget {
         child: leading != null || center != null
             ? ColoredBox(
                 color: chromeColor,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ?leading,
-                    Expanded(
-                      child: Stack(
-                        alignment: AlignmentDirectional.center,
-                        children: [
-                          Positioned.fill(child: dragSurface),
-                          if (center != null)
-                            Align(
-                              alignment: AlignmentDirectional.center,
-                              child: center!,
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (actions != null)
-                      _buildActionsSlot(context, colorScheme),
-                  ],
+                child: IrisTopNavLayout(
+                  leading: leading,
+                  dragSurface: dragSurface,
+                  strip: center,
+                  trailing: actions == null
+                      ? null
+                      : _buildActionsSlot(context, colorScheme),
                 ),
               )
             : Stack(
@@ -507,6 +494,11 @@ class WindowHeaderActions extends StatelessWidget {
                   filled: state.isPinned,
                 ),
               ),
+            ),
+            Container(
+              width: 1,
+              margin: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+              color: context.colorScheme.irisHairline,
             ),
             IconButton(
               tooltip: appLocalizations.minimize,

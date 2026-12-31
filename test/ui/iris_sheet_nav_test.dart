@@ -81,7 +81,7 @@ void main() {
     }
   });
 
-  testWidgets('nav highlights hovered tabs and remeasures added destinations', (
+  testWidgets('nav highlights hovered tabs and selects added destinations', (
     tester,
   ) async {
     FocusManager.instance.highlightStrategy =
@@ -113,16 +113,23 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    final strip = find.byType(IrisTopNavStrip);
-    final indicator = find.descendant(
-      of: strip,
-      matching: find.byType(AnimatedPositioned),
-    );
+    void expectSelected(Finder label) {
+      final scheme = tester.element(label).colorScheme;
+      final pill = find
+          .ancestor(of: label, matching: find.byType(DecoratedBox))
+          .first;
+      final decoration =
+          tester.widget<DecoratedBox>(pill).decoration as ShapeDecoration;
+      expect(decoration.color, scheme.irisSurfaceActive);
+      expect(decoration.shape, AppShape.full);
+      expect(
+        tester.getCenter(pill).dx,
+        closeTo(tester.getCenter(label).dx, 0.01),
+      );
+    }
+
     await show(1, 0);
-    expect(
-      tester.getCenter(indicator).dx,
-      closeTo(tester.getCenter(find.text('Overview')).dx, 0.01),
-    );
+    expectSelected(find.text('Overview'));
     await show(2, 0);
     final nodes = find.text('Nodes');
     final scheme = tester.element(nodes).colorScheme;
@@ -143,11 +150,8 @@ void main() {
     await tester.tap(nodes);
     expect(selections, [1]);
     await show(2, 1);
-    expect(
-      tester.getCenter(indicator).dx,
-      closeTo(tester.getCenter(nodes).dx, 0.01),
-    );
-    expect(tester.widget<Text>(nodes).style?.color, scheme.irisAccent);
+    expectSelected(nodes);
+    expect(tester.widget<Text>(nodes).style?.color, scheme.irisInk1);
   });
 
   testWidgets(

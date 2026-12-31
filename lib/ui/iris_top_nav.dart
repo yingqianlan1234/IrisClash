@@ -91,7 +91,7 @@ class IrisTopNavBrand extends StatelessWidget {
   }
 }
 
-class IrisTopNavStrip extends StatefulWidget {
+class IrisTopNavStrip extends StatelessWidget {
   const IrisTopNavStrip({
     super.key,
     required this.destinations,
@@ -104,64 +104,6 @@ class IrisTopNavStrip extends StatefulWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
   final bool compact;
-
-  @override
-  State<IrisTopNavStrip> createState() => _IrisTopNavStripState();
-}
-
-class _IrisTopNavStripState extends State<IrisTopNavStrip> {
-  final _rowKey = GlobalKey();
-  late List<GlobalKey> _itemKeys;
-  double _indicatorLeft = 0;
-  double _indicatorWidth = 0;
-  bool _hasMetrics = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _itemKeys = _buildKeys(widget.destinations.length);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-  }
-
-  @override
-  void didUpdateWidget(covariant IrisTopNavStrip oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.destinations.length != widget.destinations.length) {
-      _itemKeys = _buildKeys(widget.destinations.length);
-      _hasMetrics = false;
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-  }
-
-  List<GlobalKey> _buildKeys(int count) =>
-      List<GlobalKey>.generate(count, (_) => GlobalKey());
-
-  void _measure() {
-    if (!mounted || widget.destinations.isEmpty) return;
-    final index = widget.selectedIndex.clamp(0, _itemKeys.length - 1);
-    final rowBox = _rowKey.currentContext?.findRenderObject();
-    final itemBox = _itemKeys[index].currentContext?.findRenderObject();
-    if (rowBox is! RenderBox || itemBox is! RenderBox || !itemBox.hasSize) {
-      return;
-    }
-    final offset = itemBox.localToGlobal(Offset.zero, ancestor: rowBox);
-    final inset = widget.compact ? 10.0 : 14.0;
-    final left = offset.dx + inset;
-    final width =
-        (itemBox.size.width -
-                inset * 2 -
-                (widget.destinations[index].badgeAlert ? 11 : 0))
-            .clamp(16.0, itemBox.size.width);
-    if (!_hasMetrics ||
-        (left - _indicatorLeft).abs() > 0.5 ||
-        (width - _indicatorWidth).abs() > 0.5) {
-      setState(() {
-        _indicatorLeft = left;
-        _indicatorWidth = width;
-        _hasMetrics = true;
-      });
-    }
-  }
 
   KeyEventResult _handleArrowKey(FocusNode _, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
@@ -184,11 +126,9 @@ class _IrisTopNavStripState extends State<IrisTopNavStrip> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.destinations.isEmpty) {
+    if (destinations.isEmpty) {
       return const SizedBox.shrink();
     }
-    final scheme = context.colorScheme;
-    final duration = context.motionDuration(const Duration(milliseconds: 220));
     return FocusTraversalGroup(
       policy: WidgetOrderTraversalPolicy(),
       child: Focus(
@@ -198,40 +138,16 @@ class _IrisTopNavStripState extends State<IrisTopNavStrip> {
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           physics: const ClampingScrollPhysics(),
-          child: Stack(
-            alignment: Alignment.centerLeft,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                key: _rowKey,
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (index, item) in widget.destinations.indexed)
-                    _TopNavTab(
-                      key: _itemKeys[index],
-                      destination: item,
-                      selected: index == widget.selectedIndex,
-                      compact: widget.compact,
-                      onTap: () => widget.onSelected(index),
-                    ),
-                ],
-              ),
-              if (_hasMetrics)
-                AnimatedPositioned(
-                  duration: duration,
-                  curve: const Cubic(.22, 1, .36, 1),
-                  left: _indicatorLeft,
-                  bottom: 6,
-                  width: _indicatorWidth,
-                  height: 2,
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: ShapeDecoration(
-                        shape: AppShape.full,
-                        color: scheme.irisSignal,
-                      ),
-                    ),
-                  ),
+              for (final (index, item) in destinations.indexed)
+                _TopNavTab(
+                  destination: item,
+                  selected: index == selectedIndex,
+                  compact: compact,
+                  onTap: () => onSelected(index),
                 ),
             ],
           ),
@@ -243,7 +159,6 @@ class _IrisTopNavStripState extends State<IrisTopNavStrip> {
 
 class _TopNavTab extends StatefulWidget {
   const _TopNavTab({
-    super.key,
     required this.destination,
     required this.selected,
     required this.compact,
@@ -289,10 +204,12 @@ class _TopNavTabState extends State<_TopNavTab> {
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: DecoratedBox(
             decoration: ShapeDecoration(
-              color: _hovered && !widget.selected
+              color: widget.selected
+                  ? scheme.irisSurfaceActive
+                  : _hovered
                   ? scheme.onSurface.withValues(alpha: 0.05)
                   : Colors.transparent,
-              shape: AppShape.sm.copyWith(
+              shape: (widget.selected ? AppShape.full : AppShape.sm).copyWith(
                 side: _focused ? focusRingSide(scheme) : BorderSide.none,
               ),
             ),
@@ -331,6 +248,79 @@ class _TopNavTabState extends State<_TopNavTab> {
   }
 }
 
+enum _NavSlot { leading, drag, strip, trailing }
+
+class IrisTopNavLayout extends StatelessWidget {
+  const IrisTopNavLayout({
+    super.key,
+    this.leading,
+    this.dragSurface,
+    this.strip,
+    this.trailing,
+  });
+
+  final Widget? leading;
+  final Widget? dragSurface;
+  final Widget? strip;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomMultiChildLayout(
+      delegate: _NavLayoutDelegate(),
+      children: [
+        if (leading != null) LayoutId(id: _NavSlot.leading, child: leading!),
+        if (dragSurface != null)
+          LayoutId(id: _NavSlot.drag, child: dragSurface!),
+        if (strip != null) LayoutId(id: _NavSlot.strip, child: strip!),
+        if (trailing != null) LayoutId(id: _NavSlot.trailing, child: trailing!),
+      ],
+    );
+  }
+}
+
+class _NavLayoutDelegate extends MultiChildLayoutDelegate {
+  @override
+  void performLayout(Size size) {
+    final side = BoxConstraints.tightFor(height: size.height);
+    var left = 0.0;
+    var right = size.width;
+    if (hasChild(_NavSlot.leading)) {
+      left = layoutChild(_NavSlot.leading, side).width;
+      positionChild(_NavSlot.leading, Offset.zero);
+    }
+    if (hasChild(_NavSlot.trailing)) {
+      right -= layoutChild(_NavSlot.trailing, side).width;
+      positionChild(_NavSlot.trailing, Offset(right, 0));
+    }
+    final available = (right - left).clamp(0.0, size.width);
+    if (hasChild(_NavSlot.drag)) {
+      layoutChild(
+        _NavSlot.drag,
+        BoxConstraints.tightFor(width: available, height: size.height),
+      );
+      positionChild(_NavSlot.drag, Offset(left, 0));
+    }
+    if (hasChild(_NavSlot.strip)) {
+      final strip = layoutChild(
+        _NavSlot.strip,
+        BoxConstraints.loose(Size(available, size.height)),
+      );
+      final offset = ((size.width - strip.width) / 2 - left).clamp(
+        0.0,
+        available - strip.width,
+      );
+      positionChild(
+        _NavSlot.strip,
+        Offset(left + offset, (size.height - strip.height) / 2),
+      );
+    }
+  }
+
+  @override
+  bool shouldRelayout(_NavLayoutDelegate oldDelegate) => false;
+}
+
 class IrisTopNavBar extends StatelessWidget {
   const IrisTopNavBar({
     super.key,
@@ -367,29 +357,27 @@ class IrisTopNavBar extends StatelessWidget {
             final compactNav = width < 820;
             final showBrand = width >= 600;
             final compactBrand = width < 760;
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (leadingInset > 0) SizedBox(width: leadingInset),
-                if (showBrand)
-                  IrisTopNavBrand(
-                    title: brandTitle,
-                    running: running,
-                    compact: compactBrand,
-                    onTap: destinations.isEmpty ? null : () => onSelected(0),
-                  ),
-                Expanded(
-                  child: Center(
-                    child: IrisTopNavStrip(
-                      destinations: destinations,
-                      selectedIndex: selectedIndex,
-                      onSelected: onSelected,
-                      compact: compactNav,
-                    ),
-                  ),
-                ),
-                ?trailing,
-              ],
+            return IrisTopNavLayout(
+              leading: Padding(
+                padding: EdgeInsets.only(left: leadingInset),
+                child: showBrand
+                    ? IrisTopNavBrand(
+                        title: brandTitle,
+                        running: running,
+                        compact: compactBrand,
+                        onTap: destinations.isEmpty
+                            ? null
+                            : () => onSelected(0),
+                      )
+                    : null,
+              ),
+              strip: IrisTopNavStrip(
+                destinations: destinations,
+                selectedIndex: selectedIndex,
+                onSelected: onSelected,
+                compact: compactNav,
+              ),
+              trailing: trailing,
             );
           },
         ),

@@ -320,7 +320,7 @@ void main() {
         reason: 'the pin keeps the round shape of a regular icon button',
       );
       expect(
-        tester.getRect(pin).right,
+        tester.getRect(pin).right + 21,
         tester.getRect(_captionButton(_glyph(CaptionGlyph.minimize))).left,
       );
     });
