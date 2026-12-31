@@ -9,11 +9,10 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'globe_arrival.dart';
-import 'globe_calibration.dart';
 import 'globe_scene.dart';
 import 'grid.dart';
 import 'iris_board.dart';
+import 'iris_glass.dart';
 import 'iris_map.dart';
 import 'iris_modules.dart';
 import 'iris_overview_bands.dart';
@@ -76,8 +75,6 @@ class _IrisOverviewState extends ConsumerState<IrisOverview> {
 
   @override
   Widget build(BuildContext context) {
-    final active = ref.watch(isStartProvider);
-    final paused = active && ref.watch(servicePausedProvider);
     final hasIssue =
         ref.watch(
           heldCoreStatusProvider.select((s) => s == CoreStatus.disconnected),
@@ -89,12 +86,8 @@ class _IrisOverviewState extends ConsumerState<IrisOverview> {
     return IrisHeaderOverlay(
       child: IrisBoard(
         controller: widget.controller,
-        active: active && !paused,
         alert: hasIssue ? const _AnomalyStrip() : null,
         groupCount: _groups.display(ref).length,
-        hero: Consumer(
-          builder: (context, ref, _) => _controls(context, ref, wide),
-        ),
         tile: (slot) => Consumer(
           builder: (context, ref, _) => _tile(context, ref, slot, wide),
         ),
@@ -102,18 +95,7 @@ class _IrisOverviewState extends ConsumerState<IrisOverview> {
     );
   }
 
-  ({
-    bool active,
-    bool paused,
-    Mode mode,
-    Group? group,
-    String? node,
-    String? target,
-    int? delay,
-    GlobeLink link,
-    String status,
-  })
-  _exit(BuildContext context, WidgetRef ref, {required bool needsDelay}) {
+  Widget _destination(BuildContext context, WidgetRef ref, {bool map = false}) {
     final active = ref.watch(isStartProvider);
     final paused = active && ref.watch(servicePausedProvider);
     final mode = _groups.modeOf(ref);
@@ -127,69 +109,45 @@ class _IrisOverviewState extends ConsumerState<IrisOverview> {
         active && !paused && !isDirect && hasExit && !isBuiltinOutbound(node)
         ? node
         : null;
-    final delay = !needsDelay || isDirect || !hasExit
+    if (map) {
+      final service = ref.watch(androidServiceViewProvider);
+      return _ExitMap(
+        node: target,
+        mode: mode,
+        active: active,
+        paused: paused,
+        available: isDirect || hasExit,
+        link: globeLink(
+          active: active && !paused,
+          retrying:
+              !service.known &&
+              service.last?.wanted == true &&
+              service.last?.run != null,
+          connected: ref.watch(coreStatusProvider) == CoreStatus.connected,
+          probing:
+              target != null &&
+              (ref.watch(
+                    outboundIpProbeProvider.select(
+                      (state) => state.isLoading(target),
+                    ),
+                  ) ||
+                  ref.watch(
+                        delayTestPhaseProvider(
+                          proxyName: target,
+                          testUrl: group?.testUrl,
+                        ),
+                      ) ==
+                      DelayTestPhase.running),
+        ),
+      );
+    }
+    final delay = isDirect || !hasExit
         ? null
         : ref.watch(delayProvider(proxyName: node, testUrl: group.testUrl));
-    final (link, status) = _connection(
-      context,
-      ref,
-      active,
-      paused,
-      target,
-      group,
-    );
-
-    return (
-      active: active,
-      paused: paused,
-      mode: mode,
-      group: group,
-      node: node,
-      target: target,
-      delay: delay,
-      link: link,
-      status: status,
-    );
-  }
-
-  Widget _map(bool embedded, bool wide) => Consumer(
-    builder: (context, ref, _) {
-      final data = _exit(context, ref, needsDelay: embedded);
-      final map = _ExitMap(
-        link: data.link,
-        delay: data.delay,
-        embedded: embedded,
-        node: data.target,
-        mode: data.mode,
-        active: data.active,
-        paused: data.paused,
-        available:
-            data.mode == Mode.direct ||
-            data.group != null && (data.node?.isNotEmpty ?? false),
-      );
-      return wide ? Center(child: map) : map;
-    },
-  );
-
-  Widget _controls(BuildContext context, WidgetRef ref, bool wide) {
-    final data = _exit(context, ref, needsDelay: true);
-    final (
-      :active,
-      :paused,
-      :mode,
-      :group,
-      :node,
-      :delay,
-      :status,
-      target: _,
-      link: _,
-    ) = data;
     final strings = context.appLocalizations;
-    final isDirect = mode == Mode.direct;
-    final hasExit = group != null && node != null && node.isNotEmpty;
     late final labels = _groups.labels(ref);
     final exit = isDirect
-        ? strings.direct
+        ? strings.irisLocal
         : hasExit
         ? node
         : strings.noData;
@@ -199,13 +157,8 @@ class _IrisOverviewState extends ConsumerState<IrisOverview> {
               (mode == Mode.global
                   ? GroupName.GLOBAL.name
                   : strings.outboundExit);
-    return _PrimaryControlAxis(
-      wide: wide,
-      globe: GlobeArrival(GlobeBeat.globe, child: _map(true, wide)),
-      active: active,
-      paused: paused,
-      mode: mode,
-      status: status,
+    return IrisPrimaryExitCard(
+      isDirect: isDirect,
       groupTitle: groupTitle,
       groupLabel: isDirect || group == null ? null : labels.groupOf(group.name),
       exit: exit,
@@ -213,68 +166,18 @@ class _IrisOverviewState extends ConsumerState<IrisOverview> {
           ? null
           : labels.nodeOf(node, groupName: group.name),
       delay: delay,
-      onOpenNodes: () => _openNodes(ref, group?.name),
+      onTap: () => _openNodes(ref, group?.name),
     );
-  }
-
-  (GlobeLink, String) _connection(
-    BuildContext context,
-    WidgetRef ref,
-    bool active,
-    bool paused,
-    String? target,
-    Group? group,
-  ) {
-    final strings = context.appLocalizations;
-    final service = ref.watch(androidServiceViewProvider);
-    final last = service.last;
-    final core = ref.watch(coreStatusProvider);
-    final connecting =
-        active &&
-        !paused &&
-        (core == CoreStatus.connecting ||
-            service.known && last?.settled == false && last?.wanted == true);
-    final link = globeLink(
-      active: active && !paused,
-      retrying: !service.known && last?.wanted == true && last?.run != null,
-      connected:
-          !connecting &&
-          (last == null
-              ? core == CoreStatus.connected
-              : service.known && last.run != null),
-      probing:
-          target != null &&
-          (ref.watch(
-                outboundIpProbeProvider.select(
-                  (state) => state.isLoading(target),
-                ),
-              ) ||
-              ref.watch(
-                    delayTestPhaseProvider(
-                      proxyName: target,
-                      testUrl: group?.testUrl,
-                    ),
-                  ) ==
-                  DelayTestPhase.running),
-    );
-    final status = link == GlobeLink.reconnecting
-        ? strings.irisReconnecting
-        : link == GlobeLink.probing
-        ? strings.irisProbing
-        : connecting
-        ? strings.connecting
-        : paused
-        ? strings.suspended
-        : active
-        ? strings.connected
-        : strings.disconnected;
-    return (link, status);
   }
 
   Widget _tile(BuildContext context, WidgetRef ref, IrisSlot slot, bool wide) {
     late final displayGroups = _groups.display(ref);
     return switch (slot.module) {
-      IrisModule.speed => const IrisSpeed(),
+      IrisModule.status => IrisPowerSwitch(wide: wide),
+      IrisModule.exit => _destination(context, ref),
+      IrisModule.mode => _HairlineModeSwitcher(mode: _groups.modeOf(ref)),
+      IrisModule.quota => const IrisQuota(),
+      IrisModule.speed => const RepaintBoundary(child: IrisSpeed()),
       IrisModule.traffic => const IrisTraffic(),
       IrisModule.connections => const IrisConnections(),
       IrisModule.subscription => IrisSubscriptionBand(groups: displayGroups),
@@ -286,7 +189,7 @@ class _IrisOverviewState extends ConsumerState<IrisOverview> {
         onAll: () => _openNodes(ref, null),
         onOpenGroup: (name) => _openNodes(ref, name),
       ),
-      IrisModule.map => _map(false, true),
+      IrisModule.map => _destination(context, ref, map: true),
       IrisModule.rules => const IrisRuleHits(),
       IrisModule.delays => IrisDelays(group: _groups.primary(ref)),
       IrisModule.system => const IrisSystem(),
@@ -311,205 +214,6 @@ class _IrisOverviewState extends ConsumerState<IrisOverview> {
   }
 }
 
-class _PrimaryControlAxis extends ConsumerWidget {
-  const _PrimaryControlAxis({
-    required this.wide,
-    required this.globe,
-    required this.active,
-    required this.paused,
-    required this.mode,
-    required this.status,
-    required this.groupTitle,
-    required this.groupLabel,
-    required this.exit,
-    required this.exitLabel,
-    required this.delay,
-    required this.onOpenNodes,
-  });
-
-  final bool wide;
-  final Widget globe;
-  final bool active;
-  final bool paused;
-  final Mode mode;
-  final String status;
-  final String groupTitle;
-  final IrisLabelData? groupLabel;
-  final String exit;
-  final IrisLabelData? exitLabel;
-  final int? delay;
-  final VoidCallback onOpenNodes;
-
-  Widget _anchor(
-    BuildContext context,
-    IrisGlobeLayout? layout,
-    bool editing,
-    String key,
-    Widget child,
-  ) {
-    final level = layout?.level(key);
-    if (level == 'hidden' && !editing) {
-      return const SizedBox.shrink();
-    }
-    if (level == 'hidden') {
-      return Stack(
-        alignment: Alignment.center,
-        children: [
-          Opacity(opacity: .65, child: child),
-          DecoratedBox(
-            decoration: ShapeDecoration(
-              shape: AppShape.sm,
-              color: SurfaceLevel.card.colorOf(context.colorScheme),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Text(
-                context.appLocalizations.irisHidden,
-                style: AppTextStyle.caption1.of(context, emphasized: true),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-    return Transform.scale(scale: level == 'compact' ? .83 : 1, child: child);
-  }
-
-  Widget _buildWide({
-    required Widget heading,
-    required Widget powerButton,
-    required Widget destination,
-    required Widget modes,
-  }) => LayoutBuilder(
-    builder: (context, box) => Row(
-      children: [
-        SizedBox(
-          width: (box.maxWidth * .46).clamp(360.0, 440.0),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 12, 0, 12),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(height: 68, child: heading),
-                const SizedBox(height: 18),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: SizedBox(
-                    height: 62,
-                    child: Row(
-                      children: [
-                        powerButton,
-                        const SizedBox(width: 14),
-                        Expanded(child: destination),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(height: 38, child: modes),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 24),
-        Expanded(child: globe),
-      ],
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = context.colorScheme;
-    final isDirect = mode == Mode.direct;
-    final scope = GlobeScope.of(context);
-    final layout = scope?.layout;
-    final editing = scope?.change != null;
-    final titleSize = wide ? 36.0 : 26.0;
-    final destination = GlobeArrival(
-      GlobeBeat.control,
-      child: _anchor(
-        context,
-        layout,
-        editing,
-        'exit',
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: IrisPrimaryExitCard(
-            isDirect: isDirect,
-            groupTitle: groupTitle,
-            groupLabel: groupLabel,
-            exit: exit,
-            exitLabel: exitLabel,
-            delay: delay,
-            onTap: editing ? () {} : onOpenNodes,
-          ),
-        ),
-      ),
-    );
-    final power = GlobeArrival(
-      GlobeBeat.control,
-      child: IrisPowerSwitch(
-        running: active,
-        suspended: paused,
-        accent: scheme.irisInk1,
-      ),
-    );
-    final modes = GlobeArrival(
-      GlobeBeat.mode,
-      child: _anchor(
-        context,
-        layout,
-        editing,
-        'mode',
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: IgnorePointer(
-            ignoring: editing,
-            child: _HairlineModeSwitcher(mode: mode),
-          ),
-        ),
-      ),
-    );
-    final heading = irisStatusHeading(
-      context,
-      limb: wide,
-      active: active,
-      paused: paused,
-      mode: mode,
-      status: status,
-      titleSize: titleSize,
-    );
-    Widget button(double size) => SizedBox.square(
-      dimension: size,
-      child: IgnorePointer(
-        ignoring: editing,
-        child: FittedBox(child: power),
-      ),
-    );
-
-    if (wide) {
-      return _buildWide(
-        heading: heading,
-        powerButton: button(56),
-        destination: destination,
-        modes: modes,
-      );
-    }
-    return Column(
-      children: [
-        SizedBox(height: editing ? 54 : 64, child: heading),
-        Expanded(child: globe),
-        SizedBox(height: 54, child: destination),
-        const SizedBox(height: 8),
-        button(52),
-        const SizedBox(height: 8),
-        SizedBox(height: 38, child: modes),
-      ],
-    );
-  }
-}
-
 class _HairlineModeSwitcher extends ConsumerWidget {
   const _HairlineModeSwitcher({required this.mode});
 
@@ -529,65 +233,22 @@ class _HairlineModeSwitcher extends ConsumerWidget {
         style: DashboardText.label(context),
       );
     }
-    final scheme = context.colorScheme;
     return Semantics(
       label: strings.outboundMode,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: scheme.irisWell,
-          shape: IrisRadius.trackShape(
-            side: BorderSide(color: scheme.irisLineHairline, width: 1),
-          ),
-        ),
-        child: SizedBox(
-          height: 38,
-          child: Padding(
-            padding: const EdgeInsets.all(IrisSpace.segTrackPadding),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                IgnorePointer(
-                  child: AnimatedAlign(
-                    duration: context.motionDuration(IrisMotion.mid),
-                    curve: IrisMotion.springCurve,
-                    alignment: AlignmentDirectional(
-                      Mode.values.indexOf(mode) - 1.0,
-                      0,
-                    ),
-                    child: FractionallySizedBox(
-                      widthFactor: 1 / 3,
-                      heightFactor: 1,
-                      child: DecoratedBox(
-                        decoration: ShapeDecoration(
-                          color: scheme.irisSurface,
-                          shape: IrisRadius.thumbShape(
-                            side: BorderSide(
-                              color: scheme.irisLineThumb,
-                              width: 1,
-                            ),
-                          ),
-                          shadows: IrisShadows.thumb(scheme.brightness),
-                        ),
-                      ),
-                    ),
-                  ),
+      child: Padding(
+        padding: const EdgeInsets.all(5),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final item in Mode.values)
+              Expanded(
+                child: _ModeSegmentButton(
+                  label: item.label,
+                  selected: item == mode,
+                  onTap: () => changeOutboundMode(ref, item),
                 ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final item in Mode.values)
-                      Expanded(
-                        child: _ModeSegmentButton(
-                          label: item.label,
-                          selected: item == mode,
-                          onTap: () => changeOutboundMode(ref, item),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -616,41 +277,45 @@ class _ModeSegmentButtonState extends State<_ModeSegmentButton> {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final bg = _hovered && !widget.selected
-        ? scheme.irisSurfaceHover
-        : Colors.transparent;
-    final fg = widget.selected ? scheme.irisInk1 : scheme.irisInk2;
     return Semantics(
       button: true,
       selected: widget.selected,
-      label: widget.label,
       child: PressRegion(
         onTap: widget.onTap,
-        onHover: (value) => setState(() => _hovered = value),
-        onFocusChange: (value) => setState(() => _focused = value),
+        onHover: (v) => setState(() => _hovered = v),
+        onFocusChange: (v) => setState(() => _focused = v),
         child: DecoratedBox(
           decoration: ShapeDecoration(
-            color: bg,
-            shape: IrisRadius.thumbShape(
+            shape: AppShape.all(controlCorner).copyWith(
               side: _focused
-                  ? focusRingSide(
-                      scheme,
-                      fill: widget.selected ? scheme.irisSelectedBg : null,
-                    )
+                  ? BorderSide(color: scheme.irisInk1)
                   : BorderSide.none,
             ),
           ),
-          child: Center(
-            child: Text(
-              widget.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: IrisTypography.sm(
-                context,
-                emphasized: widget.selected,
-                color: fg,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              AnimatedOpacity(
+                opacity: widget.selected
+                    ? 1
+                    : _hovered
+                    ? .35
+                    : 0,
+                duration: context.motionDuration(
+                  const Duration(milliseconds: 180),
+                ),
+                child: DecoratedBox(decoration: glassControl(context)),
               ),
-            ),
+              Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    widget.label,
+                    style: glassText(context, 15, widget.selected),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -6020,4 +6020,67 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get searchSelect => 'Выберите элемент';
+
+  @override
+  String get irisEditLayout => 'Изменить макет';
+
+  @override
+  String get irisOffline => 'Нет подключения';
+
+  @override
+  String get irisStarting => 'Подключение';
+
+  @override
+  String get irisStopping => 'Отключение';
+
+  @override
+  String get irisConnect => 'Нажмите на линию для подключения';
+
+  @override
+  String get irisDisconnect => 'Нажмите на линию для отключения';
+
+  @override
+  String get irisLocal => 'Напрямую';
+
+  @override
+  String get irisDuration => 'Время подключения';
+
+  @override
+  String get irisConnection => 'Состояние подключения';
+
+  @override
+  String get irisExit => 'Текущий выход';
+
+  @override
+  String get irisMode => 'Режим прокси';
+
+  @override
+  String get irisQuota => 'Расход по подписке';
+
+  @override
+  String get irisRate => 'Скорость сети';
+
+  @override
+  String get irisSearch => 'Поиск модулей и действий…';
+
+  @override
+  String get irisInterval => 'Интервал обновления';
+
+  @override
+  String get irisUnit => 'Единица скорости';
+
+  @override
+  String get irisSecond => 'Каждую секунду';
+
+  @override
+  String get irisHide => 'Скрыть';
+
+  @override
+  String get irisSmall => 'Малый';
+
+  @override
+  String get irisMedium => 'Средний';
+
+  @override
+  String get irisRestore => 'Вернуть модуль подключения для управления сетью?';
 }

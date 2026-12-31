@@ -6077,4 +6077,68 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get searchSelect => 'Sélectionnez un élément';
+
+  @override
+  String get irisEditLayout => 'Modifier la disposition';
+
+  @override
+  String get irisOffline => 'Non connecté';
+
+  @override
+  String get irisStarting => 'Connexion';
+
+  @override
+  String get irisStopping => 'Déconnexion';
+
+  @override
+  String get irisConnect => 'Touchez la ligne pour vous connecter';
+
+  @override
+  String get irisDisconnect => 'Touchez la ligne pour vous déconnecter';
+
+  @override
+  String get irisLocal => 'Connexion directe';
+
+  @override
+  String get irisDuration => 'Durée de connexion';
+
+  @override
+  String get irisConnection => 'État de connexion';
+
+  @override
+  String get irisExit => 'Sortie actuelle';
+
+  @override
+  String get irisMode => 'Mode proxy';
+
+  @override
+  String get irisQuota => 'Consommation';
+
+  @override
+  String get irisRate => 'Débit réseau';
+
+  @override
+  String get irisSearch => 'Rechercher un module ou une action…';
+
+  @override
+  String get irisInterval => 'Actualisation';
+
+  @override
+  String get irisUnit => 'Unité de débit';
+
+  @override
+  String get irisSecond => 'Chaque seconde';
+
+  @override
+  String get irisHide => 'Masquer';
+
+  @override
+  String get irisSmall => 'Petit';
+
+  @override
+  String get irisMedium => 'Moyen';
+
+  @override
+  String get irisRestore =>
+      'Rétablir le module de connexion pour garder la commande accessible ?';
 }

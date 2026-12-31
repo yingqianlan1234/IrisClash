@@ -24,20 +24,6 @@ class IrisGroupQuickStrip extends StatefulWidget {
 
 class _IrisGroupQuickStripState extends State<IrisGroupQuickStrip> {
   bool _hoverAll = false;
-  ScrollController? _controller;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _controller ??= sheetScrollController(context);
-  }
-
-  @override
-  void dispose() {
-    _controller?.dispose();
-    super.dispose();
-  }
-
   Widget _buildHeader(BuildContext context, int total) {
     final scheme = context.colorScheme;
     final strings = context.appLocalizations;
@@ -87,36 +73,6 @@ class _IrisGroupQuickStripState extends State<IrisGroupQuickStrip> {
     );
   }
 
-  Widget _buildEditingStrip(List<Group> groups, IrisLabelCatalog catalog) {
-    return ShaderMask(
-      blendMode: BlendMode.dstIn,
-      shaderCallback: (bounds) => const LinearGradient(
-        colors: [
-          Color(0xffffffff),
-          Color(0xffffffff),
-          Color(0xffffffff),
-          Color(0x00000000),
-        ],
-        stops: [0, .07, .88, 1],
-      ).createShader(bounds),
-      child: PrismListView(
-        controller: _controller,
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.zero,
-        itemExtent: widget.wide ? 208 : 174,
-        itemCount: groups.length,
-        itemBuilder: (context, index) {
-          final group = groups[index];
-          return _GroupQuickCell(
-            group: group,
-            labelCatalog: catalog,
-            onTap: () => widget.onOpenGroup(group.name),
-          );
-        },
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final groups = widget.groups;
@@ -129,9 +85,6 @@ class _IrisGroupQuickStripState extends State<IrisGroupQuickStrip> {
               item.name: [for (final proxy in item.all) proxy.name],
           },
         );
-    if (GlobeScope.of(context)?.change != null) {
-      return _buildEditingStrip(groups, catalog);
-    }
     final scheme = context.colorScheme;
     final strings = context.appLocalizations;
     final wide = widget.wide;
@@ -206,75 +159,6 @@ class _GroupQuickCell extends ConsumerWidget {
   final IrisLabelCatalog labelCatalog;
   final VoidCallback onTap;
 
-  Widget _buildEditingCell(
-    BuildContext context,
-    String node,
-    int? delay,
-    String delayText,
-  ) {
-    final scheme = context.colorScheme;
-    return PressRegion(
-      onTap: onTap,
-      child: Padding(
-        padding: GlobeScope.of(context)?.change != null
-            ? EdgeInsets.zero
-            : const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: 1,
-          children: [
-            Row(
-              spacing: 6,
-              children: [
-                Expanded(
-                  child: Tooltip(
-                    message: group.name,
-                    child: IrisNameText(
-                      group.name,
-                      resolved: labelCatalog.groupOf(group.name),
-                      showBadge: false,
-                      style: DashboardText.label(context),
-                    ),
-                  ),
-                ),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 52),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      delayText,
-                      maxLines: 1,
-                      style: AppTextStyle.caption2
-                          .of(
-                            context,
-                            emphasized: scheme.isFastOrErrorDelay(delay),
-                          )
-                          .toTabular
-                          .copyWith(
-                            color: scheme.delayColor(delay) ?? scheme.irisInk3,
-                          ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (GlobeScope.of(context)?.layout.level('groups') != 'compact')
-              IrisNameText(
-                node.isEmpty ? '—' : node,
-                resolved: node.isEmpty
-                    ? null
-                    : labelCatalog.nodeOf(node, groupName: group.name),
-                style: AppTextStyle.subheadline
-                    .of(context, emphasized: true)
-                    .copyWith(color: scheme.onSurface),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = context.colorScheme;
@@ -286,13 +170,10 @@ class _GroupQuickCell extends ConsumerWidget {
         ? null
         : ref.watch(delayProvider(proxyName: node, testUrl: group.testUrl));
     final delayText = delay == null || delay == 0
-        ? '—'
+        ? strings.nodeUntested
         : delay < 0
         ? delayFailureText(delay, strings)
         : '$delay ms';
-    if (GlobeScope.of(context)?.change != null) {
-      return _buildEditingCell(context, node, delay, delayText);
-    }
     return _BandAction(
       onTap: onTap,
       child: Padding(
@@ -312,18 +193,17 @@ class _GroupQuickCell extends ConsumerWidget {
                 ).copyWith(color: scheme.irisInk1),
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 4,
-              child: _nodeText(
-                context,
-                node.isEmpty ? '—' : node,
-                node.isEmpty
-                    ? null
-                    : labelCatalog.nodeOf(node, groupName: group.name),
-                false,
+            if (GlobeScope.of(context)?.layout.level('groups') != 'compact')
+              Expanded(
+                flex: 4,
+                child: _nodeText(
+                  context,
+                  node.isEmpty ? '—' : node,
+                  node.isEmpty
+                      ? null
+                      : labelCatalog.nodeOf(node, groupName: group.name),
+                ),
               ),
-            ),
             SizedBox(
               width: 74,
               child: Row(
@@ -335,12 +215,15 @@ class _GroupQuickCell extends ConsumerWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         delayText,
-                        style: AppTextStyle.custom(
-                          context,
-                          size: 12,
-                          leading: 16,
-                          weight: FontWeight.w500,
-                        ).toTabular.copyWith(color: scheme.delayColor(delay)),
+                        style:
+                            AppTextStyle.custom(
+                              context,
+                              size: 12,
+                              leading: 16,
+                              weight: FontWeight.w500,
+                            ).toTabular.copyWith(
+                              color: glassLatency(context, delay),
+                            ),
                       ),
                     ),
                   ),

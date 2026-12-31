@@ -6069,4 +6069,68 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get searchSelect => 'Selecciona un elemento';
+
+  @override
+  String get irisEditLayout => 'Editar diseño';
+
+  @override
+  String get irisOffline => 'Sin conexión';
+
+  @override
+  String get irisStarting => 'Conectando';
+
+  @override
+  String get irisStopping => 'Desconectando';
+
+  @override
+  String get irisConnect => 'Toca la línea para conectar';
+
+  @override
+  String get irisDisconnect => 'Toca la línea para desconectar';
+
+  @override
+  String get irisLocal => 'Conexión directa';
+
+  @override
+  String get irisDuration => 'Tiempo de conexión';
+
+  @override
+  String get irisConnection => 'Estado de conexión';
+
+  @override
+  String get irisExit => 'Salida actual';
+
+  @override
+  String get irisMode => 'Modo proxy';
+
+  @override
+  String get irisQuota => 'Uso del plan';
+
+  @override
+  String get irisRate => 'Velocidad de red';
+
+  @override
+  String get irisSearch => 'Buscar módulos o acciones…';
+
+  @override
+  String get irisInterval => 'Intervalo de actualización';
+
+  @override
+  String get irisUnit => 'Unidad de velocidad';
+
+  @override
+  String get irisSecond => 'Cada segundo';
+
+  @override
+  String get irisHide => 'Ocultar';
+
+  @override
+  String get irisSmall => 'Pequeño';
+
+  @override
+  String get irisMedium => 'Mediano';
+
+  @override
+  String get irisRestore =>
+      '¿Restaurar el estado de conexión para mantener el control accesible?';
 }

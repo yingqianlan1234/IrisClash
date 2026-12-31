@@ -16,7 +16,9 @@ class CommonAction extends _$CommonAction {
     );
   }
 
-  void toggleRunning() {
+  void toggleRunning() => unawaited(toggleRunningAndWait());
+
+  Future<void> toggleRunningAndWait() async {
     final running = !ref.read(isStartProvider);
     if (!ref.read(isDeveloperBuildProvider) && _core.androidService != null) {
       final view = ref.read(androidServiceViewProvider);
@@ -25,20 +27,15 @@ class CommonAction extends _$CommonAction {
     }
     if (running && ref.read(coreStatusProvider) == CoreStatus.disconnected) {
       ref.read(setupActionProvider.notifier).resumeOnRestart();
-      unawaited(
-        globalState.safeRun(ref.read(coreActionProvider.notifier).restartCore),
+      await globalState.safeRun(
+        ref.read(coreActionProvider.notifier).restartCore,
       );
       return;
     }
-    unawaited(
-      globalState.safeRun(
-        () => ref
-            .read(setupActionProvider.notifier)
-            .setRunning(
-              running,
-              initialize: running && !ref.read(initProvider),
-            ),
-      ),
+    await globalState.safeRun(
+      () => ref
+          .read(setupActionProvider.notifier)
+          .setRunning(running, initialize: running && !ref.read(initProvider)),
     );
   }
 

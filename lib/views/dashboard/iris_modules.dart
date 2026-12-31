@@ -12,6 +12,10 @@ enum IrisTier {
 }
 
 enum IrisModule {
+  status('M01'),
+  exit('exit'),
+  mode('mode'),
+  quota('quota'),
   speed('M02'),
   traffic('M03'),
   groups('M04'),
@@ -46,7 +50,11 @@ enum IrisModule {
   String label(BuildContext context) {
     final s = context.appLocalizations;
     return switch (this) {
-      speed => s.networkSpeed,
+      status => s.irisConnection,
+      exit => s.irisExit,
+      mode => s.irisMode,
+      quota => s.irisQuota,
+      speed => s.irisRate,
       traffic => s.totalTraffic,
       groups => s.proxyGroupsShort,
       subscription => s.profile,
@@ -65,23 +73,35 @@ enum IrisModule {
   }
 
   IrisTier get initial => switch (this) {
-    traffic || connections => IrisTier.small,
-    map || takeover || memory || lan || today || services => IrisTier.large,
+    mode || traffic || connections => IrisTier.small,
+    status ||
+    map ||
+    takeover ||
+    memory ||
+    lan ||
+    today ||
+    services => IrisTier.large,
     subscription => IrisTier.small,
     _ => IrisTier.medium,
   };
 
-  int get columns => this == traffic || this == connections ? 1 : 2;
+  List<IrisTier> tiers(double width) => switch (this) {
+    mode => [IrisTier.small],
+    status || exit when width < 600 => [IrisTier.medium, IrisTier.large],
+    map || takeover || memory || lan || today || services => [IrisTier.large],
+    groups || rules || delays || system => [IrisTier.medium, IrisTier.large],
+    _ => IrisTier.values,
+  };
 }
 
 typedef IrisSlot = ({IrisModule module, IrisTier tier});
 
 const irisDefaults = [
+  IrisModule.status,
+  IrisModule.exit,
+  IrisModule.mode,
+  IrisModule.quota,
   IrisModule.speed,
-  IrisModule.connections,
-  IrisModule.traffic,
-  IrisModule.subscription,
-  IrisModule.groups,
 ];
 
 List<IrisSlot> defaultSlots(Iterable<IrisModule> modules) => [
@@ -99,6 +119,7 @@ List<IrisSlot> readSlots(List<String>? saved) {
   final result = <IrisSlot>[];
   for (final entry in saved) {
     final parts = entry.split(':');
+    if (entry == 'M01') continue;
     final module = _ids[parts.first];
     if (module == null || !seen.add(module)) continue;
     final tier = IrisTier.values.where((t) => t.name == parts.last).firstOrNull;
@@ -153,4 +174,10 @@ List<IrisSlot> importSlots(List<DashboardWidget> legacy) {
     }
   }
   return defaultSlots(modules);
+}
+
+List<IrisSlot> overviewSlots(List<String>? saved) {
+  final slots = readSlots(saved);
+  if (slots.any((slot) => slot.module == IrisModule.status)) return slots;
+  return [...defaultSlots(irisDefaults.take(3)), ...slots];
 }

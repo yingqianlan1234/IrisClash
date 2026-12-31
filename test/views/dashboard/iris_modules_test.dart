@@ -3,57 +3,48 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/views/dashboard/iris_board.dart';
 import 'package:fl_clash/views/dashboard/iris_modules.dart';
-import 'package:flutter/widgets.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('phone readings pair only when both are visible', () {
-    for (final metric in [IrisModule.traffic, IrisModule.connections]) {
-      for (final paired in [false, true]) {
-        final grid = IrisGrid(
-          defaultSlots([
-            IrisModule.speed,
-            metric,
-            if (paired)
-              metric == IrisModule.traffic
-                  ? IrisModule.connections
-                  : IrisModule.traffic,
-            IrisModule.subscription,
-          ]),
-          const Size(360, 700),
-          overview: true,
-          warning: false,
-          scale: 1,
-        );
-        final speed = grid.rects[IrisModule.speed]!;
-        final reading = grid.rects[metric]!;
-        expect(speed.width, 360);
-        expect(reading.top, speed.bottom + 8);
-        expect(reading.width, paired ? 176 : 360);
-        expect(grid.rects[IrisModule.subscription]!.top, reading.bottom + 8);
+  test('glass overlap leaves the controls clear at both widths', () {
+    for (final wide in [false, true]) {
+      final grid = IrisGrid(
+        readSlots(null),
+        wide ? 980 : 358,
+        wide: wide,
+        groupCount: 0,
+        scale: 1,
+        tight: false,
+      );
+      final status = grid.rects[IrisModule.status]!;
+      final exit = grid.rects[IrisModule.exit]!;
+      final modes = grid.rects[IrisModule.mode]!;
+      expect(status.intersect(exit).height, wide ? 54 : 22);
+      if (wide) {
+        expect(status.intersect(exit).width, 108);
+      } else {
+        expect(exit.left, 25);
       }
+      expect(modes.overlaps(exit), isFalse);
+      expect(modes.height, 56);
+      expect(grid.telemetry!.bottom, grid.height);
+      expect(
+        grid.rects[IrisModule.speed]!.overlaps(grid.rects[IrisModule.quota]!),
+        isFalse,
+      );
     }
   });
-
-  test(
-    'default and custom grids account for the fixed region, gaps and warning',
-    () {
-      final slots = readSlots(null);
-      IrisGrid grid() =>
-          IrisGrid(slots, const Size(366, 654), warning: true, scale: 1);
-      expect(grid().hero.height, 248);
-      expect(grid().height, 652);
-      expect(grid().first, isNull);
-      expect(grid().excess, 0);
-      slots.add((module: IrisModule.map, tier: IrisTier.large));
-      expect(grid().first, 'M07');
-      expect(grid().excess, 190);
-      expect(
-        grid().rects[IrisModule.connections]!.top,
-        grid().rects[IrisModule.traffic]!.top,
-      );
-    },
-  );
+  test('old boards gain controls once and keep explicit choices', () {
+    final slots = overviewSlots(['M02', 'M05']);
+    expect(slots.map((s) => s.module), [
+      ...irisDefaults.take(3),
+      IrisModule.speed,
+      IrisModule.subscription,
+    ]);
+    slots.removeAt(1);
+    expect(overviewSlots(writeSlots(slots, null)), slots);
+  });
   test('edits survive JSON reload with unknown and hidden IDs intact', () {
     final old = ['M01', 'M02', 'M02', 'future:s', 'M11', 'M09'];
     final slots = readSlots(old);

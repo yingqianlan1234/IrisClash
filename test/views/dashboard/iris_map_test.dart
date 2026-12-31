@@ -6,7 +6,7 @@ import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
-import 'package:fl_clash/views/dashboard/globe_scene.dart';
+
 import 'package:fl_clash/views/dashboard/iris_map.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -93,6 +93,11 @@ void main() {
   testWidgets(
     'overview exit map displays country code without fabricated city from IpInfo',
     (tester) async {
+      tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.binding.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
       tester.view.physicalSize = const Size(1280, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -114,6 +119,9 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           viewSizeProvider.overrideWithBuild((_, _) => const Size(1280, 900)),
+          appSettingProvider.overrideWithBuild(
+            (_, _) => const AppSettingProps(irisOverviewModules: ['M07']),
+          ),
           runTimeProvider.overrideWithBuild((_, _) => 15000),
           patchClashConfigProvider.overrideWithBuild(
             (_, _) => const PatchClashConfig(mode: Mode.rule),
@@ -157,7 +165,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final map = find.byType(GlobeScene);
+      final map = find.byType(IrisMap);
       expect(
         find.descendant(of: map, matching: find.text('LOCAL → US')),
         findsOneWidget,

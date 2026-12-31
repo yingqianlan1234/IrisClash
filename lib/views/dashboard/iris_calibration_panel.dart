@@ -1,436 +1,581 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/models/config.dart';
+import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'globe_calibration.dart';
-import 'globe_geometry.dart';
-import 'iris_add_tray.dart';
+import 'iris_blueprint.dart';
+import 'iris_glass.dart';
 import 'iris_modules.dart';
-import 'iris_visibility_panel.dart';
 
-enum IrisPanel { globe, visibility, add }
-
-class IrisCalibrationPanel extends StatelessWidget {
+class IrisCalibrationPanel extends ConsumerStatefulWidget {
   const IrisCalibrationPanel({
     super.key,
-    required this.page,
-    required this.select,
-    required this.preview,
-    required this.slots,
-    required this.missing,
-    required this.onAdd,
-    required this.onLayout,
-    required this.change,
-    required this.rowHeight,
-    required this.height,
+    required this.snapshot,
+    required this.light,
+    required this.animation,
   });
-  final IrisPanel page;
-  final ValueChanged<IrisPanel> select;
-  final ValueNotifier<IrisGlobeLayout> preview;
-  final List<IrisSlot> slots;
-  final List<IrisModule> missing;
-  final ValueChanged<IrisModule> onAdd;
-  final VoidCallback onLayout;
-  final ValueChanged<IrisGlobeLayout> change;
-  final double rowHeight, height;
-
+  final ui.Image snapshot;
+  final bool light;
+  final Animation<double> animation;
   @override
-  Widget build(BuildContext context) {
-    final s = context.appLocalizations;
-    final scheme = context.colorScheme;
-    Widget tab(String title, VoidCallback tap, [bool active = false]) =>
-        Semantics(
-          selected: active,
-          button: true,
-          child: PressRegion(
-            onTap: tap,
-            child: Container(
-              height: 40,
-              alignment: Alignment.center,
-              decoration: ShapeDecoration(
-                shape: IrisRadius.thumbShape(),
-                color: active ? scheme.irisSurfaceActive : null,
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  title,
-                  style: IrisTypography.sm(
-                    context,
-                    emphasized: true,
-                    color: active ? scheme.irisInk1 : scheme.irisInk2,
-                  ),
-                ),
-              ),
-            ),
+  ConsumerState<IrisCalibrationPanel> createState() =>
+      _IrisCalibrationPanelState();
+}
+
+class _IrisCalibrationPanelState extends ConsumerState<IrisCalibrationPanel> {
+  late final initial = ref.read(appSettingProvider);
+  late final original = overviewSlots(initial.irisOverviewModules);
+  late List<IrisSlot> slots = [...original];
+  late IrisGlobeLayout layout = initial.irisGlobeLayout;
+  IrisModule? expanded;
+  String query = '';
+  late final scroll = sheetScrollController(context);
+  bool get dirty =>
+      !listEquals(slots, original) || layout != initial.irisGlobeLayout;
+  bool hidden(IrisModule m) => layout.level(anchorOf(m)) == 'hidden';
+  void option(String name, String value) => setState(
+    () => layout = layout.copyWith(anchors: {...layout.anchors, name: value}),
+  );
+  @override
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> back() async {
+    if (!dirty ||
+        await dialogs.showMessage(
+              context: context,
+              message: TextSpan(text: context.appLocalizations.discardChanges),
+              destructive: true,
+            ) ==
+            true) {
+      if (mounted) Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> save() async {
+    const status = IrisModule.status;
+    final missing = !slots.any((item) => item.module == status);
+    if (missing || hidden(status)) {
+      if (await dialogs.showMessage(
+                context: context,
+                message: TextSpan(text: context.appLocalizations.irisRestore),
+                confirmText: context.appLocalizations.restore,
+              ) !=
+              true ||
+          !mounted) {
+        return;
+      }
+      if (missing) slots.insert(0, (module: status, tier: status.initial));
+      option(anchorOf(status), 'full');
+    }
+    ref
+        .read(appSettingProvider.notifier)
+        .update(
+          (state) => state.copyWith(
+            irisGlobeLayout: layout,
+            irisOverviewModules: writeSlots(slots, state.irisOverviewModules),
           ),
         );
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        shape: IrisRadius.sheetShape(
-          side: BorderSide(color: scheme.irisLineSurface, width: 1),
+    Navigator.of(context).pop();
+  }
+
+  void move(IrisSlot item, int to) {
+    if (to < 0 || to >= slots.length) return;
+    setState(() {
+      slots.remove(item);
+      slots.insert(to, item);
+    });
+  }
+
+  String fold(String text) =>
+      text.toLowerCase().replaceAll(RegExp(r'[\s_-]+'), '');
+  bool matches(IrisModule m, bool candidate) {
+    final s = context.appLocalizations;
+    return query.isEmpty ||
+        [
+          m.label(context),
+          if (candidate)
+            s.add
+          else ...[
+            s.remove,
+            hidden(m) ? s.show : s.irisHide,
+            s.size,
+            s.irisUp,
+            s.irisDown,
+          ],
+          if (m == IrisModule.speed) ...[
+            s.irisInterval,
+            s.irisUnit,
+            s.networkSpeed,
+          ],
+        ].any((label) => fold(label).contains(query));
+  }
+
+  Widget parameters(IrisSlot item) {
+    final s = context.appLocalizations;
+    final anchors = layout.anchors;
+    final index = slots.indexOf(item);
+    Widget row(String label, Widget control) => Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: glassText(context, 15, false, context.colorScheme.irisInk1),
+          ),
         ),
-        color: scheme.irisSurface,
-        shadows: IrisShadows.surface(scheme.brightness),
-      ),
-      child: AnimatedContainer(
-        duration: context.motionDuration(IrisMotion.slow),
-        curve: IrisMotion.springCurve,
-        height: height,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: tab(
-                    s.irisGlobe,
-                    () => select(IrisPanel.globe),
-                    page == IrisPanel.globe,
-                  ),
-                ),
-                Expanded(
-                  child: tab(
-                    s.irisVisibility,
-                    () => select(IrisPanel.visibility),
-                    page == IrisPanel.visibility,
-                  ),
-                ),
-                const Spacer(),
-                Expanded(child: tab(s.layout, onLayout)),
-              ],
-            ),
-            Expanded(
-              child: TweenAnimationBuilder<double>(
-                key: ValueKey(page),
-                tween: Tween(begin: 0, end: 1),
-                duration: context.motionDuration(IrisMotion.feedback),
-                builder: (_, v, child) => Opacity(opacity: v, child: child),
-                child: switch (page) {
-                  IrisPanel.add => IrisAddTray(missing: missing, onAdd: onAdd),
-                  IrisPanel.visibility => IrisVisibilityPanel(
-                    layout: preview.value,
-                    slots: slots,
-                    change: change,
-                    rowHeight: rowHeight,
-                  ),
-                  IrisPanel.globe => ValueListenableBuilder(
-                    valueListenable: preview,
-                    builder: (_, layout, _) => _GlobeControls(
-                      layout: layout,
-                      change: (next) => preview.value = next,
-                      rowHeight: rowHeight,
-                    ),
-                  ),
+        control,
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.only(left: 36, bottom: 6),
+      child: Column(
+        children: [
+          if (item.module == IrisModule.speed) ...[
+            row(
+              s.irisInterval,
+              IrisChoice(
+                choices: {
+                  '1': s.irisSecond,
+                  '2': s.secondsCount(2),
+                  '5': s.secondsCount(5),
                 },
+                value: anchors['interval'] ?? '1',
+                onSelect: (v) => option('interval', v),
               ),
             ),
+            row(
+              s.irisUnit,
+              IrisChoice(
+                choices: const {'MB/s': 'MB/s', 'KB/s': 'KB/s'},
+                value: anchors['unit'] ?? 'MB/s',
+                onSelect: (v) => option('unit', v),
+              ),
+            ),
+          ] else ...[
+            row(
+              s.irisVisibility,
+              IrisChoice(
+                choices: {
+                  'full': s.irisFull,
+                  'hidden': s.irisHidden,
+                  if (item.module == IrisModule.subscription ||
+                      item.module == IrisModule.groups)
+                    'compact': s.irisCompact,
+                },
+                value:
+                    layout.level(anchorOf(item.module)) == 'compact' &&
+                        item.module != IrisModule.subscription &&
+                        item.module != IrisModule.groups
+                    ? 'full'
+                    : layout.level(anchorOf(item.module)),
+                onSelect: (v) => option(anchorOf(item.module), v),
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                if (index > 0)
+                  IrisTool(
+                    label: s.irisUp,
+                    glyph: AppGlyphs.arrowUp,
+                    text: true,
+                    width: 88,
+                    onTap: () => move(item, index - 1),
+                  ),
+                if (index < slots.length - 1)
+                  IrisTool(
+                    label: s.irisDown,
+                    glyph: AppGlyphs.arrowDown,
+                    text: true,
+                    width: 88,
+                    onTap: () => move(item, index + 1),
+                  ),
+              ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
-}
 
-class IrisComposition extends StatelessWidget {
-  const IrisComposition({
-    super.key,
-    required this.preview,
-    required this.reading,
-  });
-  final ValueNotifier<IrisGlobeLayout> preview;
-  final ValueNotifier<(double, double)> reading;
-  @override
-  Widget build(BuildContext context) {
+  Widget command(IrisSlot item, int index, double width, double height) {
+    final m = item.module;
     final s = context.appLocalizations;
-    final style = AppTextStyle.footnote.of(context, emphasized: true);
-    return Row(
-      children: [
-        Expanded(
-          child: ValueListenableBuilder(
-            valueListenable: preview,
-            builder: (_, layout, _) => PressRegion(
-              onTap: () => preview.value = layout.copyWith(
-                preset: layout.limb ? 'centered' : 'limb',
-              ),
-              child: SizedBox(
-                height: 44,
-                child: Center(
-                  widthFactor: 1,
-                  child: Text(
-                    layout.limb ? s.irisHorizon : s.irisCentered,
-                    style: style,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+    final tiers = m.tiers(MediaQuery.sizeOf(context).width);
+    final open = expanded == m;
+    final ink = context.colorScheme.irisInk1;
+    final name = m.label(context);
+    return DecoratedBox(
+      key: ValueKey(m),
+      decoration: ShapeDecoration(
+        shape: AppShape.all(controlCorner),
+        gradient: open
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  ink.withValues(alpha: .14),
+                  ink.withValues(alpha: .035),
+                ],
+              )
+            : null,
+      ),
+      child: Column(
+        children: [
+          SizedBox(
+            height: height,
+            child: Row(
+              children: [
+                IrisHandle(
+                  index: index,
+                  name: name,
+                  move: (delta) => move(item, slots.indexOf(item) + delta),
                 ),
-              ),
-            ),
-          ),
-        ),
-        Expanded(
-          flex: 2,
-          child: ValueListenableBuilder(
-            valueListenable: reading,
-            builder: (_, point, _) => FittedBox(
-              fit: BoxFit.scaleDown,
-              child: DefaultTextStyle(
-                style: style.toTabular,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  textDirection: TextDirection.ltr,
-                  spacing: 8,
-                  children: [
-                    SizedBox(
-                      width: 59,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerRight,
-                        child: Text('${point.$1.toStringAsFixed(1)}°'),
+                Expanded(
+                  child: PressRegion(
+                    onTap: () => setState(() => expanded = open ? null : m),
+                    child: SizedBox(
+                      height: height,
+                      child: Row(
+                        spacing: 8,
+                        children: [
+                          if (width > 350)
+                            GlyphIcon(
+                              m.icon,
+                              size: 16,
+                              color: glassMuted(context),
+                            ),
+                          Expanded(
+                            child: Text(
+                              name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: glassText(
+                                context,
+                                15,
+                                true,
+                                hidden(m) ? glassMuted(context) : ink,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const Text('/'),
+                  ),
+                ),
+                IrisChoice(
+                  choices: {
+                    for (final tier in tiers)
+                      tier: switch (tier) {
+                        IrisTier.small => s.irisSmall,
+                        IrisTier.medium => s.irisMedium,
+                        IrisTier.large => s.large,
+                      },
+                  },
+                  value: tiers.contains(item.tier) ? item.tier : m.initial,
+                  onSelect: (tier) => setState(
+                    () => slots[slots.indexOf(item)] = (module: m, tier: tier),
+                  ),
+                ),
+                IrisTool(
+                  label: hidden(m) ? s.show : s.irisHide,
+                  glyph: hidden(m) ? AppGlyphs.eyeOff : AppGlyphs.eye,
+                  onTap: () =>
+                      option(anchorOf(m), hidden(m) ? 'full' : 'hidden'),
+                ),
+                IrisTool(
+                  label: s.remove,
+                  glyph: AppGlyphs.remove,
+                  onTap: () => setState(() {
+                    slots.remove(item);
+                    if (open) expanded = null;
+                  }),
+                ),
+              ],
+            ),
+          ),
+          if (open) parameters(item),
+        ],
+      ),
+    );
+  }
+
+  Widget list(double width, bool phone) {
+    final s = context.appLocalizations;
+    final row = phone ? 64.0 : 58.0;
+    final visible = slots.where((item) => matches(item.module, false)).toList();
+    final candidates =
+        <IrisModule>{
+          IrisModule.connections,
+          IrisModule.groups,
+          ...IrisModule.values,
+        }.where(
+          (m) =>
+              m != IrisModule.alerts &&
+              !slots.any((item) => item.module == m) &&
+              matches(m, true),
+        );
+    return CustomScrollView(
+      controller: scroll,
+      slivers: [
+        SliverPrismReorderableList(
+          estimatedItemExtent: row,
+          itemCount: visible.length,
+          onReorderItem: (a, b) => move(visible[a], slots.indexOf(visible[b])),
+          itemBuilder: (context, index) =>
+              command(visible[index], index, width, row),
+          proxyDecorator: (child, index, animation) => commonProxyDecorator(
+            DecoratedBox(
+              decoration: ShapeDecoration(
+                shape: AppShape.all(controlCorner),
+                color: context.colorScheme.irisSurface,
+              ),
+              child: child,
+            ),
+            index,
+            animation,
+          ),
+        ),
+        SliverList.list(
+          children: [
+            for (final m in candidates)
+              SizedBox(
+                height: row,
+                child: Row(
+                  children: [
                     SizedBox(
-                      width: 59,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text('${point.$2.toStringAsFixed(1)}°'),
+                      width: 44,
+                      child: Center(
+                        child: GlyphIcon(
+                          m.icon,
+                          size: 16,
+                          color: glassMuted(context),
+                        ),
                       ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        m.label(context),
+                        style: glassText(context, 15, true),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    IrisTool(
+                      label: s.add,
+                      glyph: AppGlyphs.add,
+                      text: true,
+                      width: 96,
+                      onTap: () => setState(() {
+                        slots.add((module: m, tier: m.initial));
+                        if (hidden(m)) {
+                          layout = layout.copyWith(
+                            anchors: {...layout.anchors}..remove(anchorOf(m)),
+                          );
+                        }
+                      }),
                     ),
                   ],
                 ),
               ),
-            ),
-          ),
+            if (visible.isEmpty && candidates.isEmpty)
+              Center(child: Text(s.noData, style: glassText(context))),
+          ],
         ),
-        const Spacer(),
       ],
     );
   }
-}
 
-class _GlobeControls extends StatefulWidget {
-  const _GlobeControls({
-    required this.layout,
-    required this.change,
-    required this.rowHeight,
-  });
-  final IrisGlobeLayout layout;
-  final ValueChanged<IrisGlobeLayout> change;
-  final double rowHeight;
-
-  @override
-  State<_GlobeControls> createState() => _GlobeControlsState();
-}
-
-class _GlobeControlsState extends State<_GlobeControls> {
-  late final _controller = sheetScrollController(context);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+  Widget footer() {
+    final s = context.appLocalizations;
+    return Row(
+      children: [
+        Expanded(
+          child: PopupAnchor(
+            targetBuilder: (open) => PressRegion(
+              onTap: open,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  s.irisEditLayout,
+                  style: glassText(context, 13, true),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+            popupBuilder: (_) => PopupMenu(
+              items: [
+                PopupMenuItem(
+                  label: s.reset,
+                  onPressed: () => setState(() {
+                    slots = overviewSlots(null);
+                    layout = layout.copyWith(
+                      anchors: {...layout.anchors}
+                        ..removeWhere(
+                          (key, _) =>
+                              IrisModule.values.any(
+                                (m) => anchorOf(m) == key,
+                              ) ||
+                              key == 'unit' ||
+                              key == 'interval',
+                        ),
+                    );
+                    expanded = null;
+                  }),
+                ),
+                if (initial.irisOverviewModules == null)
+                  PopupMenuItem(
+                    label: s.irisImport,
+                    onPressed: () => setState(() {
+                      slots = [
+                        ...defaultSlots(irisDefaults.take(3)),
+                        ...importSlots(initial.dashboardWidgets),
+                      ];
+                      expanded = null;
+                    }),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        IrisTool(
+          label: s.cancel,
+          text: true,
+          width: 68,
+          onTap: () => Navigator.of(context).pop(),
+        ),
+        IrisTool(
+          label: s.save,
+          glyph: AppGlyphs.check,
+          text: true,
+          width: 88,
+          onTap: save,
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final layout = widget.layout;
-    final change = widget.change;
-    final scheme = context.colorScheme;
-    final s = context.appLocalizations;
-    final style = AppTextStyle.footnote.of(context, emphasized: true);
-    final density = layout.dotDensity.clamp(1, 3);
-    final fog = layout.fogIntensity.clamp(.55, 1.35);
-    void setFog(double v) =>
-        change(layout.copyWith(fogIntensity: v.clamp(.55, 1.35)));
-    Widget row(String label, Widget control) => SizedBox(
-      height: widget.rowHeight,
-      child: Row(
-        children: [
-          SizedBox(
-            width: 64,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(label, style: style),
-            ),
-          ),
-          Expanded(child: control),
-        ],
-      ),
-    );
-    return SingleChildScrollView(
-      controller: _controller,
-      child: Column(
-        children: [
-          row(s.irisDots, _density(context, density, style)),
-          row(
-            s.irisFog,
-            Row(
-              children: [
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (_, box) {
-                      void update(Offset point) => setFog(
-                        .55 +
-                            .8 *
-                                (point.dx - _FogTrack.radius) /
-                                math.max(
-                                  1,
-                                  box.maxWidth - 2 * _FogTrack.radius,
-                                ),
-                      );
-                      return Semantics(
-                        label: s.irisFog,
-                        value: '${(fog * 100).round()}%',
-                        increasedValue:
-                            '${((fog + .01).clamp(.55, 1.35) * 100).round()}%',
-                        decreasedValue:
-                            '${((fog - .01).clamp(.55, 1.35) * 100).round()}%',
-                        slider: true,
-                        onIncrease: () => setFog(fog + .01),
-                        onDecrease: () => setFog(fog - .01),
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTapUp: (d) => update(d.localPosition),
-                          onHorizontalDragStart: (d) => update(d.localPosition),
-                          onHorizontalDragUpdate: (d) =>
-                              update(d.localPosition),
-                          child: CustomPaint(
-                            size: Size.infinite,
-                            painter: _FogTrack(
-                              (fog - .55) / .8,
-                              scheme.irisInk1,
-                              scheme.irisOnAccent,
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                SizedBox(
-                  width: 58,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      '${(fog * 100).round()}%',
-                      style: style.toTabular,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _density(BuildContext context, int density, TextStyle style) {
-    final scheme = context.colorScheme;
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 3),
-      padding: const EdgeInsets.all(IrisSpace.segTrackPadding),
-      decoration: ShapeDecoration(
-        shape: IrisRadius.trackShape(
-          side: BorderSide(color: scheme.irisLineHairline, width: 1),
-        ),
-        color: scheme.irisWell,
-      ),
+    final phone = MediaQuery.sizeOf(context).width <= 600;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final line = context.colorScheme.irisInk1.withValues(alpha: .14);
+    return PopScope(
+      canPop: !dirty,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) back();
+      },
       child: Stack(
         fit: StackFit.expand,
         children: [
-          AnimatedAlign(
-            duration: context.motionDuration(IrisMotion.mid),
-            curve: IrisMotion.springCurve,
-            alignment: Alignment(density - 2.0, 0),
-            child: FractionallySizedBox(
-              widthFactor: 1 / 3,
-              heightFactor: 1,
-              child: DecoratedBox(
-                decoration: ShapeDecoration(
-                  shape: IrisRadius.thumbShape(
-                    side: BorderSide(color: scheme.irisLineThumb, width: 1),
+          RepaintBoundary(
+            child: ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(
+                sigmaX: 6,
+                sigmaY: 6,
+                tileMode: TileMode.clamp,
+              ),
+              child: RawImage(image: widget.snapshot, fit: BoxFit.cover),
+            ),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(12, 12, 12, keyboard + 12),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: 690,
+                    maxHeight: phone ? 704 : 676,
                   ),
-                  color: scheme.irisSurface,
-                  shadows: IrisShadows.thumb(scheme.brightness),
+                  child: SlideTransition(
+                    position: widget.animation.drive(
+                      Tween(begin: const Offset(0, .035), end: Offset.zero),
+                    ),
+                    child: GlobeScope(
+                      layout: layout,
+                      change: null,
+                      light: widget.light,
+                      child: BackdropGroup(
+                        child: IrisGlass(
+                          GlassDepth.commands,
+                          child: LayoutBuilder(
+                            builder: (context, box) {
+                              final x = phone ? 6.0 : 14.0;
+                              return Column(
+                                children: [
+                                  SizedBox(
+                                    height: math.min(72, box.maxHeight * .5),
+                                    child: Center(
+                                      child: SearchField(
+                                        fill: Colors.transparent,
+                                        hintText:
+                                            context.appLocalizations.irisSearch,
+                                        onChanged: (value) {
+                                          setState(() => query = fold(value));
+                                          if (scroll.hasClients) {
+                                            scroll.jumpTo(0);
+                                          }
+                                        },
+                                      ),
+                                    ),
+                                  ),
+                                  ColoredBox(
+                                    color: line,
+                                    child: const SizedBox(
+                                      height: 1,
+                                      width: double.infinity,
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: x,
+                                        vertical: 10,
+                                      ),
+                                      child: list(box.maxWidth, phone),
+                                    ),
+                                  ),
+                                  ColoredBox(
+                                    color: line,
+                                    child: const SizedBox(
+                                      height: 1,
+                                      width: double.infinity,
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    height: math.min(64, box.maxHeight * .45),
+                                    child: Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: x + 6,
+                                      ),
+                                      child: footer(),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
-          Row(
-            children: [
-              for (final (i, densityOption) in GlobeDensity.values.indexed)
-                Expanded(
-                  child: Semantics(
-                    selected: density == i + 1,
-                    button: true,
-                    child: PressRegion(
-                      onTap: () => widget.change(
-                        widget.layout.copyWith(dotDensity: i + 1),
-                      ),
-                      child: Center(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            '${densityOption.count}',
-                            style: style.toTabular.copyWith(
-                              color: density == i + 1
-                                  ? scheme.irisInk1
-                                  : scheme.irisInk2,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
         ],
       ),
     );
   }
-}
-
-class _FogTrack extends CustomPainter {
-  const _FogTrack(this.progress, this.ink, this.paper);
-  static const radius = 9.0;
-  final double progress;
-  final Color ink, paper;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final y = size.height / 2 + 4;
-    final width = math.max(0.0, size.width - 2 * radius);
-    final thumb = Offset(radius + width * progress, y);
-    final paint = Paint()..strokeWidth = 1;
-    for (var i = 0; i <= 20; i++) {
-      final x = radius + width * i / 20;
-      final major = i % 5 == 0;
-      paint.color = ink.withValues(alpha: major ? .55 : .32);
-      canvas.drawLine(
-        Offset(x, y - (major ? 16 : 11)),
-        Offset(x, y - 6),
-        paint,
-      );
-    }
-    paint
-      ..strokeWidth = 2
-      ..color = ink.withValues(alpha: .28);
-    canvas.drawLine(Offset(radius, y), Offset(radius + width, y), paint);
-    canvas.drawLine(Offset(radius, y), thumb, paint..color = ink);
-    canvas.drawCircle(thumb, radius + 2, paint..color = paper);
-    canvas.drawCircle(thumb, radius, paint..color = ink);
-    canvas.drawCircle(thumb, 2, paint..color = paper);
-  }
-
-  @override
-  bool shouldRepaint(_FogTrack old) =>
-      old.progress != progress || old.ink != ink || old.paper != paper;
 }

@@ -5715,4 +5715,67 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get searchSelect => '请选择对象';
+
+  @override
+  String get irisEditLayout => '编辑布局';
+
+  @override
+  String get irisOffline => '未连接';
+
+  @override
+  String get irisStarting => '连接中';
+
+  @override
+  String get irisStopping => '正在断开';
+
+  @override
+  String get irisConnect => '点击光缝连接';
+
+  @override
+  String get irisDisconnect => '点击光缝断开';
+
+  @override
+  String get irisLocal => '本机直连';
+
+  @override
+  String get irisDuration => '连接时长';
+
+  @override
+  String get irisConnection => '连接状态';
+
+  @override
+  String get irisExit => '当前出口';
+
+  @override
+  String get irisMode => '代理模式';
+
+  @override
+  String get irisQuota => '订阅用量';
+
+  @override
+  String get irisRate => '网络速率';
+
+  @override
+  String get irisSearch => '搜索模块或操作…';
+
+  @override
+  String get irisInterval => '刷新间隔';
+
+  @override
+  String get irisUnit => '速率单位';
+
+  @override
+  String get irisSecond => '每秒';
+
+  @override
+  String get irisHide => '隐藏';
+
+  @override
+  String get irisSmall => '小';
+
+  @override
+  String get irisMedium => '中';
+
+  @override
+  String get irisRestore => '恢复连接状态模块以保留启停入口？';
 }

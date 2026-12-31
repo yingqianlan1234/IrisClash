@@ -5764,4 +5764,67 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get searchSelect => '項目を選択';
+
+  @override
+  String get irisEditLayout => 'レイアウトを編集';
+
+  @override
+  String get irisOffline => '未接続';
+
+  @override
+  String get irisStarting => '接続中';
+
+  @override
+  String get irisStopping => '切断中';
+
+  @override
+  String get irisConnect => 'ラインをタップして接続';
+
+  @override
+  String get irisDisconnect => 'ラインをタップして切断';
+
+  @override
+  String get irisLocal => '直接接続';
+
+  @override
+  String get irisDuration => '接続時間';
+
+  @override
+  String get irisConnection => '接続状態';
+
+  @override
+  String get irisExit => '現在の出口';
+
+  @override
+  String get irisMode => 'プロキシモード';
+
+  @override
+  String get irisQuota => 'サブスク使用量';
+
+  @override
+  String get irisRate => '通信速度';
+
+  @override
+  String get irisSearch => 'モジュールや操作を検索…';
+
+  @override
+  String get irisInterval => '更新間隔';
+
+  @override
+  String get irisUnit => '速度単位';
+
+  @override
+  String get irisSecond => '毎秒';
+
+  @override
+  String get irisHide => '隠す';
+
+  @override
+  String get irisSmall => '小';
+
+  @override
+  String get irisMedium => '中';
+
+  @override
+  String get irisRestore => '接続操作のため接続状態を復元しますか？';
 }

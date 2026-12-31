@@ -125,9 +125,17 @@ void main() {
       ('normal groups', normalGroups),
     ]) {
       testWidgets(
-        'full shell keeps last content visible without overflow and content-sized groups '
+        'full shell keeps last content visible without overflow and paired telemetry '
         '($caseLabel at ${size.width.toInt()}x${size.height.toInt()})',
         (tester) async {
+          tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(disableAnimations: true);
+          addTearDown(
+            tester
+                .binding
+                .platformDispatcher
+                .clearAccessibilityFeaturesTestValue,
+          );
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);
@@ -214,18 +222,19 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          final strings = currentAppLocalizations;
           final navRect = tester.getRect(find.byType(IrisTopNavBar));
           final viewportRect = tester.getRect(find.byType(IrisOverview));
           expect(navRect.height, irisTopNavHeight);
           expect(viewportRect.top, navRect.top);
           final hero = tester.getRect(find.byKey(const ValueKey('M01')));
-          expect(hero.top, navRect.bottom + 12);
-          expect(hero.height, 340);
-          expect(hero.width, 1160);
-          expect(tester.getSize(find.byType(IrisSpeed)).height, 108);
-          expect(tester.getSize(find.byType(IrisTraffic)).height, 108);
-          expect(tester.getSize(find.byType(IrisConnections)).height, 108);
+          expect(hero.top, greaterThan(navRect.bottom));
+          final exit = tester.getRect(find.byKey(const ValueKey('exit')));
+          expect(hero.intersect(exit).size, const Size(108, 54));
+          final speed = tester.getRect(find.byType(IrisSpeed));
+          final quota = tester.getRect(find.byType(IrisQuota));
+          expect(speed.left, quota.right);
+          expect(speed.top, quota.top);
+          expect(speed.bottom, lessThanOrEqualTo(viewportRect.bottom));
           expect(viewportRect.bottom, lessThanOrEqualTo(size.height + 0.5));
 
           final scrollable = tester.state<ScrollableState>(
@@ -244,50 +253,6 @@ void main() {
                 'maxScrollExtent=${scrollable.position.maxScrollExtent}',
           );
 
-          final subBand = find.byType(IrisSubscriptionBand);
-          final subRect = tester.getRect(subBand);
-          expect(subRect.top, greaterThanOrEqualTo(viewportRect.top));
-          expect(subRect.bottom, lessThanOrEqualTo(viewportRect.bottom));
-          expect(find.byType(IrisQuotaRuler), findsNothing);
-
-          final uniqueNodes = {
-            for (final g in groups)
-              for (final p in g.all) p.name,
-          }.length;
-          for (final target in [
-            find.descendant(
-              of: subBand,
-              matching: find.text(
-                strings.nodesSummary(groups.length, uniqueNodes),
-              ),
-            ),
-            find.descendant(
-              of: subBand,
-              matching: find.byType(LastUpdateTimeText),
-            ),
-            find.descendant(of: subBand, matching: find.text(strings.sync)),
-          ]) {
-            expect(target, findsOneWidget);
-            final rect = tester.getRect(target);
-            expect(rect.left, greaterThanOrEqualTo(viewportRect.left));
-            expect(rect.right, lessThanOrEqualTo(viewportRect.right));
-            expect(rect.top, greaterThanOrEqualTo(viewportRect.top));
-            expect(rect.bottom, lessThanOrEqualTo(viewportRect.bottom));
-          }
-
-          final lastContainer = find.byType(IrisGroupQuickStrip);
-          expect(lastContainer, findsOneWidget);
-          final lastRect = tester.getRect(lastContainer);
-          expect(lastRect.top, greaterThanOrEqualTo(viewportRect.top));
-          expect(lastRect.bottom, lessThanOrEqualTo(viewportRect.bottom));
-
-          expect(subRect.height, 64);
-          expect(lastRect.top, subRect.bottom + 12);
-          expect(lastRect.height, groups.length == 2 ? 109 : 199);
-          expect(
-            viewportRect.bottom - lastRect.bottom,
-            size.height - (60 + 340 + 108 + 64 + 36 + lastRect.height),
-          );
           expect(tester.takeException(), isNull);
         },
       );

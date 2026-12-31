@@ -2,117 +2,137 @@ import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/battery.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'globe_arrival.dart';
 import 'globe_calibration.dart';
 import 'iris_blueprint.dart';
 import 'iris_calibration_panel.dart';
+import 'iris_glass.dart';
 import 'iris_modules.dart';
-import 'iris_paper.dart';
+import 'iris_telemetry.dart';
 
-bool globeLightMode(int cores, bool? powerSaver) =>
-    cores <= 4 || powerSaver == true;
+bool globeLightMode(int cores, bool? powerSaver, {bool mobile = true}) =>
+    cores <= (mobile ? 4 : 2) || powerSaver == true;
 
 class IrisGrid {
   IrisGrid(
     List<IrisSlot> slots,
-    Size size, {
-    required bool warning,
+    double width, {
+    required this.wide,
     required double scale,
-    bool overview = false,
-    int groupCount = 0,
-    double? windowWidth,
-    bool editing = false,
+    required int groupCount,
+    required bool tight,
   }) {
-    final wide = size.width >= 780;
-    final columns = wide ? 4 : 2;
-    final gap = wide
-        ? 12.0
-        : editing || (windowWidth ?? size.width) > 600
-        ? 10.0
-        : 8.0;
-    final rows = wide
-        ? (groupCount.clamp(0, 6) + 1) ~/ 2
-        : groupCount.clamp(0, 4);
-    final groupHeight = rows == 0 ? 104.0 : (wide ? 64.0 : 60.0) + rows * 45;
-    final heights = <double, double>{};
-    final unit = (size.width + gap) / columns;
-    final offset = warning ? 36.0 : 0.0;
-    var y = gap;
-    var column = 0;
-    var row = 0.0;
-    var last = 0.0;
-    for (final (index, slot) in slots.indexed) {
-      final module = slot.module;
-      final remaining = column == columns ? columns : columns - column;
-      final paired =
-          (index > 0 && slots[index - 1].module.columns == 1 && column > 0) ||
-          (index + 1 < slots.length && slots[index + 1].module.columns == 1);
-      final span = module.columns == 1 && !paired
-          ? remaining
-          : wide &&
-                (module == IrisModule.groups ||
-                    module == IrisModule.subscription)
-          ? columns
-          : module.columns;
-      if (column + span > columns) {
-        y += row + gap;
-        column = 0;
-        row = 0;
-      }
-      final h =
-          (!overview || editing
-              ? slot.tier.height
-              : switch (module) {
-                  IrisModule.speed => wide ? 108.0 : 96.0,
-                  IrisModule.traffic ||
-                  IrisModule.connections => wide ? 108.0 : 92.0,
-                  IrisModule.subscription => wide ? 64.0 : 76.0,
-                  IrisModule.groups => groupHeight,
-                  _ => slot.tier.height,
-                }) *
-          scale;
-      final rect = Rect.fromLTWH(column * unit, y, unit * span - gap, h);
-      rects[slot.module] = rect;
-
-      last = math.max(last, rect.bottom);
-      row = math.max(row, h);
-      heights[y] = row;
-      column += span;
-    }
-    final heroHeight = editing
-        ? (size.height * .43).clamp(324.0, 360.0) * scale
-        : overview
-        ? wide
-              ? ((windowWidth ?? size.width) >= 1100 ? 340.0 : 320.0)
-              : 224.0 + (size.width * .55).clamp(188.0, 220.0)
-        : 248.0 * scale;
-    hero = Rect.fromLTWH(0, offset, size.width, heroHeight);
-    if (hero.bottom > size.height) first = 'M01';
-    rects.updateAll((module, rect) {
-      final placed = Rect.fromLTWH(
-        rect.left,
-        rect.top + hero.bottom,
-        rect.width,
-        heights[rect.top]!,
+    final gap = tight ? 16.0 : 26.0;
+    double lift(IrisSlot slot) =>
+        (slot.tier.index - slot.module.initial.index) * 24;
+    final pair =
+        slots.length >= 2 &&
+        slots[0].module == IrisModule.status &&
+        slots[1].module == IrisModule.exit;
+    final combined =
+        pair && slots.length >= 3 && slots[2].module == IrisModule.mode;
+    var y = 0.0;
+    if (pair) {
+      final status = Rect.fromLTWH(
+        0,
+        0,
+        wide ? width * .62 : width - 21,
+        ((wide ? 257 : 214) + lift(slots.first)) * scale,
       );
-      if (placed.bottom > size.height) first ??= module.id;
-      return placed;
-    });
-    height = hero.bottom + last;
-    excess = math.max(0, (height - size.height).ceil());
+      final left = wide ? status.right - 108 : 25.0;
+      final exit = Rect.fromLTWH(
+        left,
+        status.bottom - (wide ? 54 : 22),
+        width - left,
+        ((wide ? 166 : 130) + lift(slots[1])) * scale,
+      );
+      rects[IrisModule.status] = status;
+      rects[IrisModule.exit] = exit;
+      y = exit.bottom;
+      if (combined) {
+        final mode = Rect.fromLTWH(
+          0,
+          wide ? status.bottom + 40 : y + gap,
+          wide ? width * .44 : width - 14,
+          56 * scale,
+        );
+        rects[IrisModule.mode] = mode;
+        y = math.max(y, mode.bottom);
+      }
+    }
+    for (
+      var i = combined
+          ? 3
+          : pair
+          ? 2
+          : 0;
+      i < slots.length;
+      i++
+    ) {
+      final slot = slots[i];
+      final module = slot.module;
+      if (y > 0) {
+        y += tight
+            ? 16
+            : wide
+            ? 64
+            : 32;
+      }
+      if (i + 1 < slots.length &&
+          {
+            module,
+            slots[i + 1].module,
+          }.containsAll([IrisModule.quota, IrisModule.speed])) {
+        final next = slots[++i];
+        final x = wide ? width * .06 : 11.0;
+        final w = wide ? width * .89 : width - x;
+        final height = ((wide ? 132 : 204) + lift(slot) + lift(next)) * scale;
+        telemetry = Rect.fromLTWH(x, y, w, height);
+        final ratio = module == IrisModule.quota ? .45 : .55;
+        rects[module] = Rect.fromLTWH(
+          x,
+          y,
+          wide ? w * ratio : w,
+          wide ? height : height / 2,
+        );
+        rects[next.module] = Rect.fromLTWH(
+          wide ? x + w * ratio : x,
+          wide ? y : y + height / 2,
+          wide ? w * (1 - ratio) : w,
+          wide ? height : height / 2,
+        );
+        y += height;
+        continue;
+      }
+      final rows = wide
+          ? (groupCount.clamp(0, 6) + 1) ~/ 2
+          : groupCount.clamp(0, 4);
+      final h = switch (module) {
+        IrisModule.status => (wide ? 257 : 214) + lift(slot),
+        IrisModule.exit => (wide ? 166 : 130) + lift(slot),
+        IrisModule.mode => 56.0,
+        IrisModule.speed || IrisModule.quota => 108 + lift(slot),
+        IrisModule.groups =>
+          (rows == 0 ? 104 : (wide ? 64 : 60) + rows * 45) + lift(slot),
+        IrisModule.subscription => (wide ? 64 : 76) + lift(slot),
+        IrisModule.traffic || IrisModule.connections => 108 + lift(slot),
+        _ => slot.tier.height,
+      };
+      rects[module] = Rect.fromLTWH(0, y, width, h * scale);
+      y += h * scale;
+    }
+    height = y;
   }
-  late final Rect hero;
+  final bool wide;
   late final double height;
-  late final int excess;
-  String? first;
+  Rect? telemetry;
   final rects = <IrisModule, Rect>{};
 }
 
@@ -120,16 +140,12 @@ class IrisBoard extends ConsumerStatefulWidget {
   const IrisBoard({
     super.key,
     required this.controller,
-    required this.active,
     required this.alert,
-    required this.hero,
-    this.groupCount = 0,
+    required this.groupCount,
     required this.tile,
   });
   final ScrollController controller;
-  final bool active;
   final Widget? alert;
-  final Widget hero;
   final int groupCount;
   final Widget Function(IrisSlot slot) tile;
   @override
@@ -137,513 +153,238 @@ class IrisBoard extends ConsumerStatefulWidget {
 }
 
 class _IrisBoardState extends ConsumerState<IrisBoard> {
-  List<IrisSlot>? draft;
-  final preview = ValueNotifier(const IrisGlobeLayout());
-  final reading = ValueNotifier<(double, double)>((0, 0));
-  void updatePreview(IrisGlobeLayout value) {
-    reading.value = (value.centerLon, value.centerLat);
-    preview.value = value;
-  }
+  final boundary = GlobalKey();
+  final saver = batteryOptimization?.powerSaver;
+  bool editing = false;
+  Future<void> edit(bool light) async {
+    if (editing) return;
+    final render =
+        boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
 
-  void changeLevel(IrisGlobeLayout value) =>
-      setState(() => preview.value = value);
-  IrisModule? selected;
-  bool reset = false;
-  IrisPanel page = IrisPanel.globe;
-  void select(IrisPanel next) => setState(() => page = next);
-  bool get editing => draft != null;
-  void move(IrisModule module, int to) {
-    setState(() {
-      selected = module;
-      final slots = draft!;
-      final from = slots.indexWhere((e) => e.module == module);
-      final item = from < 0
-          ? (module: module, tier: module.initial)
-          : slots.removeAt(from);
-      slots.insert(to.clamp(0, slots.length), item);
-    });
-  }
-
-  void add(IrisModule m) {
-    move(m, draft!.length);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !widget.controller.hasClients) return;
-      final end = widget.controller.position.maxScrollExtent;
-      if (context.disableAnimations) {
-        widget.controller.jumpTo(end);
-      } else {
-        widget.controller.animateTo(
-          end,
-          duration: IrisMotion.expand,
-          curve: IrisMotion.reveal,
-        );
-      }
-    });
-  }
-
-  ValueChanged<bool>? _visibility;
-  void finish() {
-    _visibility?.call(false);
-    _visibility = null;
-    setState(() => draft = null);
-  }
-
-  @override
-  void dispose() {
-    preview.dispose();
-    reading.dispose();
-    final restore = _visibility;
-    if (restore != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => restore(false));
-    }
-    super.dispose();
-  }
-
-  void save() {
-    ref
-        .read(appSettingProvider.notifier)
-        .update(
-          (state) => state.copyWith(
-            irisGlobeLayout: preview.value,
-            irisOverviewModules: writeSlots(
-              draft!,
-              reset ? null : state.irisOverviewModules,
-            ),
-          ),
-        );
-    finish();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final mobile = MediaQuery.sizeOf(context).width <= 600;
-    final saved = ref.watch(
-      appSettingProvider.select((s) => s.irisOverviewModules),
+    final snapshot = render.toImageSync(
+      pixelRatio: MediaQuery.devicePixelRatioOf(context).clamp(1, 2),
     );
-    final layout = editing
-        ? preview.value
-        : ref.watch(appSettingProvider.select((s) => s.irisGlobeLayout));
-    final top = MediaQuery.paddingOf(context).top;
-    final bottom = context.bottomInset;
-    final scale = math.max(
-      1.0,
-      MediaQuery.textScalerOf(context).scale(16) / 16,
-    );
-    return StreamBuilder<bool>(
-      stream: batteryOptimization?.powerSaver,
-      builder: (_, snapshot) => GlobeScope(
-        light: globeLightMode(Platform.numberOfProcessors, snapshot.data),
-        layout: layout,
-        change: editing ? updatePreview : null,
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final width = MediaQuery.sizeOf(context).width;
-            final x = editing
-                ? 18.0
-                : width >= 840
-                ? 24.0
-                : width > 600
-                ? 20.0
-                : 12.0;
-            final insets = EdgeInsets.fromLTRB(
-              x,
-              top + (mobile && !editing ? 56 : 12),
-              x,
-              bottom + 12,
-            );
-            final size = Size(
-              math.min(
-                width >= 840 ? 1160 : 760,
-                box.maxWidth - insets.horizontal,
-              ),
-              box.maxHeight - insets.vertical,
-            );
-
-            final allSlots =
-                draft ??
-                (saved == null ? defaultSlots(irisDefaults) : readSlots(saved));
-            final slots = editing
-                ? allSlots
-                : [
-                    for (final slot in allSlots)
-                      if (layout.level(anchorOf(slot.module)) != 'hidden') slot,
-                  ];
-            final missing = <IrisModule>[
-              if (editing)
-                for (final m in IrisModule.values)
-                  if (m != IrisModule.alerts &&
-                      !slots.any((e) => e.module == m))
-                    m,
-            ];
-            final grid = IrisGrid(
-              slots,
-              editing ? Size(size.width, math.max(0, size.height - 82)) : size,
-              warning: widget.alert != null,
-              overview: true,
-              groupCount: widget.groupCount,
-              windowWidth: width,
-              editing: editing,
-              scale: scale,
-            );
-            void edit() {
-              _visibility = context
-                  .getInheritedWidgetOfExactType<CalibrationHost>()
-                  ?.onEditing;
-              _visibility?.call(true);
-              setState(() {
-                updatePreview(layout);
-                selected = null;
-                reset = false;
-                page = IrisPanel.globe;
-                draft = saved == null
-                    ? defaultSlots(irisDefaults)
-                    : [...allSlots];
-              });
-            }
-
-            return CustomPaint(
-              foregroundPainter: editing ? const IrisPaper() : null,
-              child: _board(
-                context,
-                insets: insets,
-                grid: grid,
-                slots: slots,
-                layout: layout,
-                missing: missing,
-                size: size,
-                scale: scale,
-                mobile: mobile,
-                canImport: saved == null,
-                edit: edit,
-              ),
-            );
-          },
-        ),
+    final host = context
+        .getInheritedWidgetOfExactType<CalibrationHost>()
+        ?.onEditing;
+    editing = true;
+    host?.call(true);
+    final duration = context.motionDuration(const Duration(milliseconds: 180));
+    final route = PageRouteBuilder<void>(
+      transitionDuration: duration,
+      reverseTransitionDuration: duration,
+      pageBuilder: (context, animation, _) => IrisCalibrationPanel(
+        snapshot: snapshot,
+        light: light,
+        animation: animation,
       ),
     );
+    try {
+      await Navigator.of(context).push(route);
+      await route.completed;
+    } finally {
+      snapshot.dispose();
+      editing = false;
+      host?.call(false);
+    }
   }
 
-  String _status(
-    List<IrisSlot> slots,
-    IrisGlobeLayout layout,
-    Size size,
-    double scale,
-  ) {
-    final strings = context.appLocalizations;
-    final visible = slots
-        .where((slot) => layout.level(anchorOf(slot.module)) != 'hidden')
-        .toList();
-    final status = IrisGrid(
-      visible,
-      Size(size.width, math.max(0, size.height - 82)),
-      warning: widget.alert != null,
-      overview: true,
-      editing: true,
-      scale: scale,
-    );
-    final first = visible
-        .where((slot) => slot.module.id == status.first)
-        .firstOrNull;
-    return status.first == null
-        ? strings.irisFits
-        : '${first?.module.label(context) ?? strings.irisGlobe} · ${strings.irisOverflow} +${status.excess} dp';
-  }
-
-  Widget _board(
-    BuildContext context, {
-    required EdgeInsets insets,
-    required IrisGrid grid,
-    required List<IrisSlot> slots,
-    required IrisGlobeLayout layout,
-    required List<IrisModule> missing,
-    required Size size,
-    required double scale,
-    required bool mobile,
-    required bool canImport,
-    required VoidCallback edit,
-  }) {
-    final row = 44.0 * scale;
-    final height = math.min(
-      math.max(52.0, (size.height - 82) * .55),
-      switch (page) {
-        IrisPanel.globe => 52 + row * 2,
-        IrisPanel.visibility => 52 + row * 4,
-        IrisPanel.add => MediaQuery.sizeOf(context).height * .26,
-      },
-    );
-    return Padding(
-      padding: insets.copyWith(top: editing ? insets.top : 0),
-      child: Center(
-        child: SizedBox(
-          width: size.width,
-          child: Column(
-            children: [
-              if (editing)
-                IrisEditBar(
-                  message: _status(slots, layout, size, scale),
-                  adding: page == IrisPanel.add,
-                  onCancel: finish,
-                  onReset: _reset,
-                  onSave: save,
-                  onAdd: missing.isEmpty && page != IrisPanel.add
-                      ? null
-                      : () => select(
-                          page == IrisPanel.add
-                              ? IrisPanel.globe
-                              : IrisPanel.add,
-                        ),
-                  onImport: !canImport
-                      ? null
-                      : () => setState(() {
-                          selected = null;
-                          draft = importSlots([
-                            for (final m in IrisModule.values) ?m.legacy,
-                          ]);
-                          page = IrisPanel.globe;
-                        }),
-                ),
-              Expanded(
-                key: const ValueKey('iris-scroll'),
+  Widget panels(List<IrisSlot> slots, IrisGrid grid) {
+    final joint = grid.telemetry;
+    final parts = [
+      for (final slot in slots)
+        if (joint != null &&
+            (slot.module == IrisModule.quota ||
+                slot.module == IrisModule.speed))
+          slot,
+    ];
+    return SizedBox(
+      height: grid.height,
+      child: Stack(
+        children: [
+          for (final slot in slots)
+            if (!parts.contains(slot))
+              Positioned.fromRect(
+                key: ValueKey(slot.module.id),
+                rect: grid.rects[slot.module]!,
+                child: switch (slot.module) {
+                  IrisModule.exit => BackdropGroup(
+                    child: IrisGlass(GlassDepth.exit, child: widget.tile(slot)),
+                  ),
+                  IrisModule.status => IrisGlass(
+                    GlassDepth.status,
+                    child: widget.tile(slot),
+                  ),
+                  IrisModule.mode => IrisGlass(
+                    GlassDepth.mode,
+                    child: widget.tile(slot),
+                  ),
+                  _ => IrisGlass(
+                    GlassDepth.telemetry,
+                    child: widget.tile(slot),
+                  ),
+                },
+              ),
+          if (joint != null)
+            Positioned.fromRect(
+              rect: joint,
+              child: IrisGlass(
+                GlassDepth.telemetry,
                 child: Stack(
-                  fit: StackFit.expand,
                   children: [
-                    Scrollbar(
-                      controller: widget.controller,
-                      thumbVisibility: !mobile,
-                      child: SingleChildScrollView(
-                        controller: widget.controller,
-                        padding: EdgeInsets.only(
-                          top: editing ? 0 : insets.top,
-                          bottom: editing
-                              ? math.max(
-                                  height + 10,
-                                  size.height - grid.height + grid.hero.bottom,
-                                )
-                              : context.bottomInset > 0
-                              ? IrisSpace.dockBreathing
-                              : 0,
-                        ),
-                        child: SizedBox(
-                          height: grid.height,
-                          child: Stack(
-                            children: _frames(
-                              grid,
-                              slots,
-                              edit,
-                              layout,
-                            ).toList(),
-                          ),
-                        ),
+                    for (final part in parts)
+                      Positioned.fromRect(
+                        rect: grid.rects[part.module]!.shift(-joint.topLeft),
+                        child: widget.tile(part),
                       ),
-                    ),
-                    if (editing)
+                    if (grid.wide)
                       Positioned(
-                        left: 0,
-                        right: 0,
+                        left: grid.rects[parts.first.module]!.width,
+                        top: 0,
                         bottom: 0,
-                        child: IrisCalibrationPanel(
-                          page: page,
-                          select: select,
-                          preview: preview,
-                          slots: slots,
-                          missing: missing,
-                          onAdd: add,
-                          onLayout: () => jump(grid),
-                          change: changeLevel,
-                          rowHeight: row,
-                          height: height,
+                        child: const Center(child: TelemetryDivider()),
+                      )
+                    else
+                      Center(
+                        child: Container(
+                          height: 1,
+                          margin: const EdgeInsets.symmetric(horizontal: 24),
+                          color: context.colorScheme.irisInk1.withValues(
+                            alpha: .14,
+                          ),
                         ),
                       ),
                   ],
                 ),
               ),
-            ],
-          ),
-        ),
+            ),
+        ],
       ),
     );
   }
 
-  void _reset() => setState(() {
-    updatePreview(initialGlobeLayout);
-    selected = null;
-    reset = true;
-    draft = defaultSlots(irisDefaults);
-    page = IrisPanel.globe;
-  });
-
-  void jump(IrisGrid grid) {
-    final position = widget.controller.position;
-    final end = math.min(grid.hero.bottom, position.maxScrollExtent);
-    final target = position.pixels > end / 2 ? 0.0 : end;
-    if (context.disableAnimations) {
-      position.jumpTo(target);
-    } else {
-      position.animateTo(
-        target,
-        duration: IrisMotion.expand,
-        curve: IrisMotion.reveal,
-      );
-    }
-  }
-
-  Widget _hero() {
-    if (!editing) return widget.hero;
-    return ValueListenableBuilder(
-      valueListenable: preview,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 44),
-        child: widget.hero,
-      ),
-      builder: (context, value, child) => GlobeScope(
-        layout: value,
-        change: updatePreview,
-        reading: reading,
-        child: child!,
-      ),
+  Widget header(bool light) {
+    final s = context.appLocalizations;
+    return Row(
+      children: [
+        Expanded(child: Text(s.overview, style: glassText(context, 21, true))),
+        IrisTool(
+          label: s.irisEditLayout,
+          glyph: AppGlyphs.edit,
+          text: true,
+          onTap: () => edit(light),
+        ),
+      ],
     );
   }
 
-  bool _reading(IrisSlot slot) => switch (slot.module) {
-    IrisModule.speed || IrisModule.subscription || IrisModule.groups => true,
-    _ => false,
-  };
-
-  Widget _tile(IrisSlot slot) {
-    final tile = widget.tile(slot);
-    final legacy = slot.module.legacy != null;
-    if (editing && _reading(slot)) return tile;
-    if (!legacy && editing && slot.tier == IrisTier.small) {
-      return FittedBox(
-        fit: BoxFit.contain,
-        child: SizedBox(
-          width: slot.module.columns * 84.0,
-          height: 56,
-          child: tile,
-        ),
-      );
-    }
-    if (!legacy || !editing && slot.tier == IrisTier.large) return tile;
-    return FittedBox(
-      fit: BoxFit.contain,
-      child: SizedBox(width: 320, height: 184, child: tile),
+  @override
+  Widget build(BuildContext context) {
+    final saved = ref.watch(
+      appSettingProvider.select((s) => s.irisOverviewModules),
     );
-  }
-
-  Iterable<Widget> _frames(
-    IrisGrid grid,
-    List<IrisSlot> slots,
-    VoidCallback edit,
-    IrisGlobeLayout layout,
-  ) {
-    final strings = context.appLocalizations;
-    return [
-      if (widget.alert case final alert?)
-        Positioned(top: 0, left: 0, right: 0, height: 36, child: alert),
-      Positioned.fromRect(
-        key: const ValueKey('M01'),
-        rect: grid.hero,
-        child: IrisFrame(
-          index: 0,
-          muted: !editing && !widget.active,
-          editing: editing,
-          onEdit: edit,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              _hero(),
-              if (editing)
-                Positioned(
-                  left: 12,
-                  right: 12,
-                  bottom: 0,
-                  child: IrisComposition(preview: preview, reading: reading),
-                ),
-              if (!editing)
-                Positioned(
-                  right: 0,
-                  top: grid.hero.width >= 780 ? 0 : 64,
-                  child: GlobeArrival(
-                    GlobeBeat.status,
-                    child: IrisTool(
-                      calibrate: true,
-                      label: strings.irisCalibrate,
-                      glyph: AppGlyphs.edit,
-                      onTap: edit,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-      for (final (i, slot) in slots.indexed)
-        AnimatedPositioned(
-          key: ValueKey(slot.module),
-          top: grid.rects[slot.module]!.top,
-          left: grid.rects[slot.module]!.left,
-          duration: context.motionDuration(
-            editing ? IrisMotion.leave : IrisMotion.expand,
-          ),
-          curve: editing ? IrisHandle.settle : IrisMotion.enter,
-          child: SizedBox.fromSize(
-            size: grid.rects[slot.module]!.size,
-            child: Opacity(
-              opacity: layout.level(anchorOf(slot.module)) == 'hidden'
-                  ? .65
-                  : 1,
-              child: GlobeArrival(
-                slot.module == IrisModule.groups ||
-                        slot.module == IrisModule.subscription
-                    ? GlobeBeat.ribbon
-                    : GlobeBeat.metric,
-                child: IrisFrame(
-                  index: !editing && slot.module == IrisModule.speed
-                      ? 0
-                      : i + 1,
-                  muted: !widget.active || editing,
-                  editing: editing,
-                  onEdit: edit,
-                  controls: !editing
-                      ? null
-                      : IrisHandle(
-                          slot: slot,
-                          selected: selected == slot.module,
-                          select: () => setState(() => selected = slot.module),
-                          inline: _reading(slot),
-                          level: layout.level(anchorOf(slot.module)),
-                          cycle: () => changeLevel(
-                            preview.value.cycle(anchorOf(slot.module)),
-                          ),
-                          summary: _reading(slot) || slot.tier == IrisTier.small
-                              ? _tile(slot)
-                              : null,
-                          index: i,
-                          length: slots.length,
-                          onMove: move,
-                          onRemove: () => setState(() {
-                            if (selected == slot.module) selected = null;
-                            draft!.remove(slot);
-                          }),
-                          onResize: (tier) => setState(
-                            () => draft![i] = (module: slot.module, tier: tier),
+    final layout = ref.watch(
+      appSettingProvider.select((s) => s.irisGlobeLayout),
+    );
+    final windowWidth = MediaQuery.sizeOf(context).width;
+    final slots = overviewSlots(saved)
+        .map(
+          (slot) => slot.module.tiers(windowWidth).contains(slot.tier)
+              ? slot
+              : (module: slot.module, tier: slot.module.initial),
+        )
+        .where(
+          (slot) =>
+              slot.module == IrisModule.status ||
+              layout.level(anchorOf(slot.module)) != 'hidden',
+        )
+        .toList();
+    final bottom = context.bottomInset;
+    final top = MediaQuery.paddingOf(context).top;
+    final scale = math.max(
+      1.0,
+      MediaQuery.textScalerOf(context).scale(16) / 16,
+    );
+    return StreamBuilder<bool>(
+      stream: saver,
+      builder: (context, snapshot) {
+        final light = globeLightMode(
+          Platform.numberOfProcessors,
+          snapshot.data,
+          mobile: Platform.isAndroid || Platform.isIOS,
+        );
+        return GlobeScope(
+          light: light,
+          layout: layout,
+          change: null,
+          child: RepaintBoundary(
+            key: boundary,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                const IrisBackdrop(),
+                LayoutBuilder(
+                  builder: (context, box) {
+                    final wide = box.maxWidth >= 840;
+                    final tight = box.maxHeight - top - bottom < 740;
+                    final width = math.min(
+                      wide ? 980.0 : 690.0,
+                      math.max(0.0, box.maxWidth - 32),
+                    );
+                    final grid = IrisGrid(
+                      slots,
+                      width,
+                      wide: wide,
+                      scale: scale,
+                      groupCount: widget.groupCount,
+                      tight: tight,
+                    );
+                    return GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onLongPress: () => edit(light),
+                      child: SingleChildScrollView(
+                        controller: widget.controller,
+                        padding: EdgeInsets.only(
+                          top:
+                              top +
+                              (tight
+                                  ? 8
+                                  : wide
+                                  ? 44
+                                  : 20),
+                          bottom: bottom + 32,
+                        ),
+                        child: Center(
+                          child: SizedBox(
+                            width: width,
+                            child: BackdropGroup(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  header(light),
+                                  SizedBox(
+                                    height: tight
+                                        ? 16
+                                        : wide
+                                        ? 60
+                                        : 41,
+                                  ),
+                                  ?widget.alert,
+                                  panels(slots, grid),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                  child:
-                      editing && (_reading(slot) || slot.tier == IrisTier.small)
-                      ? const SizedBox.shrink()
-                      : FractionallySizedBox(
-                          widthFactor:
-                              layout.level(anchorOf(slot.module)) == 'compact'
-                              ? .84
-                              : 1,
-                          child: _tile(slot),
-                        ),
+                      ),
+                    );
+                  },
                 ),
-              ),
+              ],
             ),
           ),
-        ),
-    ];
+        );
+      },
+    );
   }
 }

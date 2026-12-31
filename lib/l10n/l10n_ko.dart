@@ -5851,4 +5851,67 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get searchSelect => '항목 선택';
+
+  @override
+  String get irisEditLayout => '레이아웃 편집';
+
+  @override
+  String get irisOffline => '연결 안 됨';
+
+  @override
+  String get irisStarting => '연결 중';
+
+  @override
+  String get irisStopping => '연결 해제 중';
+
+  @override
+  String get irisConnect => '선을 눌러 연결';
+
+  @override
+  String get irisDisconnect => '선을 눌러 연결 해제';
+
+  @override
+  String get irisLocal => '로컬 직접 연결';
+
+  @override
+  String get irisDuration => '연결 시간';
+
+  @override
+  String get irisConnection => '연결 상태';
+
+  @override
+  String get irisExit => '현재 출구';
+
+  @override
+  String get irisMode => '프록시 모드';
+
+  @override
+  String get irisQuota => '구독 사용량';
+
+  @override
+  String get irisRate => '네트워크 속도';
+
+  @override
+  String get irisSearch => '모듈 또는 작업 검색…';
+
+  @override
+  String get irisInterval => '새로 고침 간격';
+
+  @override
+  String get irisUnit => '속도 단위';
+
+  @override
+  String get irisSecond => '매초';
+
+  @override
+  String get irisHide => '숨기기';
+
+  @override
+  String get irisSmall => '작게';
+
+  @override
+  String get irisMedium => '중간';
+
+  @override
+  String get irisRestore => '연결 제어를 위해 연결 상태 모듈을 복원할까요?';
 }

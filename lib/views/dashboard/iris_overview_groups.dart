@@ -86,19 +86,15 @@ class _OverviewGroups {
 class _ExitMap extends ConsumerStatefulWidget {
   const _ExitMap({
     required this.link,
-    required this.delay,
     required this.node,
-    required this.embedded,
     required this.mode,
     required this.active,
     required this.paused,
     required this.available,
   });
 
-  final int? delay;
   final String? node;
   final GlobeLink link;
-  final bool embedded;
   final Mode mode;
   final bool active;
   final bool paused;
@@ -154,20 +150,7 @@ class _ExitMapState extends ConsumerState<_ExitMap> {
         'LOCAL → ${irisDestinationLabelOf(upperProbed)}',
       _ => context.appLocalizations.noData,
     };
-    if (widget.embedded) {
-      return GlobeScene(
-        link: widget.link,
-        active: widget.active && !widget.paused,
-        mode: widget.mode,
-        region: upperProbed,
-        hudText: widget.link == GlobeLink.normal ? hudText : null,
-        surface: context.colorScheme.surface,
-        delay: widget.delay,
-        ink: context.colorScheme.onSurface,
-      );
-    }
     return IrisMap(
-      embedded: widget.embedded,
       beat: name == null
           ? 0
           : ref.watch(runTimeProvider.select((time) => (time ?? 0) ~/ 1000)),

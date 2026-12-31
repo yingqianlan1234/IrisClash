@@ -8,9 +8,9 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
-import 'package:fl_clash/views/dashboard/iris_blueprint.dart';
+
 import 'package:fl_clash/views/dashboard/iris_board.dart';
-import 'package:fl_clash/views/dashboard/iris_modules.dart';
+
 import 'package:fl_clash/views/dashboard/iris_overview_bands.dart';
 import 'package:fl_clash/views/dashboard/globe_scene.dart';
 import 'package:fl_clash/views/dashboard/iris_overview.dart';
@@ -18,6 +18,8 @@ import 'package:fl_clash/views/dashboard/iris_telemetry.dart';
 import 'package:fl_clash/views/dashboard/widgets/live_status.dart';
 import 'package:fl_clash/views/dashboard/widgets/outbound_mode.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
+import 'package:fl_clash/views/dashboard/widgets/current_outbound_toggle.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart';
@@ -105,6 +107,10 @@ Future<(ProviderContainer, _StubSetupAction)> pumpOverview(
   Size size = const Size(1280, 900),
   Mode mode = Mode.rule,
   bool running = true,
+  double scale = 1,
+  List<String>? saved,
+  SetupAction? action,
+  Brightness brightness = Brightness.light,
   double? inset,
   String? currentGroupName = '📨 Telegram',
   String? probedCountry = 'SG',
@@ -112,6 +118,11 @@ Future<(ProviderContainer, _StubSetupAction)> pumpOverview(
   Map<String, String>? selectedMap,
   String? matchTarget,
 }) async {
+  tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(
+    tester.binding.platformDispatcher.clearAccessibilityFeaturesTestValue,
+  );
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -153,7 +164,10 @@ Future<(ProviderContainer, _StubSetupAction)> pumpOverview(
         profile.id,
       ).overrideWith((_) async => matchTarget),
       groupsProvider.overrideWithValue(effectiveGroups),
-      setupActionProvider.overrideWith(() => setupAction),
+      setupActionProvider.overrideWith(() => action ?? setupAction),
+      appSettingProvider.overrideWithBuild(
+        (_, _) => AppSettingProps(irisOverviewModules: saved),
+      ),
       outboundIpProbeProvider.overrideWith(
         () => _StaticOutboundIpProbe(probeState),
       ),
@@ -166,11 +180,19 @@ Future<(ProviderContainer, _StubSetupAction)> pumpOverview(
     UncontrolledProviderScope(
       container: container,
       child: TestApp(
+        homeBuilder: (child) => Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(scale)),
+            child: child,
+          ),
+        ),
         theme: ThemeData(
           colorScheme: irisScheme(
             seededColorScheme(
               seedColor: const Color(0xFF03A9F4),
-              brightness: Brightness.light,
+              brightness: brightness,
             ),
           ),
         ),
@@ -193,7 +215,11 @@ void main() {
   testWidgets('delay stays local and mode changes reuse the catalog', (
     tester,
   ) async {
-    final (container, _) = await pumpOverview(tester, probedCountry: null);
+    final (container, _) = await pumpOverview(
+      tester,
+      probedCountry: null,
+      saved: const ['M04'],
+    );
     IrisGroupQuickStrip strip() =>
         tester.widget(find.byType(IrisGroupQuickStrip));
     final catalog = strip().labelCatalog;
@@ -204,7 +230,12 @@ void main() {
         .read(delayDataSourceProvider.notifier)
         .setDelay(Delay(url: url, name: sampleGroups.first.now!, value: 42));
     await tester.pump();
-    expect(tester.widget<GlobeScene>(find.byType(GlobeScene)).delay, 42);
+    expect(
+      tester
+          .widget<IrisPrimaryExitCard>(find.byType(IrisPrimaryExitCard))
+          .delay,
+      42,
+    );
     expect(tester.widget(find.byType(IrisBoard)), same(board));
     await tester.tap(find.text(currentAppLocalizations.global));
     await tester.pumpAndSettle();
@@ -219,10 +250,10 @@ void main() {
 
     expect(find.byType(OutboundModeBar), findsNothing);
     expect(find.byType(LiveStatusButton), findsNothing);
-    expect(find.byType(IrisHalftoneWave), findsNWidgets(2));
-    expect(find.byType(GlobeScene), findsOneWidget);
-    expect(find.text(strings.nodesSummary(5, 5)), findsOneWidget);
-    expect(find.text(strings.sync), findsOneWidget);
+    expect(find.byType(IrisSpeed), findsOneWidget);
+    expect(find.byType(GlobeScene), findsNothing);
+    expect(find.byType(IrisQuota), findsOneWidget);
+    expect(find.textContaining('00:00:35'), findsOneWidget);
     expect(
       find.descendant(of: exitCard, matching: find.text('日常使用')),
       findsOneWidget,
@@ -293,7 +324,7 @@ void main() {
       find.descendant(of: exitCard, matching: find.text('新加坡 aws 1Gbps')),
       findsNothing,
     );
-    expect(find.text('GLOBAL · UNAVAILABLE'), findsOneWidget);
+    expect(find.text(strings.nodeUntested), findsOneWidget);
   });
 
   testWidgets('rule mode excludes leading visible GLOBAL group', (
@@ -429,9 +460,15 @@ void main() {
 
       await tester.tap(find.text(strings.direct));
       await tester.pumpAndSettle();
-      expect(find.text('DIRECT · LOCAL'), findsOneWidget);
       expect(
-        find.descendant(of: exitCard, matching: find.text(strings.direct)),
+        find.descendant(
+          of: exitCard,
+          matching: find.text(strings.nodeUntested),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: exitCard, matching: find.text(strings.irisLocal)),
         findsOneWidget,
       );
       expect(
@@ -453,126 +490,79 @@ void main() {
     },
   );
 
-  for (final (size, inset, heroHeight) in [
-    (const Size(390, 844), 174.0, 425.3),
-    (const Size(360, 640), 96.0, 412.0),
+  for (final (size, inset) in [
+    (const Size(390, 844), 174.0),
+    (const Size(360, 640), 96.0),
   ]) {
-    testWidgets(
-      'phone shell scrolls default modules clear of navigation at $size',
-      (tester) async {
-        await pumpOverview(tester, size: size, inset: inset);
-        final frames = find.byType(IrisFrame);
-        expect(frames, findsNWidgets(6));
-        final last = tester.getRect(find.byType(IrisGroupQuickStrip));
-        final first = tester.getRect(frames.first);
-        expect(first.height, closeTo(heroHeight, .01));
-        expect(first.top, 56);
-        expect(last.height, 240);
-        expect(
-          last.bottom - first.top,
-          closeTo(heroHeight + 96 + 92 + 76 + 240 + 32, .01),
-        );
-        final position = tester
-            .state<ScrollableState>(
-              find
-                  .descendant(
-                    of: find.byType(IrisOverview),
-                    matching: find.byType(Scrollable),
-                  )
-                  .first,
-            )
-            .position;
-        expect(
-          position.maxScrollExtent,
-          closeTo(last.bottom + 28 + 12 + inset - size.height, .01),
-        );
-        expect(
-          last.bottom - position.maxScrollExtent,
-          lessThanOrEqualTo(size.height - inset),
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
+    testWidgets('phone shell scrolls the last reading clear at $size', (
+      tester,
+    ) async {
+      await pumpOverview(tester, size: size, inset: inset);
+      final status = tester.getRect(find.byType(IrisPowerSwitch));
+      final exit = tester.getRect(find.byType(IrisPrimaryExitCard));
+      expect(exit.left - status.left, 25);
+      expect(status.bottom - exit.top, 22);
+      final board = tester.widget<IrisBoard>(find.byType(IrisBoard));
+      board.controller.jumpTo(board.controller.position.maxScrollExtent);
+      await tester.pump();
+      expect(
+        tester.getBottomLeft(find.byType(IrisSpeed)).dy,
+        lessThanOrEqualTo(size.height - inset),
+      );
+      expect(tester.takeException(), isNull);
+    });
   }
-  testWidgets(
-    'stopped overview stays readable and edit cancellation is local',
-    (tester) async {
-      final (container, _) = await pumpOverview(tester, running: false);
-      final s = currentAppLocalizations;
-      expect(find.text(s.disconnected), findsOneWidget);
-      expect(find.byKey(const ValueKey('iris-muted')), findsNWidgets(6));
-      await tester.tap(find.byTooltip(s.irisCalibrate));
-      await tester.pumpAndSettle();
-      expect(find.text('M01'), findsNothing);
-      expect(find.byKey(const ValueKey('M01')), findsOneWidget);
-      expect(find.byType(IrisHandle), findsNWidgets(5));
-      await tester.tap(find.byTooltip(s.remove).first);
-      await tester.pumpAndSettle();
-      expect(find.byType(IrisSpeed), findsNothing);
-      await tester.tap(find.byTooltip(s.cancel));
-      await tester.pumpAndSettle();
-      expect(container.read(appSettingProvider).irisOverviewModules, isNull);
-      expect(find.byType(IrisSpeed), findsOneWidget);
-    },
-  );
-  testWidgets('remove all, reopen and add a module with reduced motion', (
+  testWidgets('large type and a long exit keep the action clear', (
     tester,
   ) async {
-    tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(
-      tester.binding.platformDispatcher.clearAccessibilityFeaturesTestValue,
+    final name = 'Very long custom label ' * 10;
+    await pumpOverview(
+      tester,
+      scale: 1.8,
+      size: const Size(360, 640),
+      groups: [
+        Group(
+          name: 'remote',
+          hidden: false,
+          type: GroupType.Selector,
+          now: name,
+          all: [Proxy(name: name, type: 'AnyTLS')],
+        ),
+      ],
+      selectedMap: {'remote': name},
     );
-    final (container, _) = await pumpOverview(tester);
-    final s = currentAppLocalizations;
-    Future<void> tap(Finder target) async {
-      await tester.tap(target);
-      await tester.pumpAndSettle();
-    }
-
-    await tap(find.byTooltip(s.irisCalibrate));
-    for (var i = 0; i < 5; i++) {
-      await tap(find.byTooltip(s.remove).first);
-    }
-    expect(find.byTooltip(s.remove), findsNothing);
-    await tap(find.text(s.done));
-    expect(container.read(appSettingProvider).irisOverviewModules, isEmpty);
-    expect(find.byType(IrisPrimaryExitCard), findsOneWidget);
-    await tap(find.byTooltip(s.irisCalibrate));
-    await tap(find.byTooltip(s.add));
-    await tap(find.text('112 dp\n${s.networkSpeed}'));
-    await tap(find.text(s.done));
-    expect(container.read(appSettingProvider).irisOverviewModules, [
-      'M02:medium',
-    ]);
-    expect(find.byType(IrisHalftoneWave), findsNWidgets(2));
+    final text = tester.widget<Text>(find.textContaining('custom label').first);
+    expect(text.maxLines, 2);
+    expect(text.overflow, TextOverflow.ellipsis);
+    expect(
+      tester
+          .getBottomLeft(find.text(currentAppLocalizations.irisDisconnect))
+          .dy,
+      lessThan(tester.getTopLeft(find.byType(IrisPrimaryExitCard)).dy),
+    );
     expect(tester.takeException(), isNull);
   });
-  testWidgets('drag a grip to another slot and keep the fixed controls', (
+  testWidgets('return and space request a toggle from the line', (
     tester,
   ) async {
-    final (container, _) = await pumpOverview(tester);
-    final s = currentAppLocalizations;
-    await tester.longPressAt(tester.getCenter(find.byType(IrisSpeed)));
-    await tester.pumpAndSettle();
-    Offset grip(String label) => tester.getCenter(
-      find
-          .descendant(of: find.byType(IrisHandle), matching: find.text(label))
-          .first,
-    );
-    final drag = await tester.startGesture(grip(s.networkSpeed));
-    await tester.pump(const Duration(milliseconds: 600));
-    await drag.moveTo(grip(s.connections));
-    await drag.up();
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(s.done));
-    await tester.pumpAndSettle();
-    expect(
-      readSlots(
-        container.read(appSettingProvider).irisOverviewModules,
-      ).first.module,
-      IrisModule.connections,
-    );
-    expect(find.byType(IrisPrimaryExitCard), findsOneWidget);
+    final action = _Toggle();
+    await pumpOverview(tester, action: action, running: false);
+    final label = find.text(currentAppLocalizations.irisConnect);
+    Focus.of(tester.element(label)).requestFocus();
+    await tester.pump();
+    for (final key in [LogicalKeyboardKey.enter, LogicalKeyboardKey.space]) {
+      await tester.sendKeyEvent(key);
+      await tester.pump();
+    }
+    expect(action.calls, 2);
   });
+}
+
+class _Toggle extends SetupAction {
+  int calls = 0;
+  @override
+  Future<bool> setRunning(bool running, {bool initialize = false}) async {
+    calls++;
+    return true;
+  }
 }

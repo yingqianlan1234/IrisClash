@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
@@ -9,59 +10,169 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../usage/usage.dart';
-import 'style.dart';
 import 'globe_calibration.dart';
+import 'iris_glass.dart';
+import 'style.dart';
 
-class IrisSpeed extends ConsumerWidget {
+class IrisSpeed extends ConsumerStatefulWidget {
   const IrisSpeed({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final samples = ref.watch(trafficsProvider).list;
-    final latest = samples.safeLast(const Traffic());
-    final scheme = context.colorScheme;
-    final strings = context.appLocalizations;
-    final width = MediaQuery.sizeOf(context).width;
+  ConsumerState<IrisSpeed> createState() => _IrisSpeedState();
+}
+
+class _IrisSpeedState extends ConsumerState<IrisSpeed> {
+  Traffic sample = const Traffic();
+  Timer? throttle;
+  @override
+  void initState() {
+    super.initState();
+    sample = ref.read(trafficsProvider).list.safeLast(const Traffic());
+  }
+
+  @override
+  void dispose() {
+    throttle?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final options = GlobeScope.of(context)?.layout.anchors;
+    final interval = int.tryParse(options?['interval'] ?? '') ?? 1;
+    final unit = options?['unit'] == 'KB/s' ? 'KB/s' : 'MB/s';
+    final running = ref.watch(isStartProvider);
+    if (!running) {
+      sample = const Traffic();
+      throttle?.cancel();
+    }
+    ref.listen(trafficsProvider, (_, next) {
+      if (!running || throttle?.isActive == true) return;
+      if (interval <= 1) {
+        setState(() => sample = next.list.safeLast(const Traffic()));
+        return;
+      }
+      throttle = Timer(Duration(seconds: interval), () {
+        setState(
+          () => sample = ref
+              .read(trafficsProvider)
+              .list
+              .safeLast(const Traffic()),
+        );
+      });
+    });
+    final s = context.appLocalizations;
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: width >= 840
-          ? 12
-          : width > 600
-          ? 10
-          : 8,
       children: [
         for (final down in [true, false]) ...[
+          if (!down) const TelemetryDivider(),
           Expanded(
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                color: scheme.irisSurface,
-                shape: IrisRadius.sheetShape(
-                  side: BorderSide(color: scheme.irisLineSurface),
-                ),
-                shadows: IrisShadows.surface(scheme.brightness),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: MediaQuery.sizeOf(context).width >= 840 ? 34 : 24,
               ),
-              child: _TelemetryCell(
-                label: down ? strings.download : strings.upload,
-                value: down ? latest.down : latest.up,
-                kind: _Reading.speed,
-                direction: down ? '↓ ' : '↑ ',
-                foot: IrisHalftoneWave(
-                  values: [
-                    for (final sample in samples.skip(
-                      math.max(0, samples.length - 12),
-                    ))
-                      (down ? sample.down : sample.up).toDouble(),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      down ? '↓   ${s.download}' : '↑   ${s.upload}',
+                      style: glassText(context, 15),
+                    ),
+                    const SizedBox(height: 10),
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text:
+                                ((down ? sample.down : sample.up) /
+                                        (unit == 'MB/s' ? 1048576 : 1024))
+                                    .toStringAsFixed(2),
+                          ),
+                          TextSpan(text: '  $unit', style: glassText(context)),
+                        ],
+                      ),
+                      style: glassText(context, 21, true),
+                    ),
                   ],
-                  stroke: down ? scheme.irisInk1 : scheme.irisInk3,
-                  dotInk: (down ? scheme.irisInk1 : scheme.irisInk3).withValues(
-                    alpha: 0.08,
-                  ),
-                  dashed: !down,
                 ),
               ),
             ),
           ),
         ],
       ],
+    );
+  }
+}
+
+class TelemetryDivider extends StatelessWidget {
+  const TelemetryDivider({super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 1,
+    height: 56,
+    color: context.colorScheme.irisInk1.withValues(alpha: .14),
+  );
+}
+
+class IrisQuota extends ConsumerWidget {
+  const IrisQuota({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final quota = ref.watch(
+      currentProfileProvider.select((p) => p?.subscriptionInfo),
+    );
+    final used = (quota?.upload ?? 0) + (quota?.download ?? 0);
+    final total = quota?.total ?? 0;
+    final s = context.appLocalizations;
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: MediaQuery.sizeOf(context).width >= 840 ? 34 : 24,
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: Text(
+                  s.irisQuota,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: glassText(context, 15),
+                ),
+              ),
+              Expanded(
+                child: FittedBox(
+                  alignment: Alignment.centerRight,
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    total > 0
+                        ? '${dashboardTraffic(used)} / ${dashboardTraffic(total)}'
+                        : s.noData,
+                    style: glassText(context, 15, true),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            height: 4,
+            color: context.colorScheme.irisInk1.withValues(alpha: .15),
+            alignment: Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: total > 0 ? (used / total).clamp(0, 1) : 0,
+              child: ColoredBox(
+                color: context.colorScheme.irisInk1,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -112,12 +223,10 @@ class IrisTraffic extends ConsumerWidget {
 }
 
 enum _Reading {
-  speed,
   conns,
   traffic;
 
   String format(num value) => switch (this) {
-    speed => '${dashboardTraffic(value)}/s',
     conns => value.round().toString(),
     traffic => dashboardTraffic(value),
   };
@@ -130,11 +239,10 @@ class _TelemetryCell extends StatelessWidget {
     required this.value,
     required this.foot,
     this.onTap,
-    this.direction,
   });
 
   final String label;
-  final String? direction;
+
   final num value;
   final _Reading kind;
   final Widget foot;
@@ -160,7 +268,7 @@ class _TelemetryCell extends StatelessWidget {
             ),
           ),
           Text(
-            direction?.trim() ?? (kind == _Reading.conns ? '↗' : '⇅'),
+            (kind == _Reading.conns ? '↗' : '⇅'),
             style: AppTextStyle.caption1
                 .of(context)
                 .copyWith(color: scheme.irisInk3),
@@ -170,15 +278,13 @@ class _TelemetryCell extends StatelessWidget {
     );
   }
 
-  Widget _buildReading(BuildContext context, bool calibration) {
+  Widget _buildReading(BuildContext context) {
     final scheme = context.colorScheme;
     return FittedBox(
       fit: BoxFit.scaleDown,
       alignment: AlignmentDirectional.centerStart,
       child: Semantics(
-        label: calibration
-            ? '$label ${kind.format(value)}'
-            : kind.format(value),
+        label: kind.format(value),
         excludeSemantics: true,
         child: TweenAnimationBuilder<double>(
           tween: Tween(end: value.toDouble()),
@@ -192,14 +298,7 @@ class _TelemetryCell extends StatelessWidget {
             return Text.rich(
               TextSpan(
                 children: [
-                  if (calibration)
-                    TextSpan(
-                      text: direction,
-                      style: AppTextStyle.callout.of(context),
-                    ),
-                  TextSpan(
-                    text: split < 0 ? text : text.substring(0, split),
-                  ),
+                  TextSpan(text: split < 0 ? text : text.substring(0, split)),
                   if (split >= 0) ...[
                     const WidgetSpan(
                       alignment: PlaceholderAlignment.baseline,
@@ -223,10 +322,7 @@ class _TelemetryCell extends StatelessWidget {
                 size: 22,
                 leading: 26,
                 weight: FontWeight.w600,
-              ).toTabular.copyWith(
-                letterSpacing: -.44,
-                color: scheme.irisInk1,
-              ),
+              ).toTabular.copyWith(letterSpacing: -.44, color: scheme.irisInk1),
             );
           },
         ),
@@ -236,8 +332,6 @@ class _TelemetryCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final calibration =
-        kind == _Reading.speed && GlobeScope.of(context)?.change != null;
     final content = LayoutBuilder(
       builder: (context, box) {
         final compact = box.maxHeight < 90;
@@ -263,7 +357,7 @@ class _TelemetryCell extends StatelessWidget {
               ],
               SizedBox(
                 height: compact ? math.max(0.0, box.maxHeight - 6) : 28 * scale,
-                child: _buildReading(context, calibration),
+                child: _buildReading(context),
               ),
               if (!compact) ...[
                 SizedBox(height: 8 * scale),
@@ -285,150 +379,6 @@ class _TelemetryCell extends StatelessWidget {
     );
     return onTap == null ? content : PressRegion(onTap: onTap, child: content);
   }
-}
-
-class IrisHalftoneWave extends StatelessWidget {
-  const IrisHalftoneWave({
-    super.key,
-    required this.values,
-    required this.stroke,
-    required this.dotInk,
-    required this.dashed,
-  });
-
-  final List<double> values;
-  final Color stroke;
-  final Color dotInk;
-  final bool dashed;
-
-  @override
-  Widget build(BuildContext context) {
-    final calibration = GlobeScope.of(context)?.change != null;
-    return RepaintBoundary(
-      child: TweenAnimationBuilder<List<double>>(
-        tween: _Samples(values),
-        duration: context.motionDuration(IrisMotion.expand),
-        curve: IrisMotion.reveal,
-        builder: (context, samples, _) => CustomPaint(
-          painter: _HalftoneWavePainter(
-            values: samples,
-            calibration: calibration,
-            stroke: stroke,
-            dotInk: dotInk,
-            dashed: dashed,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Samples extends Tween<List<double>> {
-  _Samples(List<double> samples) : super(end: samples);
-  @override
-  List<double> lerp(double t) {
-    final from = begin!;
-    final to = end!;
-    return List.generate(to.length, (i) {
-      final old = i < from.length ? from[i] : 0.0;
-      return old + (to[i] - old) * t;
-    }, growable: false);
-  }
-}
-
-class _HalftoneWavePainter extends CustomPainter {
-  const _HalftoneWavePainter({
-    required this.values,
-    required this.calibration,
-    required this.stroke,
-    required this.dotInk,
-    required this.dashed,
-  });
-
-  final List<double> values;
-  final Color stroke;
-  final Color dotInk;
-  final bool dashed, calibration;
-
-  static const _minScale = 8 * 1024.0;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-    final baselineY = size.height - 1.5;
-    final series = values.length < 2 ? [0.0, 0.0] : values;
-    var peak = _minScale;
-    for (final v in series) {
-      if (v > peak) peak = v;
-    }
-    final stepX = size.width / (series.length - 1);
-    final points = <Offset>[
-      for (var i = 0; i < series.length; i++)
-        Offset(
-          i * stepX,
-          baselineY - (series[i] / peak).clamp(0.0, 1.0) * (size.height - 4),
-        ),
-    ];
-
-    final path = Path()..moveTo(points.first.dx, points.first.dy);
-    for (var i = 1; i < points.length; i++) {
-      final prev = points[i - 1];
-      final cur = points[i];
-      final midX = (prev.dx + cur.dx) / 2;
-      path.cubicTo(midX, prev.dy, midX, cur.dy, cur.dx, cur.dy);
-    }
-
-    if (!dashed) {
-      final wash = Path.from(path)
-        ..lineTo(size.width, size.height)
-        ..lineTo(0, size.height)
-        ..close();
-      final gradient = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          calibration ? stroke.withValues(alpha: 0.20) : dotInk,
-          stroke.withValues(alpha: 0),
-        ],
-      );
-      canvas.drawPath(
-        wash,
-        Paint()..shader = gradient.createShader(Offset.zero & size),
-      );
-    }
-    final linePaint = Paint()
-      ..color = stroke
-      ..strokeWidth = dashed ? 1.25 : 1.75
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    if (!dashed) {
-      canvas.drawPath(path, linePaint);
-      return;
-    }
-    for (final metric in path.computeMetrics()) {
-      var distance = 0.0;
-      const dash = 4.0;
-      const gap = 3.0;
-      while (distance < metric.length) {
-        final end = math.min(distance + dash, metric.length);
-        canvas.drawPath(metric.extractPath(distance, end), linePaint);
-        distance += dash + gap;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_HalftoneWavePainter oldDelegate) =>
-      oldDelegate.calibration != calibration ||
-      oldDelegate.stroke != stroke ||
-      oldDelegate.dotInk != dotInk ||
-      oldDelegate.dashed != dashed ||
-      oldDelegate.values.length != values.length ||
-      (values.isNotEmpty &&
-          oldDelegate.values.isNotEmpty &&
-          oldDelegate.values.last != values.last);
 }
 
 class IrisQuotaRuler extends StatelessWidget {

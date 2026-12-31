@@ -6016,4 +6016,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchSelect => 'Select an item';
+
+  @override
+  String get irisEditLayout => 'Edit layout';
+
+  @override
+  String get irisOffline => 'Not connected';
+
+  @override
+  String get irisStarting => 'Connecting';
+
+  @override
+  String get irisStopping => 'Disconnecting';
+
+  @override
+  String get irisConnect => 'Tap the line to connect';
+
+  @override
+  String get irisDisconnect => 'Tap the line to disconnect';
+
+  @override
+  String get irisLocal => 'Local direct';
+
+  @override
+  String get irisDuration => 'Connected for';
+
+  @override
+  String get irisConnection => 'Connection status';
+
+  @override
+  String get irisExit => 'Current exit';
+
+  @override
+  String get irisMode => 'Proxy mode';
+
+  @override
+  String get irisQuota => 'Subscription usage';
+
+  @override
+  String get irisRate => 'Network speed';
+
+  @override
+  String get irisSearch => 'Search modules or actions…';
+
+  @override
+  String get irisInterval => 'Refresh interval';
+
+  @override
+  String get irisUnit => 'Speed unit';
+
+  @override
+  String get irisSecond => 'Every second';
+
+  @override
+  String get irisHide => 'Hide';
+
+  @override
+  String get irisSmall => 'Small';
+
+  @override
+  String get irisMedium => 'Medium';
+
+  @override
+  String get irisRestore =>
+      'Restore connection status to keep the switch accessible?';
 }

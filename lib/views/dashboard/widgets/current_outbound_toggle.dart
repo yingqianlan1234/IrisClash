@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show clampDouble, lerpDouble;
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
@@ -10,8 +11,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/shapes/shapes.dart' hide Cubic;
 
-import '../particle_core.dart';
+import '../iris_glass.dart';
 import 'card.dart';
+import 'live_status.dart';
 
 const outboundMorphDuration = Duration(milliseconds: 450);
 
@@ -29,10 +31,8 @@ class _StartPress extends ConsumerStatefulWidget {
     required this.running,
     required this.suspended,
     required this.builder,
-    this.particles = false,
   });
 
-  final bool particles;
   final bool running;
   final bool suspended;
   final Widget Function(double overlay, BorderSide? ring) builder;
@@ -42,7 +42,6 @@ class _StartPress extends ConsumerStatefulWidget {
 }
 
 class _StartPressState extends ConsumerState<_StartPress> {
-  var _pressed = false;
   var _hovered = false;
   var _focused = false;
 
@@ -77,25 +76,14 @@ class _StartPressState extends ConsumerState<_StartPress> {
           onTap: () => ref.read(commonActionProvider.notifier).toggleRunning(),
           onHover: (value) => setState(() => _hovered = value),
           onFocusChange: (value) => setState(() => _focused = value),
-          onPressChange: widget.particles
-              ? (down) {
-                  if (mounted) setState(() => _pressed = down);
-                }
-              : null,
-          child: widget.particles
-              ? AnimatedScale(
-                  scale: _pressed && !context.disableAnimations ? .93 : 1,
-                  duration: context.motionDuration(CoreMotion.press),
-                  child: widget.builder(_overlay, ring),
-                )
-              : ElasticPress(
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(end: _overlay),
-                    duration: context.motionDuration(IrisMotion.feedback),
-                    curve: IrisMotion.enter,
-                    builder: (_, overlay, _) => widget.builder(overlay, ring),
-                  ),
-                ),
+          child: ElasticPress(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: _overlay),
+              duration: context.motionDuration(IrisMotion.feedback),
+              curve: IrisMotion.enter,
+              builder: (_, overlay, _) => widget.builder(overlay, ring),
+            ),
+          ),
         ),
       ),
     );
@@ -437,34 +425,244 @@ class _BloomPainter extends CustomPainter {
       oldDelegate.ring != ring;
 }
 
-class IrisPowerSwitch extends StatelessWidget {
-  final Color? accent;
-  const IrisPowerSwitch({
-    this.accent,
-    super.key,
-    required this.running,
-    required this.suspended,
-  });
-  final bool running;
-  final bool suspended;
+class IrisPowerSwitch extends ConsumerStatefulWidget {
+  const IrisPowerSwitch({super.key, required this.wide});
+  final bool wide;
+  @override
+  ConsumerState<IrisPowerSwitch> createState() => _IrisPowerSwitchState();
+}
+
+class _IrisPowerSwitchState extends ConsumerState<IrisPowerSwitch> {
+  bool? pending;
+  bool focused = false;
+
+  Future<void> toggle() async {
+    if (pending != null) return;
+    setState(() => pending = !ref.read(isStartProvider));
+    try {
+      await ref.read(commonActionProvider.notifier).toggleRunningAndWait();
+    } finally {
+      if (mounted) setState(() => pending = null);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    return _StartPress(
-      particles: true,
-      running: running,
-      suspended: suspended,
-      builder: (overlay, ring) => ParticleCore(
-        running: running && !suspended,
-        ink: scheme.irisInk1,
-        accent: Color.lerp(
-          scheme.irisInk1,
-          accent ?? scheme.irisAccent,
-          scheme.brightness == Brightness.dark ? 1 : 0.82,
-        )!,
-        emphasis: overlay,
-      ),
+    final s = context.appLocalizations;
+    final service = ref.watch(androidServiceViewProvider);
+    final running = ref.watch(isStartProvider);
+    final paused = ref.watch(servicePausedProvider);
+    final starting = ref.watch(
+      coreStatusProvider.select((v) => v == CoreStatus.connecting),
+    );
+    final busy =
+        pending ??
+        service.animation ??
+        (service.last?.settled == false
+            ? service.last?.wanted
+            : starting && running
+            ? true
+            : null);
+    final connected = busy == null && running && !paused;
+    final title = switch (busy) {
+      true => s.irisStarting,
+      false => s.irisStopping,
+      null =>
+        connected
+            ? s.connected
+            : running
+            ? s.suspended
+            : s.irisOffline,
+    };
+    final action = (busy ?? running) ? s.irisDisconnect : s.irisConnect;
+    final inset = widget.wide ? 40.0 : 25.0;
+    final duration = connected ? getTimeText(ref.watch(runTimeProvider)) : '';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: inset),
+            child: PressRegion(
+              onTap: () => showLiveStatus(context, watchLiveStatuses),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: glassText(context, widget.wide ? 36 : 30, true),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        connected ? '${s.irisDuration}    $duration' : '',
+                        style: glassText(context),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Semantics(
+          label: '$title, $action',
+          button: true,
+          enabled: busy == null,
+          liveRegion: busy != null,
+          child: PressRegion(
+            onTap: busy == null ? toggle : null,
+            onFocusChange: (v) => setState(() => focused = v),
+            child: ExcludeSemantics(
+              child: Container(
+                height: 60,
+                decoration: ShapeDecoration(
+                  shape: AppShape.all(controlCorner).copyWith(
+                    side: focused
+                        ? BorderSide(color: context.colorScheme.irisInk1)
+                        : BorderSide.none,
+                  ),
+                ),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      top: -3,
+                      left: 0,
+                      right: 0,
+                      height: 36,
+                      child: RepaintBoundary(
+                        child: _LightLine(
+                          connected: connected,
+                          starting: busy == true,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: inset,
+                      right: inset,
+                      bottom: 0,
+                      height: 30,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(action, style: glassText(context)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        SizedBox(height: widget.wide ? 60 : 47),
+      ],
+    );
+  }
+}
+
+class _LightLine extends StatefulWidget {
+  const _LightLine({required this.connected, required this.starting});
+  final bool connected, starting;
+  @override
+  State<_LightLine> createState() => _LightLineState();
+}
+
+class _LightLineState extends State<_LightLine>
+    with SingleTickerProviderStateMixin {
+  late final animation = AnimationController(vsync: this);
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    sync();
+  }
+
+  @override
+  void didUpdateWidget(_LightLine oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.connected != widget.connected ||
+        oldWidget.starting != widget.starting) {
+      sync();
+    }
+  }
+
+  void sync() {
+    animation.reset();
+    if (context.disableAnimations) return;
+    if (widget.starting) {
+      animation.repeat(period: const Duration(milliseconds: 1400));
+    }
+    if (widget.connected) {
+      animation.repeat(reverse: true, period: const Duration(seconds: 5));
+    }
+  }
+
+  @override
+  void dispose() {
+    animation.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final green = context.colorScheme.irisStatusOk;
+    return Stack(
+      alignment: Alignment.center,
+      fit: StackFit.expand,
+      children: [
+        if (widget.connected)
+          FadeTransition(
+            opacity: animation.drive(Tween(begin: .12, end: .24)),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0, .24, .5, .76, 1],
+                  colors: [
+                    green.withValues(alpha: 0),
+                    green.withValues(alpha: .31),
+                    green,
+                    green.withValues(alpha: .31),
+                    green.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        Center(
+          child: Container(
+            height: widget.connected ? 2 : 1,
+            color: widget.connected
+                ? green
+                : glassMuted(context).withValues(alpha: .6),
+          ),
+        ),
+        if (widget.starting && !context.disableAnimations)
+          SlideTransition(
+            position: animation.drive(
+              Tween(begin: const Offset(-1, 0), end: const Offset(1, 0)),
+            ),
+            child: Center(
+              child: Container(
+                height: 9,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.transparent,
+                      Color(0x33ffffff),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

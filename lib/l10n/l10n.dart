@@ -10664,6 +10664,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select an item'**
   String get searchSelect;
+
+  /// No description provided for @irisEditLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit layout'**
+  String get irisEditLayout;
+
+  /// No description provided for @irisOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get irisOffline;
+
+  /// No description provided for @irisStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting'**
+  String get irisStarting;
+
+  /// No description provided for @irisStopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnecting'**
+  String get irisStopping;
+
+  /// No description provided for @irisConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the line to connect'**
+  String get irisConnect;
+
+  /// No description provided for @irisDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the line to disconnect'**
+  String get irisDisconnect;
+
+  /// No description provided for @irisLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local direct'**
+  String get irisLocal;
+
+  /// No description provided for @irisDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected for'**
+  String get irisDuration;
+
+  /// No description provided for @irisConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection status'**
+  String get irisConnection;
+
+  /// No description provided for @irisExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Current exit'**
+  String get irisExit;
+
+  /// No description provided for @irisMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy mode'**
+  String get irisMode;
+
+  /// No description provided for @irisQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription usage'**
+  String get irisQuota;
+
+  /// No description provided for @irisRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Network speed'**
+  String get irisRate;
+
+  /// No description provided for @irisSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search modules or actions…'**
+  String get irisSearch;
+
+  /// No description provided for @irisInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh interval'**
+  String get irisInterval;
+
+  /// No description provided for @irisUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed unit'**
+  String get irisUnit;
+
+  /// No description provided for @irisSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Every second'**
+  String get irisSecond;
+
+  /// No description provided for @irisHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get irisHide;
+
+  /// No description provided for @irisSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get irisSmall;
+
+  /// No description provided for @irisMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get irisMedium;
+
+  /// No description provided for @irisRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore connection status to keep the switch accessible?'**
+  String get irisRestore;
 }
 
 class _AppLocalizationsDelegate

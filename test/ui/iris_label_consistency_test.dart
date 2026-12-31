@@ -6,7 +6,6 @@ import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/iris_theme.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
-import 'package:fl_clash/views/dashboard/iris_overview.dart';
 import 'package:fl_clash/views/dashboard/iris_overview_bands.dart';
 import 'package:fl_clash/views/proxies/iris_nodes_matrix.dart';
 import 'package:fl_clash/views/proxies/proxies.dart';
@@ -72,26 +71,33 @@ void main() {
         unfoldSet: const {'🖥️ 日常使用'},
       );
 
-      ProviderContainer makeContainer() => ProviderContainer(
-        overrides: [
-          initProvider.overrideWithBuild((_, _) => true),
-          viewSizeProvider.overrideWithBuild((_, _) => const Size(1280, 900)),
-          runTimeProvider.overrideWithBuild((_, _) => 12000),
-          patchClashConfigProvider.overrideWithBuild(
-            (_, _) => const PatchClashConfig(mode: Mode.rule),
-          ),
-          profilesProvider.overrideWith(() => TestProfiles([profile])),
-          currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
-          profileMatchTargetProvider(
-            profile.id,
-          ).overrideWith((_) async => null),
-          groupsProvider.overrideWithValue(groups),
-          currentGroupsStateProvider.overrideWithValue(
-            const GroupsState(value: groups),
-          ),
-          outboundIpProbeProvider.overrideWith(_SilentIpProbe.new),
-        ],
-      );
+      ProviderContainer makeContainer({bool overview = false}) =>
+          ProviderContainer(
+            overrides: [
+              if (overview)
+                appSettingProvider.overrideWithBuild(
+                  (_, _) => const AppSettingProps(irisOverviewModules: ['M04']),
+                ),
+              initProvider.overrideWithBuild((_, _) => true),
+              viewSizeProvider.overrideWithBuild(
+                (_, _) => const Size(1280, 900),
+              ),
+              runTimeProvider.overrideWithBuild((_, _) => 12000),
+              patchClashConfigProvider.overrideWithBuild(
+                (_, _) => const PatchClashConfig(mode: Mode.rule),
+              ),
+              profilesProvider.overrideWith(() => TestProfiles([profile])),
+              currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+              profileMatchTargetProvider(
+                profile.id,
+              ).overrideWith((_) async => null),
+              groupsProvider.overrideWithValue(groups),
+              currentGroupsStateProvider.overrideWithValue(
+                const GroupsState(value: groups),
+              ),
+              outboundIpProbeProvider.overrideWith(_SilentIpProbe.new),
+            ],
+          );
 
       final theme = ThemeData(
         colorScheme: irisScheme(
@@ -147,7 +153,12 @@ void main() {
       expect(labels.nodeOf('🇭🇰🇺🇸 港美专线').regions, ['HK', 'US']);
       expect(find.text('🚀 香港 01'), findsNWidgets(3));
 
-      final overviewContainer = makeContainer();
+      tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.binding.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final overviewContainer = makeContainer(overview: true);
       addTearDown(overviewContainer.dispose);
       globalState.container = overviewContainer;
 

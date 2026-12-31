@@ -7,11 +7,11 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'globe_arrival.dart';
+import 'iris_glass.dart';
 import 'iris_telemetry.dart';
 import 'style.dart';
 import 'globe_calibration.dart';
-import 'widgets/live_status.dart';
+
 import 'widgets/profile_detail.dart';
 
 part 'iris_overview_group_strip.dart';
@@ -39,61 +39,78 @@ class IrisPrimaryExitCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.appLocalizations;
-    final scheme = context.colorScheme;
     final wide = MediaQuery.sizeOf(context).width >= 840;
-    return _BandAction(
-      onTap: onTap,
-      card: true,
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 14, vertical: wide ? 10 : 6),
-        child: Column(
-          children: [
-            Expanded(
-              child: Row(
+    final latency = delay;
+    final ink = glassLatency(context, latency);
+    return Semantics(
+      button: true,
+      child: PressRegion(
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: wide ? 32 : 20),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Row(
+                spacing: 6,
                 children: [
+                  GlyphIcon(
+                    AppGlyphs.proxies,
+                    size: 16,
+                    color: glassMuted(context),
+                  ),
                   Expanded(
                     child: IrisNameText(
                       groupTitle,
                       resolved: groupLabel,
                       showBadge: false,
-                      style: AppTextStyle.custom(
-                        context,
-                        size: 12,
-                        leading: 16,
-                        weight: FontWeight.w500,
-                      ).copyWith(color: scheme.irisInk3),
+                      style: glassText(context),
                     ),
                   ),
                   if (!isDirect)
-                    Flexible(
+                    Expanded(
                       child: FittedBox(
+                        alignment: Alignment.centerRight,
                         fit: BoxFit.scaleDown,
-                        child: Text(
-                          delay == null || delay == 0
-                              ? '—'
-                              : delay! < 0
-                              ? delayFailureText(delay!, strings)
-                              : '$delay ms',
-                          style: AppTextStyle.caption1
-                              .of(context, emphasized: true)
-                              .toTabular
-                              .copyWith(color: scheme.delayColor(delay)),
+                        child: Row(
+                          spacing: 6,
+                          children: [
+                            GlyphIcon(AppGlyphs.signal, size: 16, color: ink),
+                            Text(
+                              latency == null || latency == 0
+                                  ? strings.nodeUntested
+                                  : latency < 0
+                                  ? delayFailureText(latency, strings)
+                                  : '$latency ms',
+                              style: glassText(context, 15, true, ink),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                 ],
               ),
-            ),
-            Expanded(
-              child: Row(
-                spacing: 6,
+              const SizedBox(height: 12),
+              Row(
+                spacing: 8,
                 children: [
-                  Expanded(child: _nodeText(context, exit, exitLabel, true)),
-                  _arrow(context),
+                  Expanded(
+                    child: Text(
+                      (exitLabel ?? parseIrisLabel(exit)).text,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: glassText(context, wide ? 21 : 15, true),
+                    ),
+                  ),
+                  GlyphIcon(
+                    AppGlyphs.chevronForward,
+                    size: 16,
+                    color: glassMuted(context),
+                  ),
                 ],
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -108,16 +125,11 @@ Widget _arrow(BuildContext context) => Text(
     leading: 16,
   ).copyWith(color: context.colorScheme.irisInk3.withValues(alpha: .65)),
 );
-Widget _nodeText(
-  BuildContext context,
-  String name,
-  IrisLabelData? label,
-  bool primary,
-) {
+Widget _nodeText(BuildContext context, String name, IrisLabelData? label) {
   final data = label ?? parseIrisLabel(name);
   final scheme = context.colorScheme;
   return Row(
-    spacing: primary ? 6 : 4,
+    spacing: 4,
     children: [
       for (final code in data.regions.take(2))
         Text(
@@ -133,10 +145,10 @@ Widget _nodeText(
           overflow: TextOverflow.ellipsis,
           style: AppTextStyle.custom(
             context,
-            size: primary ? 15 : 13,
+            size: 13,
             leading: 18,
-            weight: primary ? FontWeight.w600 : FontWeight.w400,
-          ).copyWith(color: primary ? scheme.irisInk1 : scheme.irisInk2),
+            weight: FontWeight.w500,
+          ).copyWith(color: glassMuted(context)),
         ),
       ),
     ],
@@ -144,13 +156,9 @@ Widget _nodeText(
 }
 
 class _BandAction extends StatefulWidget {
-  const _BandAction({
-    required this.onTap,
-    this.card = false,
-    required this.child,
-  });
+  const _BandAction({required this.onTap, required this.child});
   final VoidCallback onTap;
-  final bool card;
+
   final Widget child;
   @override
   State<_BandAction> createState() => _BandActionState();
@@ -166,16 +174,8 @@ class _BandActionState extends State<_BandAction> {
       onHover: (value) => setState(() => hover = value),
       child: DecoratedBox(
         decoration: ShapeDecoration(
-          color: hover
-              ? scheme.irisSurfaceHover
-              : widget.card
-              ? scheme.irisSurface
-              : Colors.transparent,
-          shape: widget.card
-              ? IrisRadius.trackShape(
-                  side: BorderSide(color: scheme.irisLineSurface),
-                )
-              : AppShape.sm,
+          color: hover ? scheme.irisSurfaceHover : Colors.transparent,
+          shape: AppShape.all(controlCorner),
         ),
         child: widget.child,
       ),
@@ -257,7 +257,9 @@ class _IrisSubscriptionBandState extends ConsumerState<IrisSubscriptionBand>
             ],
           ),
           if (!wide && !compact && profile != null && !hasQuota)
-            Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: summary)),
+            Flexible(
+              child: FittedBox(fit: BoxFit.scaleDown, child: summary),
+            ),
           if (!wide && !compact && hasQuota)
             Flexible(
               child: IrisQuotaRuler(
@@ -292,7 +294,7 @@ class _IrisSubscriptionBandState extends ConsumerState<IrisSubscriptionBand>
       builder: (context, box) {
         final scope = GlobeScope.of(context);
         final compact = scope?.layout.level('sub') == 'compact';
-        final wide = box.maxWidth >= 780 && scope?.change == null;
+        final wide = box.maxWidth >= 780;
         final summary = Text(
           strings.nodesSummary(groupCount, nodeCount),
           style: DashboardText.label(context).toTabular,
@@ -300,11 +302,7 @@ class _IrisSubscriptionBandState extends ConsumerState<IrisSubscriptionBand>
         return Padding(
           padding: EdgeInsets.symmetric(
             vertical: wide ? 12 : 0,
-            horizontal: wide
-                ? 16
-                : scope?.change == null
-                ? 12
-                : 0,
+            horizontal: wide ? 16 : 12,
           ),
           child: Row(
             spacing: 8,
@@ -396,136 +394,6 @@ class _SyncActionButton extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-Widget irisStatusHeading(
-  BuildContext context, {
-  required bool limb,
-  required bool active,
-  required bool paused,
-  required Mode mode,
-  required String status,
-  required double titleSize,
-}) {
-  return Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: limb
-        ? CrossAxisAlignment.start
-        : CrossAxisAlignment.center,
-    children: [
-      GlobeArrival(
-        GlobeBeat.status,
-        child: SizedBox(
-          height: limb ? 20 : 18,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: _StatusMetaBar(active: active, paused: paused, mode: mode),
-          ),
-        ),
-      ),
-      SizedBox(height: limb ? 6 : 4),
-      GlobeArrival(
-        GlobeBeat.status,
-        child: SizedBox(
-          height: limb ? 42 : 31,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              status,
-              style:
-                  AppTextStyle.custom(
-                    context,
-                    size: titleSize,
-                    leading: limb ? 42 : 31,
-                    weight: FontWeight.w600,
-                  ).copyWith(
-                    color: context.colorScheme.onSurface,
-                    letterSpacing: -.8,
-                  ),
-            ),
-          ),
-        ),
-      ),
-    ],
-  );
-}
-
-class _StatusMetaBar extends ConsumerWidget {
-  const _StatusMetaBar({
-    required this.active,
-    required this.paused,
-    required this.mode,
-  });
-
-  final bool active;
-  final bool paused;
-  final Mode mode;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = context.colorScheme;
-    final strings = context.appLocalizations;
-    final runTime = ref.watch(runTimeProvider);
-    final systemProxy = ref.watch(
-      networkSettingProvider.select((state) => state.systemProxy),
-    );
-    final tunEnabled = ref.watch(
-      patchClashConfigProvider.select((state) => state.tun.enable),
-    );
-    final mixedPort = ref.watch(
-      patchClashConfigProvider.select((state) => state.mixedPort),
-    );
-    final vpnEnabled = ref.watch(
-      vpnSettingProvider.select((state) => state.enable),
-    );
-    final takeoverParts = <String>[
-      if (system.isDesktop) ...[
-        if (tunEnabled) strings.tun,
-        if (systemProxy) '${strings.systemProxy} :$mixedPort',
-      ] else if (vpnEnabled)
-        'VPN',
-    ];
-    final metaStyle = AppTextStyle.custom(
-      context,
-      size: 12,
-      leading: 16,
-      weight: FontWeight.w500,
-    ).toTabular.copyWith(color: scheme.irisInk2);
-    final dotColor = active && !paused ? scheme.irisStatusOk : scheme.irisInk3;
-    return Semantics(
-      button: true,
-      label: strings.liveStatus,
-      child: PressRegion(
-        onTap: () => showLiveStatus(context, watchLiveStatuses),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: active && !paused ? dotColor : Colors.transparent,
-                  shape: AppShape.full.copyWith(
-                    side: BorderSide(color: dotColor, width: 1.5),
-                  ),
-                ),
-                child: const SizedBox.square(dimension: 8),
-              ),
-              Text(getTimeText(runTime), style: metaStyle),
-              Text('·', style: metaStyle),
-              Text(mode.label, style: metaStyle),
-              if (takeoverParts.isNotEmpty) ...[
-                Text('·', style: metaStyle),
-                Text(takeoverParts.join(' + '), style: metaStyle),
-              ],
-            ],
           ),
         ),
       ),
