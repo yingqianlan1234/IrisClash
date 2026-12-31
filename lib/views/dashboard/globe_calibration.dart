@@ -8,7 +8,18 @@ String anchorOf(IrisModule module) => switch (module) {
   _ => module.name,
 };
 
+abstract final class BackdropMotion {
+  static const period = Duration(seconds: 60);
+  static const interval = Duration(milliseconds: 100);
+  static const darkDrift = .026;
+  static const lightDrift = .02;
+  static const darkFade = .14;
+  static const lightFade = .10;
+  static const key = 'backgroundMotion';
+}
+
 extension GlobeOptions on IrisGlobeLayout {
+  bool get backgroundMotion => anchors[BackdropMotion.key] != 'off';
   bool get limb => preset == 'limb';
   String level(String key) => anchors[key] ?? 'full';
   IrisGlobeLayout cycle(String key) => copyWith(

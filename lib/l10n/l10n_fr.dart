@@ -6139,6 +6139,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get irisMedium => 'Moyen';
 
   @override
+  String get irisBackgroundMotion => 'Animation du fond';
+
+  @override
   String get irisRestore =>
       'Rétablir le module de connexion pour garder la commande accessible ?';
 }

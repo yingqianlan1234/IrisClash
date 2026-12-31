@@ -1779,5 +1779,6 @@
   "irisHide": "隠す",
   "irisSmall": "小",
   "irisMedium": "中",
+  "irisBackgroundMotion": "背景の動き",
   "irisRestore": "接続操作のため接続状態を復元しますか？"
 }

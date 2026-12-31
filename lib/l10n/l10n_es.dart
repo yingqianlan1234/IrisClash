@@ -6131,6 +6131,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get irisMedium => 'Mediano';
 
   @override
+  String get irisBackgroundMotion => 'Movimiento del fondo';
+
+  @override
   String get irisRestore =>
       '¿Restaurar el estado de conexión para mantener el control accesible?';
 }

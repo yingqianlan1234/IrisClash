@@ -1779,5 +1779,6 @@
   "irisHide": "Masquer",
   "irisSmall": "Petit",
   "irisMedium": "Moyen",
+  "irisBackgroundMotion": "Animation du fond",
   "irisRestore": "Rétablir le module de connexion pour garder la commande accessible ?"
 }

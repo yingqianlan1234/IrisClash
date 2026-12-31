@@ -6078,6 +6078,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get irisMedium => 'Medium';
 
   @override
+  String get irisBackgroundMotion => 'Background motion';
+
+  @override
   String get irisRestore =>
       'Restore connection status to keep the switch accessible?';
 }

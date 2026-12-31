@@ -5777,5 +5777,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get irisMedium => '中';
 
   @override
+  String get irisBackgroundMotion => '背景流动';
+
+  @override
   String get irisRestore => '恢复连接状态模块以保留启停入口？';
 }

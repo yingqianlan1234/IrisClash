@@ -417,6 +417,14 @@ class _IrisCalibrationPanelState extends ConsumerState<IrisCalibrationPanel> {
             popupBuilder: (_) => PopupMenu(
               items: [
                 PopupMenuItem(
+                  label: s.irisBackgroundMotion,
+                  checked: layout.backgroundMotion,
+                  onPressed: () => option(
+                    BackdropMotion.key,
+                    layout.backgroundMotion ? 'off' : 'on',
+                  ),
+                ),
+                PopupMenuItem(
                   label: s.reset,
                   onPressed: () => setState(() {
                     slots = overviewSlots(null);
@@ -428,7 +436,8 @@ class _IrisCalibrationPanelState extends ConsumerState<IrisCalibrationPanel> {
                                 (m) => anchorOf(m) == key,
                               ) ||
                               key == 'unit' ||
-                              key == 'interval',
+                              key == 'interval' ||
+                              key == BackdropMotion.key,
                         ),
                     );
                     expanded = null;

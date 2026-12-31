@@ -5913,5 +5913,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get irisMedium => '중간';
 
   @override
+  String get irisBackgroundMotion => '배경 움직임';
+
+  @override
   String get irisRestore => '연결 제어를 위해 연결 상태 모듈을 복원할까요?';
 }

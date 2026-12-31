@@ -10785,6 +10785,12 @@ abstract class AppLocalizations {
   /// **'Medium'**
   String get irisMedium;
 
+  /// No description provided for @irisBackgroundMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Background motion'**
+  String get irisBackgroundMotion;
+
   /// No description provided for @irisRestore.
   ///
   /// In en, this message translates to:

@@ -1779,5 +1779,6 @@
   "irisHide": "隐藏",
   "irisSmall": "小",
   "irisMedium": "中",
+  "irisBackgroundMotion": "背景流动",
   "irisRestore": "恢复连接状态模块以保留启停入口？"
 }

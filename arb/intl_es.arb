@@ -1779,5 +1779,6 @@
   "irisHide": "Ocultar",
   "irisSmall": "Pequeño",
   "irisMedium": "Mediano",
+  "irisBackgroundMotion": "Movimiento del fondo",
   "irisRestore": "¿Restaurar el estado de conexión para mantener el control accesible?"
 }

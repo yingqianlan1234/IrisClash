@@ -6082,5 +6082,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get irisMedium => 'Средний';
 
   @override
+  String get irisBackgroundMotion => 'Движение фона';
+
+  @override
   String get irisRestore => 'Вернуть модуль подключения для управления сетью?';
 }

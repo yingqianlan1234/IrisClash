@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:fl_clash/widgets/widgets.dart';
@@ -185,11 +187,58 @@ class IrisBackdrop extends StatefulWidget {
   State<IrisBackdrop> createState() => _IrisBackdropState();
 }
 
-class _IrisBackdropState extends State<IrisBackdrop> {
+class _IrisBackdropState extends State<IrisBackdrop>
+    with WidgetsBindingObserver {
+  final phase = ValueNotifier<double>(0);
+  Timer? timer;
+  bool animated = false;
+  bool active = false;
+  ui.Image? dotsTexture;
   ui.Image? texture;
-  (Size, bool)? stamp;
+  (Size, bool, bool)? stamp;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = GlobeScope.of(context);
+    animated =
+        !context.disableAnimations &&
+        !(scope?.light ?? false) &&
+        (scope?.layout.backgroundMotion ?? true);
+    active = isPageActiveOf(context);
+    syncMotion(WidgetsBinding.instance.lifecycleState);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) => syncMotion(state);
+
+  void syncMotion(AppLifecycleState? state) {
+    if (!animated || !active || state != AppLifecycleState.resumed) {
+      timer?.cancel();
+      timer = null;
+      return;
+    }
+    final step =
+        BackdropMotion.interval.inMilliseconds /
+        BackdropMotion.period.inMilliseconds;
+    final start = phase.value;
+    timer ??= Timer.periodic(BackdropMotion.interval, (timer) {
+      phase.value = (start + timer.tick * step) % 1;
+    });
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    timer?.cancel();
+    phase.dispose();
+    dotsTexture?.dispose();
     texture?.dispose();
     super.dispose();
   }
@@ -262,12 +311,22 @@ class _IrisBackdropState extends State<IrisBackdrop> {
       builder: (context, box) {
         final size = box.biggest;
         if (size.isEmpty) return const SizedBox.shrink();
-        if (stamp != (size, dark)) {
-          stamp = (size, dark);
+        final base = dark ? const Color(0xff111111) : const Color(0xfff5f5f5);
+        if (stamp != (size, dark, animated)) {
+          stamp = (size, dark, animated);
           final recorder = ui.PictureRecorder();
           final canvas = Canvas(recorder);
           final rect = Offset.zero & size;
-          final base = dark ? const Color(0xff111111) : const Color(0xfff5f5f5);
+          ui.Image finish(ui.PictureRecorder source) {
+            final picture = source.endRecording();
+            final image = picture.toImageSync(
+              size.width.ceil(),
+              size.height.ceil(),
+            );
+            picture.dispose();
+            return image;
+          }
+
           canvas.drawColor(base, BlendMode.src);
           canvas.saveLayer(
             rect,
@@ -280,22 +339,74 @@ class _IrisBackdropState extends State<IrisBackdrop> {
           );
           _folds(canvas, rect, dark, base);
           canvas.restore();
+          texture?.dispose();
+          dotsTexture?.dispose();
+          dotsTexture = null;
+          final dotRecorder = animated ? ui.PictureRecorder() : recorder;
+          if (animated) texture = finish(recorder);
+          final dotCanvas = animated ? Canvas(dotRecorder) : canvas;
           final dots = Paint()
             ..color = (dark ? Colors.white : Colors.black).withValues(
               alpha: .038,
             );
           for (double y = 4; y < size.height; y += 8) {
             for (double x = 4; x < size.width; x += 8) {
-              canvas.drawCircle(Offset(x, y), .8, dots);
+              dotCanvas.drawCircle(Offset(x, y), .8, dots);
             }
           }
-          final picture = recorder.endRecording();
-          texture?.dispose();
-          texture = picture.toImageSync(size.width.ceil(), size.height.ceil());
-          picture.dispose();
+          if (animated) {
+            dotsTexture = finish(dotRecorder);
+          } else {
+            texture = finish(recorder);
+          }
         }
-        return RawImage(image: texture, fit: BoxFit.fill);
+        if (!animated) return RawImage(image: texture, fit: BoxFit.fill);
+        return RepaintBoundary(
+          child: CustomPaint(
+            painter: _MovingFolds(texture!, base, dark, phase),
+            child: RawImage(image: dotsTexture, fit: BoxFit.fill),
+          ),
+        );
       },
     );
   }
+}
+
+class _MovingFolds extends CustomPainter {
+  _MovingFolds(this.image, this.base, this.dark, this.phase)
+    : super(repaint: phase);
+
+  final ui.Image image;
+  final Color base;
+  final bool dark;
+  final ValueNotifier<double> phase;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final angle = phase.value * 2 * math.pi;
+    final drift = dark ? BackdropMotion.darkDrift : BackdropMotion.lightDrift;
+    final fade = dark ? BackdropMotion.darkFade : BackdropMotion.lightFade;
+    final w = image.width.toDouble(), h = image.height.toDouble();
+    final source = Rect.fromLTWH(
+      w * drift * (1 + math.sin(angle)),
+      h * drift * (1 + math.cos(angle)),
+      w * (1 - 2 * drift),
+      h * (1 - 2 * drift),
+    );
+    final target = Offset.zero & size;
+    canvas.drawRect(target, Paint()..color = base);
+    canvas.drawImageRect(
+      image,
+      source,
+      target,
+      Paint()
+        ..filterQuality = FilterQuality.low
+        ..color = Colors.white.withValues(
+          alpha: 1 - fade * (1 - math.cos(angle)) / 2,
+        ),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MovingFolds old) => image != old.image;
 }

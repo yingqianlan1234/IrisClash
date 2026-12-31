@@ -5826,5 +5826,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get irisMedium => '中';
 
   @override
+  String get irisBackgroundMotion => '背景の動き';
+
+  @override
   String get irisRestore => '接続操作のため接続状態を復元しますか？';
 }
