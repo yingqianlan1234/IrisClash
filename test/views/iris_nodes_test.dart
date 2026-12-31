@@ -10,6 +10,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/iris_optics.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/dashboard/iris_overview_bands.dart';
 import 'package:fl_clash/views/proxies/iris_nodes_matrix.dart';
@@ -306,18 +307,24 @@ void main() {
         }
 
         final groupSection = find.byKey(const ValueKey('node-group-🖥️ 日常使用'));
-        final headerBg = tester
-            .widget<ColoredBox>(
-              find
-                  .ancestor(of: groupSection, matching: find.byType(ColoredBox))
-                  .first,
-            )
-            .color;
+        final deck = find.byKey(const ValueKey('deck'));
+        final lens = tester.widget<IrisLens>(deck);
+        expect(lens.depth, GlassDepth.mode);
+        expect(
+          find.descendant(of: deck, matching: find.byType(BackdropFilter)),
+          findsWidgets,
+        );
+        final face = (lens.child as DecoratedBox).decoration as BoxDecoration;
+        final headerBg = face.color!;
         expect(
           find.descendant(of: groupSection, matching: find.byType(NodeFrame)),
           findsNothing,
         );
-        expect(headerBg, paper);
+        expect(
+          headerBg,
+          paper.withValues(alpha: dark ? lens.depth.dark : lens.depth.light),
+        );
+        expect(face.border, Border.all(color: glassRim(dark)));
         expect(surface(groupSection), block);
         final headerTitleColor = tester
             .widget<Text>(
@@ -382,7 +389,10 @@ void main() {
         );
         expect(_contrastRatio(cellBg, ink), greaterThanOrEqualTo(3));
         expect(
-          _contrastRatio(paper, dark ? ink : block),
+          _contrastRatio(
+            Color.alphaBlend(headerBg, NodeInk(tester.element(deck)).paper),
+            dark ? ink : block,
+          ),
           greaterThanOrEqualTo(4.5),
         );
         expect(

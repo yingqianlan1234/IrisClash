@@ -3,6 +3,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/ui/iris_optics.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
@@ -345,90 +346,103 @@ class _IrisNodesViewState extends ConsumerState<IrisNodesView> {
     final selected =
         _current ??
         (groups.any((g) => g.name == _lastGroup) ? _lastGroup : primary.name);
-    return ColoredBox(
+    const depth = GlassDepth.mode;
+    return IrisLens(
       key: const ValueKey('deck'),
-      color: c.corridor,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          _wide ? 12 : 16,
-          _wide ? 8 : 0,
-          _wide ? 12 : 16,
-          0,
+      shape: AppShape.all(0),
+      depth: depth,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: IrisPageGlass.tint(context, c.corridor, depth),
+          border: Border.all(color: glassRim(c.dark)),
         ),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: Text(s.nodes, style: nodeStyle(context, 21, c.ink)),
-                  ),
-                ),
-                _icon(
-                  _wide ? 'global-search-button' : 'node-search',
-                  s.search,
-                  Glyphs.search,
-                  () {
-                    if (_global) return;
-                    setState(() => _global = true);
-                    _syncHistory();
-                  },
-                ),
-                _testButton(_testingAll, () => _testAll(groups)),
-              ],
-            ),
-            GroupSign(
-              key: const ValueKey('primary-exit'),
-              group: primary,
-              upstream: upstreamGroup(primary, groups, catalog),
-              hero: true,
-              catalog: catalog,
-              onTap: () => open(primary.name),
-            ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: c.line)),
-              ),
-              child: Row(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            _wide ? 12 : 16,
+            _wide ? 8 : 0,
+            _wide ? 12 : 16,
+            0,
+          ),
+          child: Column(
+            children: [
+              Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      s.proxyGroup,
-                      style: nodeStyle(context, 13, c.ink),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: Text(
+                        s.nodes,
+                        style: nodeStyle(context, 21, c.ink),
+                      ),
                     ),
                   ),
-                  Text(
-                    '${groups.length}',
-                    style: nodeStyle(context, 13, c.muted),
+                  _icon(
+                    _wide ? 'global-search-button' : 'node-search',
+                    s.search,
+                    Glyphs.search,
+                    () {
+                      if (_global) return;
+                      setState(() => _global = true);
+                      _syncHistory();
+                    },
                   ),
+                  _testButton(_testingAll, () => _testAll(groups)),
                 ],
               ),
-            ),
-            Expanded(
-              child: CustomScrollView(
-                key: const PageStorageKey(('deck',)),
-                slivers: [
-                  SliverPrismList(
-                    itemCount: groups.length,
-                    itemBuilder: (_, i) => GroupSign(
-                      key: ValueKey('node-group-${groups[i].name}'),
-                      group: groups[i],
-                      isUpstream: isUpstreamGroup(groups[i], groups, catalog),
-                      catalog: catalog,
-                      upstream: upstreamGroup(groups[i], groups, catalog),
-                      active: groups[i].name == selected,
-                      onTap: () => open(groups[i].name),
+              GroupSign(
+                key: const ValueKey('primary-exit'),
+                group: primary,
+                upstream: upstreamGroup(primary, groups, catalog),
+                hero: true,
+                catalog: catalog,
+                onTap: () => open(primary.name),
+              ),
+              Container(
+                padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: c.line)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        s.proxyGroup,
+                        style: nodeStyle(context, 13, c.ink),
+                      ),
                     ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: SizedBox(height: irisScrollBottomClearance(context)),
-                  ),
-                ],
+                    Text(
+                      '${groups.length}',
+                      style: nodeStyle(context, 13, c.muted),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              Expanded(
+                child: CustomScrollView(
+                  key: const PageStorageKey(('deck',)),
+                  slivers: [
+                    SliverPrismList(
+                      itemCount: groups.length,
+                      itemBuilder: (_, i) => GroupSign(
+                        key: ValueKey('node-group-${groups[i].name}'),
+                        group: groups[i],
+                        isUpstream: isUpstreamGroup(groups[i], groups, catalog),
+                        catalog: catalog,
+                        upstream: upstreamGroup(groups[i], groups, catalog),
+                        active: groups[i].name == selected,
+                        onTap: () => open(groups[i].name),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: irisScrollBottomClearance(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
