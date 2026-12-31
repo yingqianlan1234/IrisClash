@@ -280,7 +280,10 @@ class GroupSign extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 5,
                 children: [
-                  _line(node, nodeStyle(context, mobile ? 16.5 : 18, c.ink)),
+                  Text(
+                    node,
+                    style: nodeStyle(context, mobile ? 16.5 : 18, c.ink),
+                  ),
                   _line(
                     nested == null
                         ? '${s.nodeDirectExit} · ${pinned ? s.nodePinned : mode}'
